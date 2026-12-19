@@ -20,6 +20,19 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000
 const DEVICE_ID = import.meta.env.VITE_DEVICE_ID || 'esp32-sleep-monitor-01';
 const READ_KEY = import.meta.env.VITE_READ_KEY || '';
 
+// Largest possible peak-to-peak value from the ESP32 12-bit ADC.
+const ADC_P2P_MAX = 4095;
+// Smallest Y-axis top, so near-silent data is not stretched into noise.
+const Y_AXIS_MIN_SPAN = 100;
+
+// Round an axis top up to a readable value within [Y_AXIS_MIN_SPAN, ADC_P2P_MAX].
+const niceAxisMax = (value: number): number => {
+  if (!Number.isFinite(value) || value <= 0) return Y_AXIS_MIN_SPAN;
+  const padded = value * 1.1;
+  const step = padded <= 200 ? 10 : padded <= 1000 ? 50 : 250;
+  return Math.min(ADC_P2P_MAX, Math.max(Y_AXIS_MIN_SPAN, Math.ceil(padded / step) * step));
+};
+
 // Đưa hàm mergePackets ra ngoài component để đảm bảo tính thuần khiết
 const mergePackets = (prev: TelemetryPayload[], incoming: TelemetryPayload[]) => {
   const combined = [...prev, ...incoming];
@@ -46,6 +59,7 @@ export function App() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [scaleMode, setScaleMode] = useState<'detail' | 'full'>('detail');
 
   const liveGenRef = useRef<number>(0);
   const historyGenRef = useRef<number>(0);
@@ -255,6 +269,26 @@ export function App() {
     });
   });
 
+  // Detail scale follows the median (the primary metric) plus headroom, so
+  // loud events do not flatten the background level. Peaks above the
+  // scale are clipped at the top edge and marked; the tooltip keeps real values.
+  const medians = chartData.map((d) => d.median).filter((v): v is number => v !== null);
+  const peaks = chartData.map((d) => d.peak).filter((v): v is number => v !== null);
+  const allMax = Math.max(0, ...medians, ...peaks);
+  // Anything louder than twice the highest median is treated as an event:
+  // drawn to the top edge and marked instead of stretching the axis.
+  const detailTarget = medians.length > 0 ? Math.min(allMax, Math.max(...medians) * 2) : allMax;
+  const yTop = scaleMode === 'full' ? ADC_P2P_MAX : niceAxisMax(detailTarget);
+
+  const plotData = chartData.map((d) => ({
+    ...d,
+    // Clipping already gets its own marker at the same spot.
+    peakAboveScale: d.flag !== 'clipping' && d.peak !== null && d.peak > yTop ? yTop : null,
+    clipMark: d.flag === 'clipping' ? Math.min(d.peak ?? yTop, yTop) : null
+  }));
+  const hasPeaksAboveScale = plotData.some((d) => d.peakAboveScale !== null);
+  const hasClipping = plotData.some((d) => d.clipMark !== null);
+
   const getLatestKPIs = (packets: TelemetryPayload[]) => {
     if (isStale || packets.length === 0) return { median: 'N/A', peak: 'N/A' };
 
@@ -282,6 +316,7 @@ export function App() {
   };
 
   const { median: latestMedian, peak: latestPeak } = getLatestKPIs(historyPackets);
+
 
   return (
     <div style={{ padding: '24px', fontFamily: 'sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
@@ -354,6 +389,27 @@ export function App() {
       <div style={{ backgroundColor: '#ffffff', padding: '20px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <h3 style={{ margin: 0 }}>Signal History (Relative ADC Units)</h3>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div role="group" aria-label="Y-axis scale" style={{ display: 'flex', border: '1px solid #cbd5e1', borderRadius: '6px', overflow: 'hidden' }}>
+            {(['detail', 'full'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={scaleMode === mode}
+                onClick={() => setScaleMode(mode)}
+                title={mode === 'detail' ? 'Scale to the median level; louder peaks are clipped and marked' : 'Show the full 0-4095 ADC range'}
+                style={{
+                  padding: '6px 12px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  backgroundColor: scaleMode === mode ? '#2563eb' : '#fff',
+                  color: scaleMode === mode ? '#fff' : '#334155'
+                }}
+              >
+                {mode === 'detail' ? 'Detail' : 'Full range'}
+              </button>
+            ))}
+          </div>
           <button
             onClick={handleManualRefresh}
             disabled={isRefreshing}
@@ -379,11 +435,12 @@ export function App() {
             />
             {isRefreshing ? 'Refreshing...' : 'Refresh Now'}
           </button>
+          </div>
         </div>
 
         <div style={{ width: '100%', height: '420px' }}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 10, right: 30, left: 20, bottom: 25 }}>
+            <LineChart data={plotData} margin={{ top: 10, right: 30, left: 20, bottom: 25 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis
                 dataKey="sampleIndex"
@@ -398,16 +455,19 @@ export function App() {
                 label={{ value: 'Relative Time', position: 'insideBottom', offset: -15 }}
               />
               <YAxis
-                domain={[0, 5000]}
+                domain={[0, yTop]}
+                allowDataOverflow
                 tickCount={6}
                 label={{ value: 'Relative ADC', angle: -90, position: 'insideLeft', offset: -8 }}
               />
 
               <Tooltip
-                labelFormatter={(value) => {
+                labelFormatter={(value, payload) => {
                   const valNum = typeof value === 'number' ? value : Number(value);
                   const minsAgo = Math.round((899 - valNum) / 60);
-                  return minsAgo <= 0 ? 'Current Sample' : `${minsAgo}m ago`;
+                  const label = minsAgo <= 0 ? 'Current Sample' : `${minsAgo}m ago`;
+                  const flag = (payload?.[0]?.payload as { flag?: string } | undefined)?.flag;
+                  return flag === 'clipping' ? `${label} (ADC clipping)` : label;
                 }}
                 formatter={(value, name) => [
                   value !== null && value !== undefined ? `${value} units` : 'N/A',
@@ -417,9 +477,21 @@ export function App() {
 
               <Line type="monotone" dataKey="median" stroke="#2563eb" name="Median P2P" connectNulls={false} strokeWidth={2} dot={false} isAnimationActive={false} />
               <Line type="monotone" dataKey="peak" stroke="#dc2626" name="Peak P2P" connectNulls={false} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+              <Line dataKey="peakAboveScale" name="Peak above scale" stroke="transparent" tooltipType="none" legendType="none" isAnimationActive={false} activeDot={false} dot={{ r: 3, fill: '#f97316', stroke: '#fff', strokeWidth: 1 }} />
+              <Line dataKey="clipMark" name="ADC clipping" stroke="transparent" tooltipType="none" legendType="none" isAnimationActive={false} activeDot={false} dot={{ r: 5, fill: '#7f1d1d', stroke: '#fff', strokeWidth: 1.5 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
+        {(hasPeaksAboveScale || hasClipping) && (
+          <div style={{ display: 'flex', gap: '16px', fontSize: '12px', color: '#475569', marginTop: '4px' }}>
+            {hasPeaksAboveScale && (
+              <span><span style={{ color: '#f97316' }}>●</span> Peak above scale (hover for the real value, or switch to Full range)</span>
+            )}
+            {hasClipping && (
+              <span><span style={{ color: '#7f1d1d' }}>●</span> ADC clipping (signal saturated)</span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
