@@ -20,6 +20,11 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000
 const DEVICE_ID = import.meta.env.VITE_DEVICE_ID || 'esp32-sleep-monitor-01';
 const READ_KEY = import.meta.env.VITE_READ_KEY || '';
 
+// Largest possible peak-to-peak value from the ESP32 12-bit ADC.
+const ADC_P2P_MAX = 4095;
+// Smallest Y-axis top, so near-silent data is not stretched into noise.
+const Y_AXIS_MIN_SPAN = 100;
+
 // Đưa hàm mergePackets ra ngoài component để đảm bảo tính thuần khiết
 const mergePackets = (prev: TelemetryPayload[], incoming: TelemetryPayload[]) => {
   const combined = [...prev, ...incoming];
@@ -283,6 +288,15 @@ export function App() {
 
   const { median: latestMedian, peak: latestPeak } = getLatestKPIs(historyPackets);
 
+  // Scale the Y axis to the visible data so quiet periods (tens of units)
+  // stay readable; never exceed the 12-bit ADC peak-to-peak range.
+  const yAxisMax = (dataMax: number): number => {
+    if (!Number.isFinite(dataMax) || dataMax <= 0) return Y_AXIS_MIN_SPAN;
+    const padded = dataMax * 1.1;
+    const step = padded <= 200 ? 10 : padded <= 1000 ? 50 : 250;
+    return Math.min(ADC_P2P_MAX, Math.max(Y_AXIS_MIN_SPAN, Math.ceil(padded / step) * step));
+  };
+
   return (
     <div style={{ padding: '24px', fontFamily: 'sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
@@ -398,7 +412,7 @@ export function App() {
                 label={{ value: 'Relative Time', position: 'insideBottom', offset: -15 }}
               />
               <YAxis
-                domain={[0, 5000]}
+                domain={[0, yAxisMax]}
                 tickCount={6}
                 label={{ value: 'Relative ADC', angle: -90, position: 'insideLeft', offset: -8 }}
               />
