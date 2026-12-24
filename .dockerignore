@@ -1,0 +1,11 @@
+**
+!shared
+!backend
+!dashboard
+!deploy/Caddyfile
+**/node_modules
+**/dist
+**/__pycache__
+**/*.egg-info
+**/.env*
+**/*.sqlite3*

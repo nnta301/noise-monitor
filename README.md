@@ -31,6 +31,7 @@ backend/    API and storage
 dashboard/  monitoring interface
 shared/     shared contracts and resources
 scripts/    development support tools
+deploy/     containers, HTTPS proxy, and setup script
 docs/       requirements, architecture, hardware, workflow, and sprints
 ```
 
@@ -38,6 +39,8 @@ docs/       requirements, architecture, hardware, workflow, and sprints
 
 - [Requirements](docs/requirements.md), [architecture](docs/architecture.md), [hardware](docs/hardware.md), and [workflow](docs/workflow.md)
 - [Telemetry contract](docs/contracts/telemetry.md)
+- [Deployment](deploy/README.md) and [operating guide](docs/operations.md)
+- [Error log](docs/error-log.md) and [risk register](docs/risk-register.md)
 - [Roadmap](docs/sprints/README.md) and [Sprint 1](docs/sprints/sprint-01.md)
 
 Current sprint: **Sprint 1 — Planning**.
