@@ -18,6 +18,7 @@ build/
 .pioenvs/
 .piolibdeps/
 firmware/include/config.local.h
+firmware/include/*.local.h
 
 # Runtime data and logs
 *.db
@@ -39,3 +40,15 @@ wifi-credentials.*
 .idea/
 .DS_Store
 Thumbs.db
+
+# LaTeX
+*.aux
+*.nav
+*.snm
+*.toc
+*.out
+*.vrb
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.xdv

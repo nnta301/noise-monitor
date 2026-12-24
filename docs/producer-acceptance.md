@@ -58,14 +58,14 @@ Before flashing, record actual values rather than the provisional examples:
 
 | Setting | Actual value / evidence |
 | --- | --- |
-| ESP32 board/module and PlatformIO environment | Pending |
-| Microphone model/revision | Pending |
-| Microphone supply and ADC input voltage compatibility | Pending |
-| Power, ground, signal wiring and photo reference | Pending |
-| ADC pin, resolution, attenuation | Pending |
-| Gain position and clipping thresholds | Pending |
-| Sample period and observed samples per second | Pending |
-| Producer/API commits and test date | Pending |
+| ESP32 board/module and PlatformIO environment | 30-pin ESP32 DevKit, `ESP32-D0WD-V3` rev v3.1; `esp32dev_example` |
+| Microphone model/revision | `GY-MAX4466` module |
+| Microphone supply and ADC input voltage compatibility | 3.3 V supply; `OUT` biased at ~1.65 V in a quiet room |
+| Power, ground, signal wiring and photo reference | Wiring table in [hardware](hardware.md); photos pending |
+| ADC pin, resolution, attenuation | GPIO34 (ADC1), 12-bit, `ADC_11db` |
+| Gain position and clipping thresholds | Trimpot turned down twice from factory position; rails 0/4095 |
+| Sample period and observed samples per second | 2000 µs; 485–500 samples/s |
+| Producer/API commits and test date | API at `a3d21ab`; firmware from the change adding NTP synchronization; 2026-12-22 |
 
 1. Confirm that the selected firmware target matches the physical board. The
    current example requires a classic dual-core ESP32, not an ESP32-C3 or an
@@ -83,27 +83,29 @@ Before flashing, record actual values rather than the provisional examples:
    Missing windows must be null in received JSON, never fabricated zeros.
 5. With the API running, observe multiple successive batches. Confirm stable
    device identity, UUID boot identity, increasing sequences, ten per-second
-   feature entries, and monotonic measurement start values 10,000 ms apart.
+   feature entries, and measurement start values ten seconds apart, whether monotonic
+   or synced.
    Compare a packet actually received by the API with the shared schema and
    semantic rules. Record `http_status=202 acknowledged=true`; the firmware
    rejects a mismatched packet key or malformed acknowledgement.
 6. Disconnect Wi-Fi for at least 30 seconds, then reconnect. Repeat with a slow
    test API. Check that sensor diagnostics continue once per second while
    networking fails or times out; document actual counts and any missing windows.
-   Check that network errors remain distinct from sensor quality flags. Dropped
-   packets and sequence gaps are expected; offline backfill is outside Sprint 1.
+   Check that network errors remain distinct from sensor quality flags. After
+   the connection returns, the backlog must fill every sequence gap, except packets
+   that were still in RAM when the device restarted.
 7. Record the observed results and sanitized evidence references below. A reboot
    must generate a new boot ID; its sequence starts again at zero.
 
 | Manual criterion | Observation / evidence | Result |
 | --- | --- | --- |
-| Confirmed board builds and flashes | Pending | Not run |
-| Repeatable quiet/source/quiet response | Pending | Not run |
-| Actual gain/ADC/clipping settings | Pending | Not run |
-| One-second features and ten-second batches | Pending | Not run |
-| Continued sampling during network faults | Pending | Not run |
-| Schema-valid packet received by real API | Pending | Not run |
-| Valid HTTP 202 acknowledgement | Pending | Not run |
+| Confirmed board builds and flashes | Built, flashed, and ran on the board above | Pass |
+| Repeatable quiet/source/quiet response | Phone speaker at ~10 cm, two rounds: average median 46.7 / 81.3 / 43.2 and 43.1 / 80.4 / 44.6 (2026-12-25). An earlier run at ~1 m was inconclusive | Pass at close range |
+| Actual gain/ADC/clipping settings | Recorded above; two loud claps flagged `clipping`, then recovered | Pass |
+| One-second features and ten-second batches | 11 consecutive packets, ten entries each, ten seconds apart | Pass |
+| Continued sampling during network faults | Router off: 96/96 sensor lines, no missing seconds; slow test API not tried | Partial |
+| Schema-valid packet received by real API | Device packets validated and stored by the project API | Pass |
+| Valid HTTP 202 acknowledgement | `http_status=202 acknowledged=true` for sequences 213–223 | Pass |
 
 Sprint-wide 30-minute integration, dashboard acceptance, and later alert/LED or
 backfill features remain tracked by their own issues. This procedure does not

@@ -64,6 +64,7 @@ class Second {
 
 struct Batch {
   uint64_t measuredMs = 0;
+  int64_t measuredEpochSec = 0;
   uint64_t sequence = 0;
   std::array<Feature, kBatchSeconds> features{};
 };

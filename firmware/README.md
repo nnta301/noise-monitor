@@ -48,30 +48,49 @@ For a confirmed compatible board, build, flash, and monitor (replace the port):
   An unplugged analog microphone may still yield plausible values; software
   alone cannot reliably diagnose this wiring fault.
 - Every ten seconds a batch receives a sequence (starting at zero), random
-  UUIDv4 boot identity, and Wi-Fi MAC device identity. `measured_at` is batch-start
-  milliseconds from the 64-bit ESP timer with `time_sync_status=monotonic`.
+  UUIDv4 boot identity, and Wi-Fi MAC device identity. After Wi-Fi
+  connects, the device starts non-blocking NTP synchronization. Batches started
+  with a valid clock send `measured_at` as UTC with `time_sync_status=synced`;
+  earlier batches send batch-start milliseconds from the 64-bit ESP timer with
+  `time_sync_status=monotonic`. The network must allow outbound NTP.
   No server receipt time or fabricated UTC replaces measurement time.
-- Upload runs on a separate task/core with 2-second connect/read timeouts.
-  A two-packet queue bounds memory. Offline packets, new arrivals to a full queue,
-  and failed requests are dropped with diagnostics. Sequences expose gaps.
-  No automatic retries, durable backfill, alert rule, or LED are implemented.
+- Upload runs on a separate task/core with a 2-second connect and 5-second read
+  timeout. Wi-Fi modem sleep is disabled to reduce delivery delays.
+- New packets are sent first, with up to three attempts. A packet that fails
+  because of the network, a missing acknowledgement, or HTTP 408, 429, or 5xx
+  joins a backlog and is resent once uploads work again. Other HTTP errors are
+  not retried.
+- The backlog holds up to 40 packets (about 7 minutes) in RAM, then moves them to
+  flash (LittleFS) in 40-packet chunks, up to about 26 hours. The oldest chunk is
+  dropped when flash is full. A restart keeps the chunks in flash but loses the
+  packets still in RAM. Chunks may be resent after a restart; the API deduplicates.
+- Only an NTP answer received during the current boot marks time as `synced`.
+  Packets measured before it are dated afterwards when they are sent later.
+- The LED alert is decided on the device, so it works without a network. It turns
+  on when at least 24 of the last 30 seconds have a median at or above
+  `NOISE_ALERT_MEDIAN`, and off when fewer than 12 do. Missing seconds never count
+  as loud. The LED flashes for half a second at boot. It is dimmed by a DAC pin
+  rather than PWM to avoid switching noise near the microphone. Connect GPIO25 to
+  a 330 ohm resistor, then the LED anode, with the cathode to GND.
 - `sensor` messages describe feature quality; `network` messages report HTTP
   status or transport loss. Application logs exclude endpoints, keys, and Wi-Fi
-  credentials. Only local test HTTP is implemented; Internet deployment needs
-  HTTPS with certificate verification. Redirects are disabled.
+  credentials. With `NOISE_CA_CERT` defined, uploads use HTTPS and only
+  accept a server certificate from that CA; without it, plain HTTP is for a local
+  test network. See [deployment](../deploy/README.md). Redirects are disabled.
 
 ## Tests and acceptance
 
 ```shell
 c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_features.cpp -o /tmp/noise-features-test
 /tmp/noise-features-test
+c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_alert.cpp -o /tmp/noise-alert-test
+/tmp/noise-alert-test
+c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_backlog.cpp -o /tmp/noise-backlog-test
+/tmp/noise-backlog-test
 ```
 
 CI runs host feature tests and compiles sanitized example configuration without
-hardware. Real acceptance of #3 still requires confirmed hardware settings,
-quiet/reference-source feature logs, sampling during network failures, a real
-API HTTP 202, and the received packet validated against the shared contract.
-Record evidence in [validation notes](../docs/validation-sprint-01.md).
+hardware. Wiring photos for #3 are still pending. Physical results are recorded in [validation notes](../docs/validation-sprint-01.md).
 
 ## Firmware contract and active-path builds
 
@@ -100,7 +119,7 @@ c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include -Ifirmware/.pio/libdeps/
 .venv/bin/python scripts/check_firmware_contract.py < /tmp/noise-telemetry.jsonl
 ```
 
-The two synthetic packets exercise all quality flags, null missing features,
+Two monotonic and two synced synthetic packets exercise all quality flags, null missing features,
 64-bit measurement time and sequence values, and ten-second batch progression.
 The Python check applies the shared telemetry schema and semantic validation to
 the C++ output. Host assertions reject malformed/mismatched acknowledgements.
