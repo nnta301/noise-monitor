@@ -1,0 +1,548 @@
+\documentclass[t, aspectratio=169]{beamer}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usepackage{array}
+\usepackage{booktabs}
+\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{url}
+\usepackage{fancyvrb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta, positioning, fit, shapes.geometric, calc}
+
+% --- Lề nội dung (theo mẫu HUST) ---
+\def\slideContentLeftMargin{0.5cm}
+\def\slideContentRightMargin{0.7cm}
+\def\hustHeaderHeight{1.1cm}
+\def\slideContentBotMargin{3.5cm}
+
+\usepackage[blue, 169]{beamerthemeHUST}
+
+\renewcommand{\titlePageTitleX}{-0.5cm}
+\renewcommand{\titlePageTitleY}{-0.5cm}
+\renewcommand{\hustTitleAlign}{\alignLeft}
+\renewcommand{\hustSubtitleAlign}{\alignLeft}
+\renewcommand{\hustAuthorAlign}{\alignLeft}
+\renewcommand{\hustInstAlign}{\alignLeft}
+
+% Bỏ khoảng đệm phía trên mà theme thêm sau tiêu đề frame
+\setlength{\abovedisplayskip}{2pt}
+\renewcommand{\slideContentTopPadding}{0cm}
+
+% --- Màu và macro dùng lại ---
+\definecolor{warn}{HTML}{C0392B}
+\definecolor{wait}{HTML}{D9822B}
+\definecolor{okgreen}{HTML}{005a8c}
+\definecolor{softblue}{HTML}{E6F0F6}
+\definecolor{softwarn}{HTML}{FBEAE5}
+
+\newcommand{\badge}[2]{\tikz[baseline=(b.base)]\node[fill=#1, text=white, rounded corners=2pt, inner xsep=3pt, inner ysep=1.5pt, font=\bfseries\tiny] (b) {#2};}
+\newcommand{\bDone}{\badge{hustprimary}{Đã xong}}
+\newcommand{\bPart}{\badge{wait}{Một phần}}
+\newcommand{\bNo}{\badge{warn}{Chưa làm}}
+\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[#1]}}}
+\newcommand{\step}[2]{\par\noindent\hangindent=0.55cm\hangafter=1 {\color{hustprimary}\textbf{#1}}\hspace{0.15cm}#2\par\vspace{1.6mm}}
+\newcommand{\hl}[1]{\textcolor{hustprimary}{\textbf{#1}}}
+\setbeamercolor{terminal}{bg=black!85, fg=white}
+\definecolor{termok}{HTML}{7EE787}
+\definecolor{termwarn}{HTML}{FFA657}
+\newcommand{\tok}[1]{\textcolor{termok}{#1}}
+\newcommand{\twarn}[1]{\textcolor{termwarn}{#1}}
+\newcommand{\termlabel}[1]{{\footnotesize\hl{#1}}\par\vspace{0.6mm}}
+\newcommand{\cnum}[1]{\tikz[baseline=(c.base)]\node[circle, fill=hustprimary, text=white, inner sep=0.9pt, font=\scriptsize\bfseries] (c) {#1};}
+
+\setbeamerfont{block title}{size=\small}
+\setbeamercolor{block title}{bg=hustprimary, fg=white}
+\setbeamercolor{block body}{bg=softblue, fg=black}
+\setbeamercolor{block title alerted}{bg=warn, fg=white}
+\setbeamercolor{block body alerted}{bg=softwarn, fg=black}
+\setbeamertemplate{itemize item}{\color{hustprimary}$\bullet$}
+\setbeamertemplate{itemize subitem}{\color{hustprimary}$\circ$}
+
+\tikzset{
+  box/.style={draw=hustprimary, fill=softblue, rounded corners=3pt, align=center, font=\footnotesize, minimum height=1cm, text width=2.7cm, thick},
+  boxdone/.style={box, fill=hustprimary!15},
+  boxwait/.style={box, draw=wait, fill=wait!10, dashed},
+  arr/.style={-{Stealth[length=2mm]}, thick, hustprimary},
+  arrwait/.style={-{Stealth[length=2mm]}, thick, wait, dashed},
+  lbl/.style={font=\tiny, align=center, text=black!75},
+}
+
+\title{Noise Monitor}
+\subtitle{Hệ thống giám sát tiếng ồn trong phòng ngủ \\ Báo cáo tiến độ lần 2 (Checkpoint 2) — Nhóm 14 · PAN}
+\author{\texorpdfstring{Nguyễn Ngọc Tuấn Anh – 202400029 \\ Nguyễn Hải Yến Nhi – 202400064 \\ Nguyễn Phong – 202400066}{Nguyễn Ngọc Tuấn Anh – 202400029, Nguyễn Hải Yến Nhi – 202400064, Nguyễn Phong – 202400066}}
+\institute{Học phần: IoT và ứng dụng (IT4735) · Mã lớp: 175680 \\ Giảng viên: Đặng Tuấn Linh}
+
+\begin{document}
+
+\husttitlepage
+
+\resetPageCount
+\showPageNumber
+\useStyleHustFull
+\useThinBar
+
+% ===== 1
+\begin{frame}{Bài toán, phạm vi và phân công}
+  \small
+  \textbf{\hl{Vấn đề:}} ồn ban đêm làm gián đoạn giấc ngủ, nhưng sinh viên ở KTX/phòng trọ không biết ồn lúc nào, kéo dài bao lâu.
+
+  \vspace{1.5mm}
+  \textbf{\hl{Giải pháp:}} thiết bị đặt cố định, đo liên tục, xử lý ngay trên ESP32, \textbf{chỉ gửi số liệu, không ghi âm}; xem lại trên web.
+
+  \vspace{1.5mm}
+  \textbf{\textcolor{warn}{Giới hạn:}} giá trị là mức \emph{tương đối} (P2P, đơn vị ADC), \textbf{không phải dB}; không nhận dạng loại âm thanh.
+
+  \vspace{2mm}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}R{3.6cm}R{1.7cm}R{2.7cm}R{5.9cm}@{}}
+    \toprule
+    \textbf{Họ tên} & \textbf{MSSV} & \textbf{GitHub} & \textbf{Phụ trách chính} \\
+    \midrule
+    Nguyễn Ngọc Tuấn Anh & 202400029 & nnta301 & Quy trình repo \& CI, backend API, tích hợp hệ thống \\
+    Nguyễn Hải Yến Nhi & 202400064 & nhiyen26 & Contract dữ liệu telemetry, dashboard web \\
+    Nguyễn Phong & 202400066 & nguyenphongg233 & Firmware ESP32, simulator dữ liệu \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ===== 2
+\begin{frame}{Kiến trúc 4 lớp}
+  \centering
+  \begin{tikzpicture}
+    \tikzset{sub/.style={draw=hustprimary, fill=white, rounded corners=2pt, thick, text width=1.7cm, align=center, font=\footnotesize, minimum height=0.85cm, inner sep=2pt},
+             pl/.style={font=\footnotesize, align=center, text=black!80, anchor=south, inner sep=1pt},
+             own/.style={sub, fill=hustprimary!15, very thick},
+             ext/.style={sub, draw=black!45, dashed, text=black!75}}
+    \foreach \x/\t in {0/{Lớp 1\\Thiết bị}, 4.2/{Lớp 2\\Gateway}, 8.4/{Lớp 3\\Server}, 12.6/{Lớp 4\\Ứng dụng}} {
+      \fill[softblue, draw=hustprimary, thick] (\x-1.0,0) rectangle (\x+1.0,-4.6);
+      \fill[hustprimary] (\x-1.0,0) rectangle (\x+1.0,-1.0);
+      \node[text=white, font=\small\bfseries, align=center] at (\x,-0.5) {\t};
+    }
+    \node[ext] (mic) at (0,-1.9) {Micro MAX4466};
+    \node[own] (esp) at (0,-3.7) {ESP32 + firmware};
+    \node[ext] (rt) at (4.2,-3.7) {Router Wi-Fi (AP)};
+    \node[own] (api) at (8.4,-3.7) {FastAPI (API)};
+    \node[ext] (db) at (8.4,-1.9) {SQLite};
+    \node[own] (web) at (12.6,-3.7) {Web dashboard React};
+    \node[own, text width=0.35cm, minimum height=0.3cm] (lg1) at (0.1,-5.15) {};
+    \node[font=\footnotesize, anchor=west] at (lg1.east) {Nhóm tự xây dựng (firmware, API, dashboard)};
+    \node[ext, text width=0.35cm, minimum height=0.3cm] (lg2) at (7.6,-5.15) {};
+    \node[font=\footnotesize, anchor=west] at (lg2.east) {Dùng sẵn (phần cứng, router, SQLite)};
+    \draw[arr] (-0.7,-2.35) -- (-0.7,-3.25);
+    \node[font=\scriptsize, anchor=west, align=left, inner sep=1pt] at (-0.6,-2.8) {analog\\ADC 12-bit};
+    \draw[arr, {Stealth[length=2mm]}-{Stealth[length=2mm]}] (7.7,-3.25) -- (7.7,-2.35);
+    \node[font=\footnotesize, anchor=west, inner sep=1pt] at (7.8,-2.8) {SQL};
+    \draw[arr] (esp) -- (rt);
+    \draw[arr] (rt) -- (api);
+    \draw[arr] (api) -- (web);
+    \node[pl] at (2.1,-3.6) {Wi-Fi\\2.4 GHz\\802.11 b/g/n};
+    \node[pl] at (6.3,-3.6) {TCP/IP\\HTTP POST\\JSON\\mỗi 10 s};
+    \node[pl] at (10.5,-3.6) {HTTP REST\\GET · JSON\\làm mới\\$\sim$5 s};
+  \end{tikzpicture}
+
+  \vspace{0.2cm}
+  \begin{minipage}{0.95\textwidth}
+    \footnotesize\raggedright
+    \textbf{\hl{Khác với checkpoint 1:}} cả bốn lớp đã chạy với \textbf{thiết bị và dữ liệu thật} trong mạng nội bộ. Khi ra Internet cần HTTPS (chưa làm).
+  \end{minipage}
+\end{frame}
+
+% ===== 3
+\begin{frame}{Phần cứng thực tế và bảng chân kết nối}
+  \footnotesize\vspace{-4mm}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}R{2.3cm}R{2.7cm}R{2.6cm}@{}}
+        \toprule
+        \textbf{GY-MAX4466} & \textbf{Breadboard} & \textbf{ESP32 (30 chân)} \\
+        \midrule
+        \texttt{VCC} & \texttt{C12} $\rightarrow$ thanh \texttt{+} & \texttt{3V3} \\
+        \texttt{GND} & \texttt{C11} $\rightarrow$ thanh \texttt{-} & \texttt{GND} \\
+        \texttt{OUT} (analog) & \texttt{C10} $\rightarrow$ \texttt{E10} & \texttt{D34} = GPIO34 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{2mm}
+      \begin{itemize}\setlength{\itemsep}{1.5pt}
+        \item \textbf{GPIO34 thuộc ADC1:} vẫn đọc được khi Wi-Fi bật.
+        \item \textbf{Cấp 3,3 V, không dùng \texttt{VIN} 5 V:} giữ tín hiệu trong dải của ADC.
+        \item Đo trước khi nối: nguồn $\sim$3,3 V; \texttt{OUT} lúc yên tĩnh $\sim$1,65 V.
+        \item LED và điện trở 330 $\Omega$ đã có, đã thử sáng; firmware chưa điều khiển (dự kiến GPIO25).
+        \item \textbf{Chi phí thực tế:} $\sim$625.000đ (chi tiết ở phụ lục).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[height=3.1cm]{figures/esp32.jpg}\hspace{1mm}%
+      \includegraphics[height=3.1cm]{figures/max4466.jpg}\\[0.5mm]
+      {\scriptsize Linh kiện thật: ESP32-D0WD-V3 hai lõi, GY-MAX4466}
+
+      \vspace{1.5mm}
+      \fcolorbox{red}{white}{\parbox[c][1.75cm][c]{5.3cm}{\centering\TODO{CHÈN ẢNH MẠCH ĐÃ LẮP}\\[1mm]\scriptsize che mã thiết bị nếu có trong ảnh}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===== 4
+\begin{frame}{Thiết kế firmware: đo không phụ thuộc vào mạng}
+  \centering
+  \begin{tikzpicture}[node distance=0.42cm]
+    \tikzset{st/.style={box, text width=2.05cm, minimum height=1.25cm, font=\footnotesize, inner sep=3pt}}
+    \node[st] (a) {Lấy mẫu ADC\\$\sim$500 mẫu/s};
+    \node[st, right=of a] (b) {Cửa sổ 50 ms\\P2P = \\max $-$ min};
+    \node[st, right=of b] (c) {Mỗi giây\\trung vị,\\đỉnh, cờ};
+    \node[st, right=0.75cm of c] (d) {Hàng đợi\\6 gói $\times$ 10 s};
+    \node[st, right=0.75cm of d] (e) {Gửi HTTP,\\gửi lại đến 60 s};
+    \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+    \node[draw=hustprimary, dashed, rounded corners, fit=(a)(b)(c), inner sep=5pt, label={[font=\footnotesize\bfseries, text=hustprimary]below:Lõi 1: đo}] {};
+    \node[draw=hustprimary, dashed, rounded corners, fit=(e), inner sep=5pt, label={[font=\footnotesize\bfseries, text=hustprimary]below:Lõi 0: mạng}] {};
+  \end{tikzpicture}
+
+  \vspace{2.5mm}
+  \raggedright\footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}R{4.5cm}R{9.6cm}@{}}
+    \toprule
+    \textbf{Lựa chọn} & \textbf{Lý do} \\
+    \midrule
+    Tách hai lõi, nối bằng hàng đợi & Mạng chậm hoặc mất không làm dừng việc đo \\
+    Dùng trung vị để so mức ồn & Đỉnh có xung lẻ $\sim$2000 cả khi yên tĩnh, không phân biệt được \\
+    Đồng bộ giờ NTP, có phương án \texttt{monotonic} & ESP32 không có đồng hồ thực; chưa có giờ thì ghi rõ, không bịa giờ \\
+    Gửi lại đúng gói cũ, tối đa 60 s & An toàn vì server nhận ra gói trùng; bộ nhớ dùng có giới hạn \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ===== 5
+\begin{frame}{Thiết kế API và cơ sở dữ liệu}
+  \footnotesize\vspace{-4mm}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \termlabel{API (FastAPI)}
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}R{4.6cm}R{2.5cm}@{}}
+        \toprule
+        \textbf{Điểm cuối} & \textbf{Quyền} \\
+        \midrule
+        \texttt{POST /telemetry} & khóa thiết bị \\
+        \texttt{GET /devices/\{id\}/latest} & khóa đọc \\
+        \texttt{GET /devices/\{id\}/history} & khóa đọc \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{1.5mm}
+      \textbf{Mã trả về:} 202 nhận/trùng · 400 sai dữ liệu · 401 sai khóa · 403 không có quyền · 409 trùng khóa, khác nội dung
+
+      \vspace{1.5mm}
+      \termlabel{Bảng \texttt{packets} (SQLite)}
+      \textbf{Khóa chính:} (\texttt{device\_id}, \texttt{boot\_id}, \texttt{sequence})\\
+      \textbf{Chỉ mục:} thiết bị + trạng thái giờ + thời điểm đo, phục vụ hai truy vấn đọc\\
+      \textbf{Dữ liệu:} gói JSON gốc và giờ server nhận
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Vì sao chọn}
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item \textbf{HTTP thay vì MQTT:} một gói mỗi 10 s, cần phản hồi từng gói; không phải vận hành broker.
+          \item \textbf{SQLite thay vì PostgreSQL:} một file, vài thiết bị; khóa chính chống trùng ngay ở CSDL.
+          \item \textbf{Khóa có \texttt{boot\_id}:} thiết bị khởi động lại đếm từ 0 mà không đè dữ liệu cũ.
+          \item \textbf{Giây bị thiếu lưu \texttt{null}:} không bị hiểu nhầm là yên tĩnh.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===== 6
+\begin{frame}[fragile]{Dữ liệu thật: một gói đi qua cả hệ thống}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \termlabel{\cnum{1} Cảm biến $\rightarrow$ ESP32 (cổng serial)}
+      \begin{beamercolorbox}[wd=\linewidth, sep=3pt]{terminal}
+\begin{Verbatim}[fontsize=\fontsize{7}{8.6}\selectfont, commandchars=!()]
+sensor samples=498 median=!tok(58) peak=207 flag=ok
+sensor samples=498 median=!tok(42) peak=142 flag=ok
+sensor samples=497 median=!tok(46) peak=212 flag=ok
+\end{Verbatim}
+      \end{beamercolorbox}
+
+      \vspace{1.8mm}
+      \termlabel{\cnum{2} ESP32 $\rightarrow$ API (HTTP POST, có gửi lại)}
+      \begin{beamercolorbox}[wd=\linewidth, sep=3pt]{terminal}
+\begin{Verbatim}[fontsize=\fontsize{7}{8.6}\selectfont, commandchars=!()]
+sequence=59 sync=synced
+attempt=1 http_status=!twarn(-1)  acknowledged=false
+...
+attempt=5 http_status=!twarn(-1)  acknowledged=false
+attempt=6 http_status=!tok(202) acknowledged=true
+\end{Verbatim}
+      \end{beamercolorbox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \termlabel{\cnum{3} SQLite: bảng packets}
+      \begin{beamercolorbox}[wd=\linewidth, sep=3pt]{terminal}
+\begin{Verbatim}[fontsize=\fontsize{7}{8.6}\selectfont, commandchars=!()]
+boot_id=3bfa2dc5-...  sequence=59
+measured_at=2026-12-24T18:48:09Z
+median_p2p=[53,!tok(58,42,46),42,50,42,52,41,57]
+\end{Verbatim}
+      \end{beamercolorbox}
+
+      \vspace{1.8mm}
+      \termlabel{\cnum{4} API $\rightarrow$ web (HTTP GET /history)}
+      \begin{beamercolorbox}[wd=\linewidth, sep=3pt]{terminal}
+\begin{Verbatim}[fontsize=\fontsize{7}{8.6}\selectfont, commandchars=!()]
+HTTP 200
+"sequence": 59,
+"median_p2p": [53,!tok(58,42,46),42,50,...]
+
+wrong key -> HTTP !twarn(401)
+\end{Verbatim}
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{3mm}
+  \small
+  Cùng một gói ở cả bốn chặng. Kết nối lỗi khiến gói này phải gửi \textbf{6 lần}, nhưng dữ liệu vẫn vào CSDL \textbf{đúng một lần} và giữ đúng thời điểm đo.
+\end{frame}
+
+% ===== 7
+\begin{frame}{Dashboard: dữ liệu thật và cảnh báo ồn kéo dài}
+  \vspace{-4mm}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \termlabel{Dữ liệu THẬT từ ESP32}
+      \fbox{\includegraphics[width=0.96\linewidth, height=4.3cm, keepaspectratio]{figures/dashboard-real.png}}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \termlabel{Thử cảnh báo: \textcolor{warn}{dữ liệu GIẢ LẬP}}
+      \fbox{\includegraphics[width=0.96\linewidth, height=4.3cm, keepaspectratio]{figures/dashboard-alert.png}}
+    \end{column}
+  \end{columns}
+
+  \vspace{1.2mm}
+  \footnotesize
+  \textbf{\hl{Quy tắc cảnh báo:}} ít nhất 24 trong 30 giây gần nhất có trung vị $\geq$ 65. Ngưỡng \textbf{tạm thời}, chỉnh được trên web; không báo khi mất dữ liệu.
+
+  \vspace{1.2mm}
+  \TODO{CHÈN LINK VIDEO DEMO DỰ PHÒNG} \scriptsize (thiết bị đang cấu hình cho mạng ở nhà)
+\end{frame}
+
+% ===== 8
+\begin{frame}{Kiểm thử cảm biến: có phản ứng lặp lại được với âm thanh}
+  \vspace{-3mm}
+  \begin{columns}[T]
+    \begin{column}{0.61\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[width=9.1cm, height=6.0cm, xmin=0, xmax=230, ymin=0, ymax=160,
+          xlabel={Giây}, ylabel={Trung vị mỗi giây (ADC)}, tick label style={font=\scriptsize}, label style={font=\footnotesize},
+          axis lines=left, ymajorgrids, grid style={gray!25}]
+          \addplot[hustprimary, semithick] coordinates {(0,58) (1,44) (2,45) (3,42) (4,46) (5,40) (6,54) (7,39) (8,43) (9,37) (10,55) (11,40) (12,41) (13,49) (14,51) (15,54) (16,50) (17,49) (18,39) (19,43) (20,47) (21,43) (22,47) (23,50) (24,46) (25,54) (26,49) (27,47) (28,49) (29,41) (30,48) (31,54) (32,39) (33,60) (34,79) (35,84) (36,77) (37,56) (38,71) (39,66) (40,59) (41,75) (42,61) (43,109) (44,149) (45,108) (46,79) (47,87) (48,82) (49,83) (50,73) (51,92) (52,69) (53,92) (54,78) (55,87) (56,90) (57,89) (58,100) (59,88) (60,80) (61,75) (62,68) (63,53) (64,71) (65,69) (66,77) (67,84) (68,79) (69,82) (70,80) (71,43) (72,39) (73,46) (74,48) (75,43) (76,43) (77,46) (78,45) (79,39) (80,40) (81,49) (82,34) (83,49) (84,48) (85,47) (86,39) (87,49) (88,44) (89,54) (90,41) (91,43) (92,42) (93,35) (94,46) (95,39) (96,39) (97,43) (98,40) (99,44) (100,45) (101,49) (102,44) (103,39) (104,47) (105,33) (106,44) (107,46) (108,61) (109,54) (110,46) (111,42) (112,58) (113,65) (114,42) (115,41) (116,43) (117,58) (118,34) (119,40) (120,47) (121,44) (122,47) (123,42) (124,53) (125,37) (126,49) (127,43) (128,39) (129,39) (130,43) (131,38) (132,36) (133,47) (134,51) (135,35) (136,49) (137,41) (138,40) (139,40) (140,59) (141,38) (142,46) (143,40) (144,38) (145,38) (146,42) (147,48) (148,36) (149,126) (150,108) (151,75) (152,96) (153,77) (154,72) (155,71) (156,66) (157,80) (158,93) (159,85) (160,83) (161,101) (162,87) (163,93) (164,108) (165,88) (166,69) (167,79) (168,68) (169,74) (170,62) (171,70) (172,70) (173,100) (174,84) (175,77) (176,70) (177,73) (178,71) (179,98) (180,86) (181,94) (182,80) (183,72) (184,67) (185,68) (186,50) (187,64) (188,43) (189,48) (190,70) (191,51) (192,38) (193,48) (194,39) (195,37) (196,43) (197,43) (198,45) (199,51) (200,48) (201,43) (202,38) (203,44) (204,42) (205,51) (206,48) (207,45) (208,38) (209,44) (210,45) (211,46) (212,57) (213,37) (214,46) (215,39) (216,47) (217,50) (218,37) (219,43) (220,67) (221,46) (222,37) (223,39) (224,38) (225,36) (226,37) (227,36) (228,41) (229,39) (230,59)};
+          \addplot[wait, dashed, thick] coordinates {(0,65) (230,65)};
+          \node[font=\scriptsize\bfseries, text=wait, anchor=south east] at (axis cs:140,65) {ngưỡng 65};
+          \node[font=\scriptsize\bfseries] at (axis cs:52,155) {Âm thanh 1};
+          \node[font=\scriptsize\bfseries] at (axis cs:169,155) {Âm thanh 2};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \footnotesize
+      \textbf{\hl{Loa điện thoại cách micro $\sim$10 cm}}\\[1mm]
+      \renewcommand{\arraystretch}{1.25}
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{@{}lccc@{}}
+        \toprule
+        & \textbf{Yên} & \textbf{Có âm} & \textbf{Yên} \\
+        \midrule
+        Lần 1 & 46,7 & \hl{81,3} & 43,2 \\
+        Lần 2 & 43,1 & \hl{80,4} & 44,6 \\
+        \bottomrule
+      \end{tabular}\\[0.5mm]
+      {\scriptsize Trung vị trung bình, $\sim$30 s mỗi đoạn}
+
+      \vspace{2mm}
+      Mức khi có âm $\geq$ 1,7 lần lúc yên tĩnh.
+
+      \vspace{2mm}
+      \begin{alertblock}{Giới hạn}
+        \footnotesize Mới xác nhận ở \textbf{khoảng cách gần}. Lần thử ở $\sim$1 m: không phân biệt được (57,4 / 58,1 / 59,3).
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===== 9
+\begin{frame}{Kiểm thử độ tin cậy và tình huống bất lợi}
+  \footnotesize
+  \textbf{\hl{Chạy 30 phút trên thiết bị thật:}} lưu \textbf{179/179} gói; 10 gói phải gửi lại; đủ 1800 giây đo.
+
+  \vspace{1mm}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}R{2.6cm}R{5.0cm}R{6.4cm}@{}}
+    \toprule
+    \textbf{Tình huống} & \textbf{Cách thử} & \textbf{Kết quả} \\
+    \midrule
+    Mất mạng & Tắt router, thiết bị thật (firmware cũ, chưa gửi lại) & Vẫn đo liên tục, tự nối lại; \textcolor{warn}{\textbf{mất 16 gói}} \\
+    Server dừng & Test tự động: tắt $\sim$1 s rồi bật lại & Lưu 20/20 gói; 11 lần gửi lỗi đều được gửi lại \\
+    Dữ liệu sai & Test tự động với gói sai & Từ chối bằng mã 400, chỉ rõ trường sai \\
+    Tải đột biến & Test tự động: 50 thiết bị $\times$ 20 gói, trên một laptop & Lưu 1000/1000 gói trong $\sim$2--3,5 s; p95 dưới 450 ms \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.5mm}
+  \textbf{\hl{Test tự động:}} 45 backend, 13 simulator, 5 tích hợp, cùng test C++ cho firmware.\\[1mm]
+  \textcolor{warn}{\textbf{Còn hạn chế:}} mất mạng lâu hơn $\sim$60 s vẫn mất dữ liệu, vì gói chỉ giữ trong RAM.
+\end{frame}
+
+% ===== 10
+\begin{frame}{Kết quả chạy qua đêm}
+  \centering
+  \vspace{1mm}
+  \fcolorbox{red}{white}{\parbox{12.5cm}{\centering\vspace{1mm}\TODO{ĐIỀN SAU KHI CHẠY XONG; CHƯA CÓ SỐ LIỆU THÌ BỎ TRANG}\vspace{1mm}}}
+
+  \vspace{3mm}
+  \small
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}R{7.2cm}R{5.6cm}@{}}
+    \toprule
+    \textbf{Chỉ số} & \textbf{Kết quả} \\
+    \midrule
+    Thời gian chạy (bắt đầu -- kết thúc) & \TODO{\ldots} \\
+    Số gói lưu được / số gói thiết bị tạo ra & \TODO{\ldots\ / \ldots} \\
+    Khoảng mất dữ liệu dài nhất & \TODO{\ldots} \\
+    Số lần thiết bị khởi động lại & \TODO{\ldots} \\
+    Số đợt ồn kéo dài theo quy tắc 24/30 giây & \TODO{\ldots} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.5mm}
+  \footnotesize Thiết bị thật, ngoài hộp, server chạy trên laptop.
+\end{frame}
+
+% ===== 11
+\begin{frame}{Lỗi đã gặp và bài học}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}R{3.9cm}R{4.9cm}R{5.2cm}@{}}
+    \toprule
+    \textbf{Hiện tượng} & \textbf{Nguyên nhân $\rightarrow$ khắc phục} & \textbf{Bài học} \\
+    \midrule
+    Có dữ liệu thật nhưng web báo 404/STALE & Gói chưa có giờ thật (\texttt{monotonic}) $\rightarrow$ thêm NTP & Simulator luôn có giờ chuẩn nên đã che lỗi này \\
+    Mất $\sim$5\% gói (13/267) & Mạng nghẽn tới 41 s, mỗi gói chỉ gửi 1 lần $\rightarrow$ gửi lại đến 60 s & Đã khắc phục hậu quả; \textcolor{warn}{\textbf{chưa rõ nguyên nhân gốc}} của việc nghẽn \\
+    Nhạc ở $\sim$1 m không khác lúc yên tĩnh & Âm không vượt nền nhiễu $\rightarrow$ thử lại ở 10 cm & Ghi rõ khoảng cách, âm lượng; không kết luận quá dữ liệu \\
+    Biểu đồ lệch $\sim$9 s & Hiểu nhầm \texttt{measured\_at} là cuối gói $\rightarrow$ tính từ đầu gói & Mọi phần phải bám cùng một contract \\
+    Chữ mờ, đường đo nằm sát đáy & Giao diện tối, trục Y cố định $\rightarrow$ sửa màu, trục theo dữ liệu & Kiểm tra giao diện với mức đo thực tế \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.5mm}
+  \textcolor{warn}{\textbf{Đang mở:}} sau khi khởi động lại, gói đầu tiên có thể mang giờ cũ (lệch $\sim$51 s, thấy một lần).
+\end{frame}
+
+% ===== 12
+\begin{frame}{Trạng thái yêu cầu so với checkpoint 1}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.16}
+  \begin{tabular}{@{}R{1.0cm}R{5.4cm}R{1.5cm}R{5.9cm}@{}}
+    \toprule
+    \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Hiện tại} & \textbf{Bằng chứng / phần còn thiếu} \\
+    \midrule
+    FR1--2 & Đo liên tục, gửi gói 10 giây & \bDone & Checkpoint 1 chờ phần cứng; nay chạy thật \\
+    FR3 & Xác thực, kiểm tra, chống trùng & \bDone & Test tự động và thiết bị thật \\
+    FR4--5 & Xem mức ồn, 15 phút, báo mất dữ liệu & \bDone & Dashboard với dữ liệu thật \\
+    FR6 & Phát hiện ồn $\geq$ 30 s, đèn LED & \bPart & Đã có cảnh báo trên web; \textbf{chưa có LED} \\
+    FR7 & Lưu sự kiện, báo cáo mỗi đêm & \bNo & Web mới liệt kê đợt ồn trong 15 phút \\
+    FR8 & Tự nối lại, gửi bù khi mất mạng & \bPart & Gửi lại đến 60 s; \textbf{chưa gửi bù lâu dài} \\
+    \midrule
+    NFR1 & Riêng tư & \bDone & Chỉ gửi số liệu, không có âm thanh \\
+    NFR2 & Bảo mật & \bPart & Có khóa và phân quyền; \textbf{chưa có HTTPS} \\
+    NFR3 & $\geq$ 95\% gói hiển thị trong $\leq$ 20 s & \bNo & Chưa đo đến lúc hiển thị trên web \\
+    NFR4 & Toàn vẹn dữ liệu & \bPart & Chống trùng, qua được khởi động lại server; mất mạng lâu vẫn mất gói \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ===== 13
+\begin{frame}{Sổ rủi ro cập nhật}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{}R{4.6cm}R{1.5cm}R{1.6cm}R{5.9cm}@{}}
+    \toprule
+    \textbf{Rủi ro} & \textbf{Khả năng} & \textbf{Ảnh hưởng} & \textbf{Phòng ngừa / dự phòng} \\
+    \midrule
+    Không đủ thời gian chạy thử 7 ngày & \textcolor{warn}{\textbf{Cao}} & \textcolor{warn}{\textbf{Cao}} & Chạy thử 7 ngày ngay khi chốt mã nguồn \\
+    Demo ở nơi khác: thiết bị đang cài mạng ở nhà & \textcolor{warn}{\textbf{Cao}} & \textcolor{warn}{\textbf{Cao}} & Mang điểm phát Wi-Fi riêng, nạp lại; dự phòng bằng video quay sẵn \\
+    Hỏng mạch mẫu duy nhất & Trung bình & \textcolor{warn}{\textbf{Cao}} & Có 1 micro dự phòng, chưa có ESP32 \\
+    Mất mạng lâu hơn $\sim$60 s & Trung bình & \textcolor{warn}{\textbf{Cao}} & Số thứ tự cho thấy chỗ thiếu; sẽ làm gửi bù lâu dài \\
+    Đơn vị tương đối, ngưỡng sai khi đổi phòng & \textcolor{warn}{\textbf{Cao}} & Trung bình & Ghi rõ đơn vị; ngưỡng chỉnh được; đo lại nền tại chỗ đặt \\
+    Micro không đủ nhạy ở vị trí thật hoặc trong hộp & Trung bình & \textcolor{warn}{\textbf{Cao}} & Lặp lại phép thử âm thanh trước và sau khi lắp hộp \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1mm}
+  Mức độ do nhóm ước lượng. Bản đầy đủ: \texttt{docs/risk-register.md}.
+\end{frame}
+
+% ===== 14
+\begin{frame}{Việc còn lại và thứ tự thực hiện}
+  \centering
+  \begin{tikzpicture}
+    \tikzset{w/.style={box, font=\footnotesize, inner sep=4pt, align=left}}
+    \node[w, text width=4.9cm, minimum height=1.6cm] (a) at (0,0) {\textbf{\hl{A. Firmware}}\\LED báo ồn $\geq$ 30 s (FR6)\\Gửi bù khi mất mạng lâu (FR8)};
+    \node[w, text width=4.9cm, minimum height=1.6cm] (b) at (0,-1.95) {\textbf{\hl{B. Backend và giao diện}}\\Lưu sự kiện ồn (FR7)\\Báo cáo mỗi đêm (FR7)};
+    \node[w, text width=3.1cm, minimum height=1.6cm] (c) at (5.1,-0.97) {\textbf{\hl{C. Triển khai}}\\Docker Compose một lệnh\\HTTPS (NFR2)};
+    \node[w, text width=1.75cm, minimum height=1.6cm, align=center] (d) at (8.35,-0.97) {\textbf{Chốt mã nguồn}};
+    \node[w, text width=2.0cm, minimum height=1.6cm, align=center, fill=hustprimary, text=white] (e) at (11.15,-0.97) {\textbf{Chạy thử\\7 ngày}};
+    \draw[arr] (a.east) -- (c.north west); \draw[arr] (b.east) -- (c.south west);
+    \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+    \node[font=\scriptsize\bfseries, text=hustprimary, anchor=west] at (-2.45,-3.05) {A và B làm song song};
+  \end{tikzpicture}
+
+  \vspace{2mm}
+  \raggedright\small
+  \begin{itemize}\setlength{\itemsep}{0pt}
+    \item \textbf{Giữ nguyên toàn bộ phạm vi} đã cam kết ở checkpoint 1.
+    \item Đo độ trễ đến lúc hiển thị trên web (NFR3) trước khi chốt mã nguồn.
+    \item Lắp hộp, thử lại micro tại vị trí thật; hoàn thiện hồ sơ bàn giao.
+  \end{itemize}
+\end{frame}
+
+\hustcontactpage{\hfill Nhóm 14 · PAN \hfill}{
+  \textbf{Repo:} \url{https://github.com/nnta301/noise-monitor}\\
+  \vspace{1cm}
+  \textit{Xin cảm ơn thầy và các bạn đã lắng nghe!}
+}
+
+% ===== Phụ lục
+\begin{frame}{Phụ lục: chi phí thực tế}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabular}{@{}R{8.0cm}R{1.9cm}R{3.4cm}@{}}
+    \toprule
+    \textbf{Linh kiện đã mua} & \textbf{SL} & \textbf{Thành tiền (đ)} \\
+    \midrule
+    ESP32 DevKit 30 chân, USB-C & 1 & 156.293 \\
+    Module micro MAX4466 (một dùng, một dự phòng) & 2 & 90.000 \\
+    Breadboard 830 lỗ & 1 & 35.944 \\
+    Dây nối đực--đực và đực--cái & 2 bộ & 67.306 \\
+    LED đỏ và điện trở 330 $\Omega$ (mua theo gói) & 2 gói & $\sim$36.500 \\
+    Củ sạc 5 V 2 A và cáp dữ liệu USB-C & 1 bộ & $\sim$79.400 \\
+    Hộp nhựa 200 $\times$ 120 $\times$ 75 mm & 1 & 65.000 \\
+    Đồng hồ vạn năng (dụng cụ, dùng lại được) & 1 & $\sim$95.000 \\
+    \midrule
+    \textbf{Tổng, chưa gồm phí vận chuyển} & & \hl{$\sim$625.000} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{2.5mm}
+  Nếu bỏ đồng hồ, micro dự phòng và hộp: \textbf{$\sim$420.000đ}, cao hơn mức dự kiến $\sim$280.000đ ở checkpoint 1, vì giá ESP32 cao hơn và dây, LED, điện trở phải mua theo bộ/gói. Server chạy trên laptop: 0đ.
+\end{frame}
+
+\end{document}
