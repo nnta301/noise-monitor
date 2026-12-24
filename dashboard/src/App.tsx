@@ -1,6 +1,16 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import { Activity, AlertTriangle, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceArea, ReferenceLine } from 'recharts';
+import { Activity, AlertTriangle, Volume2, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import {
+  analyzeNoise,
+  loadThreshold,
+  MIN_LOUD_SECONDS,
+  parseThreshold,
+  saveThreshold,
+  THRESHOLD_MAX,
+  THRESHOLD_MIN,
+  WINDOW_SECONDS
+} from './alerts';
 import type { TelemetryPayload } from './types/telemetry';
 
 const MOCK_FIXTURE: TelemetryPayload = {
@@ -24,6 +34,12 @@ const READ_KEY = import.meta.env.VITE_READ_KEY || '';
 const ADC_P2P_MAX = 4095;
 // Smallest Y-axis top, so near-silent data is not stretched into noise.
 const Y_AXIS_MIN_SPAN = 100;
+// The chart covers 15 minutes at one sample per second, ten samples per packet.
+const MAX_SAMPLES = 900;
+const MAX_PACKETS = 90;
+
+const formatDuration = (seconds: number): string =>
+  seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 
 // Round an axis top up to a readable value within [Y_AXIS_MIN_SPAN, ADC_P2P_MAX].
 const niceAxisMax = (value: number): number => {
@@ -35,7 +51,8 @@ const niceAxisMax = (value: number): number => {
 
 // Đưa hàm mergePackets ra ngoài component để đảm bảo tính thuần khiết
 const mergePackets = (prev: TelemetryPayload[], incoming: TelemetryPayload[]) => {
-  const combined = [...prev, ...incoming];
+  // Fallback data must never mix with real measurements.
+  const combined = [...prev, ...incoming].filter((p) => p.boot_id !== MOCK_FIXTURE.boot_id);
   const unique = Array.from(new Map(combined.map(p => {
     const key = `${p.boot_id}-${(p as unknown as { seq?: number; sequence?: number }).seq ?? p.sequence}`;
     return [key, p];
@@ -46,7 +63,7 @@ const mergePackets = (prev: TelemetryPayload[], incoming: TelemetryPayload[]) =>
     const timeB = b.measured_at ? new Date(b.measured_at).getTime() : 0;
     return timeA - timeB;
   });
-  return unique.slice(-90);
+  return unique.slice(-MAX_PACKETS);
 };
 
 export function App() {
@@ -60,6 +77,8 @@ export function App() {
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [scaleMode, setScaleMode] = useState<'detail' | 'full'>('detail');
+  const [threshold, setThreshold] = useState<number>(loadThreshold);
+  const [thresholdText, setThresholdText] = useState<string>(() => String(threshold));
 
   const liveGenRef = useRef<number>(0);
   const historyGenRef = useRef<number>(0);
@@ -74,7 +93,7 @@ export function App() {
     isHistoryInFlightRef.current = true;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/devices/${DEVICE_ID}/history?t=${Date.now()}`, {
+      const response = await fetch(`${API_BASE_URL}/api/v1/devices/${DEVICE_ID}/history?page_size=${MAX_PACKETS}&t=${Date.now()}`, {
         headers: { 'X-Read-Key': READ_KEY },
         cache: 'no-store'
       });
@@ -156,6 +175,8 @@ export function App() {
         setData(MOCK_FIXTURE);
         setHistoryPackets([MOCK_FIXTURE]);
       }
+      // The fallback replaced the real history; reload it once the API returns.
+      needsHistoryRef.current = true;
       setIsStale(true);
     }
   }, []);
@@ -230,12 +251,22 @@ export function App() {
     return () => clearInterval(checkStaleInterval);
   }, [lastUpdated]);
 
-  const MAX_SAMPLES = 900;
+  const handleThresholdChange = (text: string) => {
+    setThresholdText(text);
+    const value = parseThreshold(text);
+    if (value !== null) {
+      setThreshold(value);
+      saveThreshold(value);
+    }
+  };
 
   const getLatestSampleTime = (packets: TelemetryPayload[], fallbackTimeMs: number) => {
     if (packets.length === 0) return fallbackTimeMs;
     const last = packets[packets.length - 1];
-    return last.measured_at ? new Date(last.measured_at).getTime() : fallbackTimeMs;
+    if (!last.measured_at) return fallbackTimeMs;
+    // measured_at is the start of the batch; the last sample is taken later.
+    const sampleCount = last.median_p2p?.length || 10;
+    return new Date(last.measured_at).getTime() + (sampleCount - 1) * 1000;
   };
 
   const latestSampleTimeMs = getLatestSampleTime(historyPackets, nowTime);
@@ -251,11 +282,10 @@ export function App() {
   historyPackets.forEach((packet) => {
     if (!packet.measured_at) return;
     const packetTimeMs = new Date(packet.measured_at).getTime();
-    const sampleCount = packet.median_p2p?.length || 10;
 
     (packet.median_p2p || []).forEach((val, idx) => {
-      const sampleTimeMs = packetTimeMs - (sampleCount - 1 - idx) * 1000;
-      const ageInSeconds = Math.floor((referenceTimeMs - sampleTimeMs) / 1000);
+      const sampleTimeMs = packetTimeMs + idx * 1000;
+      const ageInSeconds = Math.round((referenceTimeMs - sampleTimeMs) / 1000);
       const targetIndex = (MAX_SAMPLES - 1) - ageInSeconds;
 
       if (targetIndex >= 0 && targetIndex < MAX_SAMPLES) {
@@ -269,6 +299,13 @@ export function App() {
     });
   });
 
+  const noise = analyzeNoise(chartData.map((d) => d.median), threshold);
+  const showNoiseAlert = noise.isActive && isLiveApi && !isStale;
+  // Never report episodes from the fallback data.
+  const episodes = isLiveApi ? noise.episodes : [];
+  const sampleClock = (index: number) =>
+    new Date(referenceTimeMs - (MAX_SAMPLES - 1 - index) * 1000).toLocaleTimeString();
+
   // Detail scale follows the median (the primary metric) plus headroom, so
   // loud events do not flatten the background level. Peaks above the
   // scale are clipped at the top edge and marked; the tooltip keeps real values.
@@ -278,7 +315,7 @@ export function App() {
   // Anything louder than twice the highest median is treated as an event:
   // drawn to the top edge and marked instead of stretching the axis.
   const detailTarget = medians.length > 0 ? Math.min(allMax, Math.max(...medians) * 2) : allMax;
-  const yTop = scaleMode === 'full' ? ADC_P2P_MAX : niceAxisMax(detailTarget);
+  const yTop = scaleMode === 'full' ? ADC_P2P_MAX : niceAxisMax(Math.max(detailTarget, threshold));
 
   const plotData = chartData.map((d) => ({
     ...d,
@@ -364,6 +401,18 @@ export function App() {
         </div>
       )}
 
+      {showNoiseAlert && (
+        <div role="alert" style={{ backgroundColor: '#b45309', color: '#fff', borderRadius: '8px', padding: '16px', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '12px', textAlign: 'left' }}>
+          <Volume2 size={28} />
+          <div>
+            <div style={{ fontSize: '18px', fontWeight: 'bold' }}>Sustained noise detected</div>
+            <div>
+              {noise.loudInLastWindow} of the last {WINDOW_SECONDS} seconds have a median of {threshold} or more (relative ADC units).
+            </div>
+          </div>
+        </div>
+      )}
+
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginBottom: '24px' }}>
         <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
           <div style={{ color: '#64748b', fontSize: '14px' }}>Device ID</div>
@@ -390,6 +439,21 @@ export function App() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <h3 style={{ margin: 0 }}>Signal History (Relative ADC Units)</h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#334155' }}>
+            Alert threshold
+            <input
+              type="number"
+              min={THRESHOLD_MIN}
+              max={THRESHOLD_MAX}
+              step={1}
+              value={thresholdText}
+              aria-invalid={parseThreshold(thresholdText) === null}
+              onChange={(event) => handleThresholdChange(event.target.value)}
+              onBlur={() => setThresholdText(String(threshold))}
+              title="Provisional default 65, in relative ADC units"
+              style={{ width: '72px', padding: '5px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', font: 'inherit' }}
+            />
+          </label>
           <div role="group" aria-label="Y-axis scale" style={{ display: 'flex', border: '1px solid #cbd5e1', borderRadius: '6px', overflow: 'hidden' }}>
             {(['detail', 'full'] as const).map((mode) => (
               <button
@@ -440,8 +504,11 @@ export function App() {
 
         <div style={{ width: '100%', height: '420px' }}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={plotData} margin={{ top: 10, right: 30, left: 20, bottom: 25 }}>
+            <LineChart data={plotData} margin={{ top: 10, right: 45, left: 20, bottom: 25 }}>
               <CartesianGrid strokeDasharray="3 3" />
+              {episodes.map((episode) => (
+                <ReferenceArea key={episode.start} x1={episode.start} x2={episode.end} fill="#f59e0b" fillOpacity={0.18} />
+              ))}
               <XAxis
                 dataKey="sampleIndex"
                 type="number"
@@ -475,6 +542,13 @@ export function App() {
                 ]}
               />
 
+              <ReferenceLine
+                y={threshold}
+                stroke="#b45309"
+                strokeDasharray="6 4"
+                strokeWidth={1.5}
+                label={{ value: threshold, position: 'right', fill: '#b45309', fontSize: 14, fontWeight: 600 }}
+              />
               <Line type="monotone" dataKey="median" stroke="#2563eb" name="Median P2P" connectNulls={false} strokeWidth={2} dot={false} isAnimationActive={false} />
               <Line type="monotone" dataKey="peak" stroke="#dc2626" name="Peak P2P" connectNulls={false} strokeWidth={1.5} dot={false} isAnimationActive={false} />
               <Line dataKey="peakAboveScale" name="Peak above scale" stroke="transparent" tooltipType="none" legendType="none" isAnimationActive={false} activeDot={false} dot={{ r: 3, fill: '#f97316', stroke: '#fff', strokeWidth: 1 }} />
@@ -492,6 +566,40 @@ export function App() {
             )}
           </div>
         )}
+
+        <div style={{ textAlign: 'left' }}>
+        <h3 style={{ margin: '20px 0 4px' }}>Sustained Noise in the Last 15 Minutes</h3>
+        <div style={{ fontSize: '13px', color: '#475569', marginBottom: '8px' }}>
+          Rule: at least {MIN_LOUD_SECONDS} of {WINDOW_SECONDS} seconds with a median of {threshold} or more. The threshold is provisional.
+        </div>
+        {episodes.length === 0 ? (
+          <div style={{ color: '#475569' }}>{isLiveApi ? 'None detected in the available data.' : 'Not available without live data.'}</div>
+        ) : (
+          <table style={{ borderCollapse: 'collapse', textAlign: 'left' }}>
+            <thead>
+              <tr>
+                {['Start', 'Duration', 'Highest median'].map((title) => (
+                  <th key={title} style={{ padding: '4px 32px 4px 0', color: '#475569', fontWeight: 600 }}>{title}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {episodes.slice().reverse().map((episode) => (
+                <tr key={episode.start}>
+                  <td style={{ padding: '4px 32px 4px 0' }}>
+                    {episode.start === 0 ? `Before ${sampleClock(0)}` : sampleClock(episode.start)}
+                  </td>
+                  <td style={{ padding: '4px 32px 4px 0' }}>
+                    {episode.start === 0 ? 'At least ' : ''}{formatDuration(episode.end - episode.start + 1)}
+                    {showNoiseAlert && episode === episodes[episodes.length - 1] ? ' (ongoing)' : ''}
+                  </td>
+                  <td style={{ padding: '4px 32px 4px 0' }}>{episode.maxMedian}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        </div>
       </div>
     </div>
   );
