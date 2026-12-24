@@ -70,7 +70,7 @@
 }
 
 \title{Noise Monitor}
-\subtitle{Hệ thống giám sát tiếng ồn trong phòng ngủ \\ Báo cáo tiến độ lần 2 (Checkpoint 2) — Nhóm 14 · PAN}
+\subtitle{Hệ thống giám sát tiếng ồn trong phòng ngủ \\ Báo cáo cuối kỳ — Nhóm 14 · PAN}
 \author{\texorpdfstring{Nguyễn Ngọc Tuấn Anh – 202400029 \\ Nguyễn Hải Yến Nhi – 202400064 \\ Nguyễn Phong – 202400066}{Nguyễn Ngọc Tuấn Anh – 202400029, Nguyễn Hải Yến Nhi – 202400064, Nguyễn Phong – 202400066}}
 \institute{Học phần: IoT và ứng dụng (IT4735) · Mã lớp: 175680 \\ Giảng viên: Đặng Tuấn Linh}
 
@@ -84,7 +84,7 @@
 \useThinBar
 
 % ===== 1
-\begin{frame}{Bài toán, phạm vi và phân công}
+\begin{frame}{Bài toán và phạm vi}
   \small
   \textbf{\hl{Vấn đề:}} ồn ban đêm làm gián đoạn giấc ngủ, nhưng sinh viên ở KTX/phòng trọ không biết ồn lúc nào, kéo dài bao lâu.
 
@@ -94,18 +94,26 @@
   \vspace{1.5mm}
   \textbf{\textcolor{warn}{Giới hạn:}} giá trị là mức \emph{tương đối} (P2P, đơn vị ADC), \textbf{không phải dB}; không nhận dạng loại âm thanh.
 
-  \vspace{2mm}
+  \vspace{1.5mm}
+  \textbf{\hl{Người dùng nhận được:}} mức ồn hiện tại, cảnh báo khi ồn kéo dài, và báo cáo sau mỗi đêm.
+\end{frame}
+
+% ===== 1b
+\begin{frame}{Phân công: từng thành viên làm gì}
   \footnotesize
-  \renewcommand{\arraystretch}{1.35}
-  \begin{tabular}{@{}R{3.6cm}R{1.7cm}R{2.7cm}R{5.9cm}@{}}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}R{3.3cm}R{7.6cm}R{3.0cm}@{}}
     \toprule
-    \textbf{Họ tên} & \textbf{MSSV} & \textbf{GitHub} & \textbf{Phụ trách chính} \\
+    \textbf{Thành viên} & \textbf{Phần đã làm} & \textbf{Trình bày} \\
     \midrule
-    Nguyễn Ngọc Tuấn Anh & 202400029 & nnta301 & Quy trình repo \& CI, backend API, tích hợp hệ thống \\
-    Nguyễn Hải Yến Nhi & 202400064 & nhiyen26 & Contract dữ liệu telemetry, dashboard web \\
-    Nguyễn Phong & 202400066 & nguyenphongg233 & Firmware ESP32, simulator dữ liệu \\
+    Nguyễn Ngọc Tuấn Anh\newline 202400029 · nnta301 & API và cơ sở dữ liệu; quy trình repo, CI; lắp mạch, đo thử; đồng bộ giờ, gửi lại gói; cảnh báo ồn, báo cáo đêm; HTTPS và Docker & Kiến trúc, phần cứng, API, bảo mật, kiểm thử, demo \\
+    Nguyễn Hải Yến Nhi\newline 202400064 · nhiyen26 & Quy ước dữ liệu telemetry và bộ dữ liệu mẫu; dashboard theo dõi trực tiếp; CI cho dashboard & Quy ước dữ liệu, dashboard \\
+    Nguyễn Phong\newline 202400066 · nguyenphongg233 & Firmware ESP32 ban đầu: lấy mẫu, tính đặc trưng, gửi gói; bộ giả lập thiết bị; test tích hợp với API & Thiết kế firmware \\
     \bottomrule
   \end{tabular}
+
+  \vspace{2mm}
+  Theo lịch sử commit và pull request của repo.
 \end{frame}
 
 % ===== 2
@@ -223,7 +231,7 @@
   \begin{columns}[T]
     \begin{column}{0.53\textwidth}
       \termlabel{API (FastAPI)}
-      \renewcommand{\arraystretch}{1.25}
+      \renewcommand{\arraystretch}{1.1}
       \begin{tabular}{@{}R{4.6cm}R{2.5cm}@{}}
         \toprule
         \textbf{Điểm cuối} & \textbf{Quyền} \\
@@ -231,11 +239,10 @@
         \texttt{POST /telemetry} & khóa thiết bị \\
         \texttt{GET /devices/\{id\}/latest} & khóa đọc \\
         \texttt{GET /devices/\{id\}/history} & khóa đọc \\
+        \texttt{GET /devices/\{id\}/events} & khóa đọc \\
+        \texttt{GET .../reports/nightly} & khóa đọc \\
         \bottomrule
       \end{tabular}
-
-      \vspace{1.5mm}
-      \textbf{Mã trả về:} 202 nhận/trùng · 400 sai dữ liệu · 401 sai khóa · 403 không có quyền · 409 trùng khóa, khác nội dung
 
       \vspace{1.5mm}
       \termlabel{Bảng \texttt{packets} (SQLite)}
@@ -335,6 +342,28 @@ wrong key -> HTTP !twarn(401)
   \TODO{CHÈN LINK VIDEO DEMO DỰ PHÒNG} \scriptsize (thiết bị đang cấu hình cho mạng ở nhà)
 \end{frame}
 
+% ===== Bảo mật
+\begin{frame}{Bảo mật và quyền riêng tư}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{@{}R{3.6cm}R{7.3cm}R{3.0cm}@{}}
+    \toprule
+    \textbf{Nguy cơ} & \textbf{Cách bảo vệ} & \textbf{Tình trạng} \\
+    \midrule
+    Lộ âm thanh riêng tư & Xử lý trên ESP32, chỉ gửi số; không lưu âm thanh & \bDone \\
+    Thiết bị giả gửi dữ liệu & Mỗi thiết bị một khóa, gắn với mã thiết bị; sai trả 401 & \bDone \\
+    Người lạ đọc dữ liệu & Khóa đọc riêng, chỉ xem được thiết bị cho phép (403) & \bDone \\
+    Gói sai hoặc quá lớn & Kiểm tra theo schema (400), giới hạn 64 KB (413) & \bDone \\
+    Gửi lại gói cũ & Khóa chính chống trùng; nội dung khác bị từ chối (409) & \bDone \\
+    Lộ khóa trên GitHub & Wi-Fi và khóa nằm ngoài Git; log không in khóa & \bDone \\
+    Nghe lén đường truyền & HTTPS qua proxy, chứng chỉ riêng, đăng nhập web & \bPart{} chưa thử với mạch \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.5mm}
+  \textcolor{warn}{\textbf{Còn hạn chế:}} demo hôm nay dùng HTTP trong mạng riêng; khóa trong bộ nhớ ESP32 chưa mã hóa; chưa giới hạn tần suất gọi API.
+\end{frame}
+
 % ===== 8
 \begin{frame}{Kiểm thử cảm biến: có phản ứng lặp lại được với âm thanh}
   \vspace{-3mm}
@@ -397,7 +426,7 @@ wrong key -> HTTP !twarn(401)
   \end{tabular}
 
   \vspace{1.5mm}
-  \textbf{\hl{Test tự động:}} 45 backend, 13 simulator, 5 tích hợp, cùng test C++ cho firmware.\\[1mm]
+  \textbf{\hl{Test tự động:}} 68 backend, 13 simulator, 5 tích hợp, cùng test C++ cho firmware.\\[1mm]
   \textcolor{warn}{\textbf{Còn hạn chế:}} bản đang chạy trên mạch chỉ gửi lại đến 60 s. Bản gửi bù khoảng 26 giờ đã viết, chưa thử trên mạch.
 \end{frame}
 
@@ -458,7 +487,7 @@ wrong key -> HTTP !twarn(401)
     FR3 & Xác thực, kiểm tra, chống trùng & \bDone & Test tự động và thiết bị thật \\
     FR4--5 & Xem mức ồn, 15 phút, báo mất dữ liệu & \bDone & Dashboard với dữ liệu thật \\
     FR6 & Phát hiện ồn $\geq$ 30 s, đèn LED & \bPart & Web chạy; LED \textbf{chưa thử trên mạch} \\
-    FR7 & Lưu sự kiện, báo cáo mỗi đêm & \bPart & Đã viết, \textbf{chưa ghép bản chính} \\
+    FR7 & Lưu sự kiện, báo cáo mỗi đêm & \bDone & Chạy với dữ liệu đo thật \\
     FR8 & Tự nối lại, gửi bù khi mất mạng & \bPart & Gửi bù lâu \textbf{chưa thử trên mạch} \\
     \midrule
     NFR1 & Riêng tư & \bDone & Chỉ gửi số liệu, không có âm thanh \\
@@ -469,34 +498,13 @@ wrong key -> HTTP !twarn(401)
   \end{tabular}
 \end{frame}
 
-% ===== 13
-\begin{frame}{Sổ rủi ro cập nhật}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.18}
-  \begin{tabular}{@{}R{4.6cm}R{1.5cm}R{1.6cm}R{5.9cm}@{}}
-    \toprule
-    \textbf{Rủi ro} & \textbf{Khả năng} & \textbf{Ảnh hưởng} & \textbf{Phòng ngừa / dự phòng} \\
-    \midrule
-    Không đủ thời gian chạy thử 7 ngày & \textcolor{warn}{\textbf{Cao}} & \textcolor{warn}{\textbf{Cao}} & Chạy thử 7 ngày ngay khi chốt mã nguồn \\
-    Demo ở nơi khác: thiết bị đang cài mạng ở nhà & \textcolor{warn}{\textbf{Cao}} & \textcolor{warn}{\textbf{Cao}} & Mang điểm phát Wi-Fi riêng, nạp lại; dự phòng bằng video quay sẵn \\
-    Hỏng mạch mẫu duy nhất & Trung bình & \textcolor{warn}{\textbf{Cao}} & Có 1 micro dự phòng, chưa có ESP32 \\
-    Mất mạng lâu hơn $\sim$60 s & Trung bình & \textcolor{warn}{\textbf{Cao}} & Số thứ tự cho thấy chỗ thiếu; bản gửi bù lâu dài chờ thử trên mạch \\
-    Đơn vị tương đối, ngưỡng sai khi đổi phòng & \textcolor{warn}{\textbf{Cao}} & Trung bình & Ghi rõ đơn vị; ngưỡng chỉnh được; đo lại nền tại chỗ đặt \\
-    Micro không đủ nhạy ở vị trí thật hoặc trong hộp & Trung bình & \textcolor{warn}{\textbf{Cao}} & Lặp lại phép thử âm thanh trước và sau khi lắp hộp \\
-    \bottomrule
-  \end{tabular}
-
-  \vspace{1mm}
-  Mức độ do nhóm ước lượng. Bản đầy đủ: \texttt{docs/risk-register.md}.
-\end{frame}
-
 % ===== 14
-\begin{frame}{Việc còn lại và thứ tự thực hiện}
+\begin{frame}{Phần chưa hoàn thành và kế hoạch}
   \centering
   \begin{tikzpicture}
     \tikzset{w/.style={box, font=\footnotesize, inner sep=4pt, align=left}}
     \node[w, text width=4.9cm, minimum height=1.6cm] (a) at (0,0) {\textbf{\hl{A. Firmware}}\\Nạp và thử LED (FR6)\\Nạp và thử gửi bù (FR8)};
-    \node[w, text width=4.9cm, minimum height=1.6cm] (b) at (0,-1.95) {\textbf{\hl{B. Backend và giao diện}}\\Đưa báo cáo đêm vào bản chính (FR7)\\Hiệu chỉnh ngưỡng theo nhật ký};
+    \node[w, text width=4.9cm, minimum height=1.6cm] (b) at (0,-1.95) {\textbf{\hl{B. Ngưỡng báo ồn}}\\Ghi nhật ký tiếng ồn thật\\Chọn ngưỡng bằng công cụ hiệu chỉnh};
     \node[w, text width=3.1cm, minimum height=1.6cm] (c) at (5.1,-0.97) {\textbf{\hl{C. Triển khai}}\\Thử trọn bản Docker\\HTTPS với mạch (NFR2)};
     \node[w, text width=1.75cm, minimum height=1.6cm, align=center] (d) at (8.35,-0.97) {\textbf{Chốt mã nguồn}};
     \node[w, text width=2.0cm, minimum height=1.6cm, align=center, fill=hustprimary, text=white] (e) at (11.15,-0.97) {\textbf{Chạy thử\\7 ngày}};
@@ -543,6 +551,27 @@ wrong key -> HTTP !twarn(401)
 
   \vspace{2.5mm}
   Nếu bỏ đồng hồ, micro dự phòng và hộp: \textbf{$\sim$420.000đ}, cao hơn mức dự kiến $\sim$280.000đ ở checkpoint 1, vì giá ESP32 cao hơn và dây, LED, điện trở phải mua theo bộ/gói. Server chạy trên laptop: 0đ.
+\end{frame}
+
+% ===== 13
+\begin{frame}{Phụ lục: sổ rủi ro}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{}R{4.6cm}R{1.5cm}R{1.6cm}R{5.9cm}@{}}
+    \toprule
+    \textbf{Rủi ro} & \textbf{Khả năng} & \textbf{Ảnh hưởng} & \textbf{Phòng ngừa / dự phòng} \\
+    \midrule
+    Không đủ thời gian chạy thử 7 ngày & \textcolor{warn}{\textbf{Cao}} & \textcolor{warn}{\textbf{Cao}} & Chạy thử 7 ngày ngay khi chốt mã nguồn \\
+    Demo ở nơi khác: thiết bị đang cài mạng ở nhà & \textcolor{warn}{\textbf{Cao}} & \textcolor{warn}{\textbf{Cao}} & Mang điểm phát Wi-Fi riêng, nạp lại; dự phòng bằng video quay sẵn \\
+    Hỏng mạch mẫu duy nhất & Trung bình & \textcolor{warn}{\textbf{Cao}} & Có 1 micro dự phòng, chưa có ESP32 \\
+    Mất mạng lâu hơn $\sim$60 s & Trung bình & \textcolor{warn}{\textbf{Cao}} & Số thứ tự cho thấy chỗ thiếu; bản gửi bù lâu dài chờ thử trên mạch \\
+    Đơn vị tương đối, ngưỡng sai khi đổi phòng & \textcolor{warn}{\textbf{Cao}} & Trung bình & Ghi rõ đơn vị; ngưỡng chỉnh được; đo lại nền tại chỗ đặt \\
+    Micro không đủ nhạy ở vị trí thật hoặc trong hộp & Trung bình & \textcolor{warn}{\textbf{Cao}} & Lặp lại phép thử âm thanh trước và sau khi lắp hộp \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1mm}
+  Mức độ do nhóm ước lượng. Bản đầy đủ: \texttt{docs/risk-register.md}.
 \end{frame}
 
 \end{document}
