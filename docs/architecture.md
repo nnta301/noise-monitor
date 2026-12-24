@@ -18,6 +18,8 @@ flowchart LR
 
 ## Data flow and alerts
 
-Firmware calculates a P2P value for each second, groups 10 samples into a telemetry packet, then sends it to the API. The backend identifies packets uniquely by device identity, boot instance, and packet sequence. Firmware tracks a continuous 30-second threshold exceedance to activate the LED; threshold rules, brightness, and server-side events are **TODO: confirm**.
+Firmware calculates a P2P value for each second, groups 10 samples into a telemetry packet, then sends it to the API. The backend identifies packets uniquely by device identity, boot instance, and packet sequence. Firmware turns the LED on when at least 24 of the last 30 seconds have a median at or above the threshold. The API applies the same rule to stored packets when events or a nightly report are requested, so packets that arrive late are included.
 
-When connectivity is lost, the device must retain enough information for later retransmission; buffer capacity, backfill strategy, and time synchronization are not yet finalized.
+When connectivity is lost, the device keeps packets in RAM and then in flash (about 26 hours) and resends them after the newest ones. Time comes from NTP; packets measured before the first answer are dated when they are sent.
+
+In a deployment, a reverse proxy provides HTTPS, dashboard login, and the read key. See [deployment](../deploy/README.md).

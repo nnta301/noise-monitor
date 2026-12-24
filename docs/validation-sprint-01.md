@@ -102,3 +102,48 @@ ESP32/microphone observations are claimed: board confirmation, wiring photos,
 measured sound response, actual sampling during network faults, and a packet
 from a physical device remain pending. Follow
 [producer acceptance](producer-acceptance.md) to capture those results.
+
+## Physical device validation — 2026-12-22
+
+Run on the board and microphone recorded in [hardware](hardware.md), against the
+project API on the local network. This supersedes the pending hardware statements
+above, except for the items listed below. Detailed figures are in the hardware
+document; the criteria are in [producer acceptance](producer-acceptance.md).
+
+| Check | Result |
+| --- | --- |
+| Build, flash, and one-second features on the real board | Passed |
+| Ten-second batches accepted by the API with HTTP 202 | Passed |
+| NTP synchronization with monotonic fallback | Passed |
+| Clipping flag and recovery | Passed |
+| Sampling during a router outage, then upload recovery | Passed |
+| Charger power and new boot identity | Passed |
+| Repeatable response to a sound source | Passed on 2026-12-25 with a phone speaker at ~10 cm; inconclusive at ~1 m on 2026-12-22 |
+
+Still pending: sensitivity at the intended placement distance, a slow-API test, the cause of intermittent network stalls, wiring photos,
+enclosure measurements, and an overnight run.
+
+A 30-minute run on 2026-12-25 with upload resends enabled produced 1,800 sensor
+lines at one-second intervals (484–500 samples/s, none missing) and 179 packets,
+all stored by the API. Ten packets needed between two and six attempts.
+
+## Adverse conditions — 2026-12-25
+
+`scripts/integration_tests/test_adverse_conditions.py` runs against the actual
+project API with a temporary SQLite database. Client and server ran on one laptop
+over loopback, so these figures do not include Wi-Fi or the ESP32.
+
+| Scenario | Result over three runs |
+| --- | --- |
+| Burst: 50 synthetic devices sending 20 packets each at once | 1000 of 1000 packets stored, no duplicates, in 2.3–3.4 s; 95th percentile request time about 300–430 ms, maximum below 470 ms |
+| Server stopped for about 1 s while a client sends 20 packets | 20 of 20 packets stored; a typical run had 11 failed attempts, all resent |
+
+The restart test uses the same resend rule as the firmware, but not the firmware
+itself. Longer outages still lose device packets older than about 60 s.
+
+| Condition | Evidence |
+| --- | --- |
+| Network loss | Real device with the router off on 2026-12-22, before resending was added: sampling continued, 16 packets were lost, uploads recovered |
+| Server restart | Automated test above |
+| Malformed data | Backend tests and invalid shared fixtures: rejected with HTTP 400 |
+| Burst | Automated test above |

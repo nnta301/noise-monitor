@@ -94,7 +94,7 @@ class BackendIntegrationTests(unittest.TestCase):
         # The documented command and CI must supply the host C++ serializer output.
         path = os.environ["NOISE_FIRMWARE_TEST_PACKETS"]
         packets = [json.loads(line) for line in Path(path).read_text().splitlines()]
-        self.assertEqual(len(packets), 2)
+        self.assertEqual(len(packets), 4)
         for packet in packets:
             self.assertEqual(sim.send_packet(self.endpoint, packet, KEY, 2), "accepted")
             self.assertEqual(sim.send_packet(self.endpoint, packet, KEY, 2), "duplicate")

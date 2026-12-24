@@ -1,0 +1,36 @@
+{
+	admin off
+	auto_https disable_redirects
+	# Clients that connect by IP address may send no server name.
+	default_sni {$SERVER_NAME}
+}
+
+:443 {
+	tls /certs/server.crt /certs/server.key
+
+	# The device authenticates itself with X-Device-Key, checked by the API.
+	@ingest {
+		method POST
+		path /api/v1/telemetry
+	}
+	handle @ingest {
+		reverse_proxy api:8000
+	}
+
+	# People log in here; the proxy then adds the read key for them.
+	handle {
+		basic_auth {
+			{$DASHBOARD_USER} {$DASHBOARD_PASSWORD_HASH}
+		}
+		handle /api/* {
+			reverse_proxy api:8000 {
+				header_up X-Read-Key {$READ_KEY}
+				header_up -Authorization
+			}
+		}
+		handle {
+			root * /srv
+			file_server
+		}
+	}
+}

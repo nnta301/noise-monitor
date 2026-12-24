@@ -1,0 +1,49 @@
+# Run `bash deploy/setup.sh <server-ip> <device-id>` once, then `docker compose up -d --build`.
+name: noise-monitor
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    restart: unless-stopped
+    environment:
+      NOISE_MONITOR_DB_PATH: /data/noise-monitor.sqlite3
+      NOISE_MONITOR_DEVICE_KEYS_JSON: '{"${DEVICE_ID:?run deploy/setup.sh first}":"${DEVICE_KEY:?}"}'
+      NOISE_MONITOR_READ_KEYS_JSON: '{"dashboard":{"key":"${READ_KEY:?}","device_ids":["${DEVICE_ID}"]}}'
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/openapi.json', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+      args:
+        DEVICE_ID: ${DEVICE_ID}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      SERVER_NAME: ${SERVER_NAME:?}
+      DASHBOARD_USER: ${DASHBOARD_USER:?}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?}
+      READ_KEY: ${READ_KEY}
+    ports:
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/secrets/server.crt:/certs/server.crt:ro
+      - ./deploy/secrets/server.key:/certs/server.key:ro
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+
+volumes:
+  data:
