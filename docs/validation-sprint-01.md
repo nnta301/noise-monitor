@@ -118,8 +118,7 @@ document; the criteria are in [producer acceptance](producer-acceptance.md).
 | Clipping flag and recovery | Passed |
 | Sampling during a router outage, then upload recovery | Passed |
 | Charger power and new boot identity | Passed |
-| Repeatable response to a sound source | Inconclusive: music was not distinguishable from the room floor |
+| Repeatable response to a sound source | Passed on 2026-12-25 with a phone speaker at ~10 cm; inconclusive at ~1 m on 2026-12-22 |
 
-Still pending: a repeated sound-response test with a louder source, a slow-API
-test, the cause of about 5% packet loss outside the router test, wiring photos,
+Still pending: sensitivity at the intended placement distance, a slow-API test, the cause of about 5% packet loss outside the router test, wiring photos,
 enclosure measurements, and an overnight run.

@@ -54,19 +54,25 @@ logs and packets stored by the project API, which are kept outside Git.
 | Test | Observation | Result |
 | --- | --- | --- |
 | Quiet / music / quiet, phone at ~1 m, 30 s each | Average median 57.4 / 58.1 / 59.3; average peak 126.3 / 128.5 / 134.2 | Inconclusive: music was not distinguishable from the room floor |
+| Quiet / sound / quiet, repeated 2026-12-25: iPhone speaker ~10 cm from the microphone, loud but below maximum volume, two rounds, ~30 s each | Average median 46.7 / 81.3 / 43.2 and 43.1 / 80.4 / 44.6, at least 1.7 times the quiet level in both rounds | Pass: repeatable relative response at close range |
 | Clipping and recovery | Two close loud claps reached peaks 2330 and 2767 with `clipping`; the following seconds returned to `ok` | Pass |
 | Successive batches | 11 consecutive packets (sequences 213–223), all `synced`, HTTP 202, `acknowledged=true`; 486–498 samples/s, no missing seconds | Pass |
 | Router powered off | 96 of 96 sensor lines at one-second intervals, 485–500 samples/s, all `ok`; sequences 257–272 were not stored, uploads resumed at 273 | Pass: sampling continued and uploads recovered |
 | 5 V 2 A charger and reboot | New boot ID, sequence restarted at 0; median 29–49 (average 35.4 over 140 s) versus 39–58 (average 49.1) in the last 20 s on laptop USB | Pass: no added noise seen from the charger in this short comparison |
 
-The serial capture ended before the router recovered: it shows sequences 257–260
+Use the median to compare sound levels. In the repeated test, isolated spikes of
+about 2000 also appeared in quiet periods, so the one-second peak did not
+separate the two conditions. The source must be placed at the same distance and
+volume when this test is repeated in the enclosure.
+
+The serial capture of the router test ended before the router recovered: it shows sequences 257–260
 dropped as offline, while the rest of the gap and the recovery come from the API
 database.
 
 ## Known issues and pending work
 
-- Repeat the quiet / source / quiet test with a louder repeatable source before mounting the enclosure, so there is a baseline to compare with.
-- In the longest run, 13 of 267 packets outside the router test were also not stored (about 5%). The cause is not known; investigate before the overnight run.
+- A quieter source at ~1 m was not distinguishable from the room floor. Sensitivity at the intended placement distance is still to be checked.
+- In the longest run, 13 of 267 packets outside the router test were also not stored (about 5%). On 2026-12-25 two uploads timed out on the device but reached the API about 3 s and 13 s late, which points to stalled network delivery. Resolve this before the overnight run.
 - Enclosure layout, post-enclosure measurement, wiring and device photos, and the overnight run.
 - The alert LED (proposed `GPIO25`) and alert threshold belong to a later sprint.
 

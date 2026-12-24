@@ -99,7 +99,7 @@ Before flashing, record actual values rather than the provisional examples:
 | Manual criterion | Observation / evidence | Result |
 | --- | --- | --- |
 | Confirmed board builds and flashes | Built, flashed, and ran on the board above | Pass |
-| Repeatable quiet/source/quiet response | Average median 57.4 / 58.1 / 59.3; source not distinguishable | Inconclusive; repeat with a louder source |
+| Repeatable quiet/source/quiet response | Phone speaker at ~10 cm, two rounds: average median 46.7 / 81.3 / 43.2 and 43.1 / 80.4 / 44.6 (2026-12-25). An earlier run at ~1 m was inconclusive | Pass at close range |
 | Actual gain/ADC/clipping settings | Recorded above; two loud claps flagged `clipping`, then recovered | Pass |
 | One-second features and ten-second batches | 11 consecutive packets, ten entries each, ten seconds apart | Pass |
 | Continued sampling during network faults | Router off: 96/96 sensor lines, no missing seconds; slow test API not tried | Partial |

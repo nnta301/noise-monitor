@@ -71,8 +71,7 @@ c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_featu
 ```
 
 CI runs host feature tests and compiles sanitized example configuration without
-hardware. The repeatable sound-response check and wiring photos for #3 are still
-pending. Physical results are recorded in [validation notes](../docs/validation-sprint-01.md).
+hardware. Wiring photos for #3 are still pending. Physical results are recorded in [validation notes](../docs/validation-sprint-01.md).
 
 ## Firmware contract and active-path builds
 
