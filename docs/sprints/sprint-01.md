@@ -1,6 +1,6 @@
 # Sprint 1 — Core Telemetry Pipeline
 
-**Status:** Planning
+**Status:** Hardware validated; results in [validation notes](../validation-sprint-01.md)
 
 **Goal:** “Build a complete data path from the microphone and ESP32 to the database and dashboard, with a 10-second transmission interval.”
 

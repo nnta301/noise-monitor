@@ -1,12 +1,14 @@
 # Noise Monitor
 
-Noise Monitor is an IoT project for monitoring noise in a sleep environment. The planned system measures signals using an ESP32 and microphone, processes them locally, and sends numeric features to a server; it does not record or transmit raw audio.
+Noise Monitor is an IoT project for monitoring noise in a sleep environment. The system measures signals using an ESP32 and microphone, processes them locally, and sends numeric features to a server; it does not record or transmit raw audio.
 
-**Status:** shared contracts, a synthetic telemetry simulator, and initial ESP32
-firmware are implemented. Hardware confirmation and real device/API validation
-are pending; backend and dashboard implementations remain planned.
+**Status:** the system runs with a real ESP32 and microphone on a local network:
+measurement, storage, live dashboard, sustained-noise alert, events, and nightly
+reports. The alert LED, the offline backlog, and HTTPS uploads are implemented and
+tested without the device, but not yet verified on it. The seven-day trial has not started. See
+[hardware results](docs/hardware.md) and [known errors](docs/error-log.md).
 
-## Planned goals
+## Goals
 
 - Continuously read signals and send telemetry every 10 seconds.
 - Track the current level, history, events, and nightly reports.
@@ -15,10 +17,10 @@ are pending; backend and dashboard implementations remain planned.
 
 Peak-to-Peak (P2P) is a relative signal metric, **not dB SPL** without acoustic calibration. Filtering by magnitude and duration also does not identify sound types.
 
-## Planned technologies
+## Technologies
 
 - Firmware: C++, Arduino framework, PlatformIO.
-- Hardware: ESP32 and a MAX4466 microphone (the actual components must be confirmed).
+- Hardware: 30-pin ESP32 development board and a GY-MAX4466 microphone module.
 - Data transport: an HTTP API in the test network; HTTPS when accessed over the Internet.
 - Backend: FastAPI, SQLite.
 - Dashboard: React, TypeScript.
@@ -43,15 +45,21 @@ docs/       requirements, architecture, hardware, workflow, and sprints
 - [Error log](docs/error-log.md) and [risk register](docs/risk-register.md)
 - [Roadmap](docs/sprints/README.md) and [Sprint 1](docs/sprints/sprint-01.md)
 
-Current sprint: **Sprint 1 — Planning**.
+## Running locally
 
-## Dashboard Setup
-The frontend is a React + TypeScript application. To run it locally:
-1. `cd dashboard`
-2. `npm install`
-3. `npm run dev`
+For one-command deployment with HTTPS, see [deployment](deploy/README.md). For development, start the components in this order:
 
-The dashboard uses these optional Vite variables. Set them before `npm run dev`:
-- `VITE_API_BASE_URL`: API base URL. Default: `http://localhost:8000`.
-- `VITE_DEVICE_ID`: device ID to query. Default: `esp32-sleep-monitor-01`.
-3. `npm run dev`
+1. **Backend:** follow [backend/README.md](backend/README.md) to install the package, set the device and read keys, and start the API with `uvicorn`.
+2. **Simulator (instead of a real device):** follow [scripts/README.md](scripts/README.md). Register the simulator's device ID and key in the backend configuration.
+3. **Dashboard:** a React + TypeScript application.
+
+   ```shell
+   cd dashboard
+   npm ci
+   npm run dev
+   ```
+
+   Set these Vite variables before `npm run dev`:
+   - `VITE_API_BASE_URL`: API base URL. Default: `http://localhost:8000`.
+   - `VITE_DEVICE_ID`: device ID to query. Default: `esp32-sleep-monitor-01`; use the simulator's device ID when running with the simulator.
+   - `VITE_READ_KEY`: read key sent as `X-Read-Key`. It is embedded in the browser bundle, so use a development-only key.
