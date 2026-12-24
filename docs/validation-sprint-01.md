@@ -102,3 +102,24 @@ ESP32/microphone observations are claimed: board confirmation, wiring photos,
 measured sound response, actual sampling during network faults, and a packet
 from a physical device remain pending. Follow
 [producer acceptance](producer-acceptance.md) to capture those results.
+
+## Physical device validation — 2026-12-22
+
+Run on the board and microphone recorded in [hardware](hardware.md), against the
+project API on the local network. This supersedes the pending hardware statements
+above, except for the items listed below. Detailed figures are in the hardware
+document; the criteria are in [producer acceptance](producer-acceptance.md).
+
+| Check | Result |
+| --- | --- |
+| Build, flash, and one-second features on the real board | Passed |
+| Ten-second batches accepted by the API with HTTP 202 | Passed |
+| NTP synchronization with monotonic fallback | Passed |
+| Clipping flag and recovery | Passed |
+| Sampling during a router outage, then upload recovery | Passed |
+| Charger power and new boot identity | Passed |
+| Repeatable response to a sound source | Inconclusive: music was not distinguishable from the room floor |
+
+Still pending: a repeated sound-response test with a louder source, a slow-API
+test, the cause of about 5% packet loss outside the router test, wiring photos,
+enclosure measurements, and an overnight run.

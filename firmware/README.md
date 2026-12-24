@@ -48,8 +48,11 @@ For a confirmed compatible board, build, flash, and monitor (replace the port):
   An unplugged analog microphone may still yield plausible values; software
   alone cannot reliably diagnose this wiring fault.
 - Every ten seconds a batch receives a sequence (starting at zero), random
-  UUIDv4 boot identity, and Wi-Fi MAC device identity. `measured_at` is batch-start
-  milliseconds from the 64-bit ESP timer with `time_sync_status=monotonic`.
+  UUIDv4 boot identity, and Wi-Fi MAC device identity. After Wi-Fi
+  connects, the device starts non-blocking NTP synchronization. Batches started
+  with a valid clock send `measured_at` as UTC with `time_sync_status=synced`;
+  earlier batches send batch-start milliseconds from the 64-bit ESP timer with
+  `time_sync_status=monotonic`. The network must allow outbound NTP.
   No server receipt time or fabricated UTC replaces measurement time.
 - Upload runs on a separate task/core with 2-second connect/read timeouts.
   A two-packet queue bounds memory. Offline packets, new arrivals to a full queue,
@@ -68,10 +71,8 @@ c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_featu
 ```
 
 CI runs host feature tests and compiles sanitized example configuration without
-hardware. Real acceptance of #3 still requires confirmed hardware settings,
-quiet/reference-source feature logs, sampling during network failures, a real
-API HTTP 202, and the received packet validated against the shared contract.
-Record evidence in [validation notes](../docs/validation-sprint-01.md).
+hardware. The repeatable sound-response check and wiring photos for #3 are still
+pending. Physical results are recorded in [validation notes](../docs/validation-sprint-01.md).
 
 ## Firmware contract and active-path builds
 
@@ -100,7 +101,7 @@ c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include -Ifirmware/.pio/libdeps/
 .venv/bin/python scripts/check_firmware_contract.py < /tmp/noise-telemetry.jsonl
 ```
 
-The two synthetic packets exercise all quality flags, null missing features,
+Two monotonic and two synced synthetic packets exercise all quality flags, null missing features,
 64-bit measurement time and sequence values, and ten-second batch progression.
 The Python check applies the shared telemetry schema and semantic validation to
 the C++ output. Host assertions reject malformed/mismatched acknowledgements.

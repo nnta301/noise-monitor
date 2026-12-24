@@ -33,6 +33,21 @@ int main() {
     batch.measuredMs += 10000;
     ++batch.sequence;
   }
+  // An empty timestamp must keep the monotonic representation.
+  noise::fillTelemetry(json, batch, device, boot, "Asia/Ho_Chi_Minh", "");
+  assert(json["time_sync_status"] == "monotonic");
+  assert(json["measured_at"].as<uint64_t>() == batch.measuredMs);
+  // Clock-synchronized batches carry a UTC timestamp instead of elapsed time.
+  for (const char* iso : {"2026-01-01T00:00:00Z", "2026-01-01T00:00:10Z"}) {
+    noise::fillTelemetry(json, batch, device, boot, "Asia/Ho_Chi_Minh", iso);
+    assert(!json.overflowed());
+    assert(json["time_sync_status"] == "synced");
+    assert(json["measured_at"] == iso);
+    serializeJson(json, std::cout);
+    std::cout << '\n';
+    batch.measuredMs += 10000;
+    ++batch.sequence;
+  }
   StaticJsonDocument<512> response;
   response["outcome"] = "accepted";
   response["packet_key"]["device_id"] = device;
@@ -46,7 +61,7 @@ int main() {
   assert(valid());
   response["packet_key"]["sequence"] = batch.sequence - 1;
   assert(!valid());
-  response["packet_key"]["sequence"] = "5000000002";
+  response["packet_key"]["sequence"] = "5000000004";
   assert(!valid());
   response["packet_key"]["sequence"] = batch.sequence;
   response["packet_key"]["boot_id"] = "wrong-boot";

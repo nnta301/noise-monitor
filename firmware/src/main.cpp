@@ -4,6 +4,7 @@
 #include <WiFi.h>
 #include <esp_system.h>
 #include <esp_timer.h>
+#include <time.h>
 #include "noise_telemetry.h"
 #if __has_include("config.local.h")
 #include "config.local.h"
@@ -20,15 +21,25 @@ QueueHandle_t batches;
 char bootId[37];
 String deviceId;
 
+static int64_t currentSyncedEpochSec() {
+  const time_t now = time(nullptr);
+  return now >= 1700000000 ? static_cast<int64_t>(now) : 0;
+}
+
 void upload(void*) {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   uint64_t reconnectAt = 0;
+  bool ntpConfigured = false;
   noise::Batch batch;
   for (;;) {
     if (WiFi.status() != WL_CONNECTED && esp_timer_get_time() >= reconnectAt) {
       WiFi.begin(NOISE_WIFI_SSID, NOISE_WIFI_PASSWORD);
       reconnectAt = esp_timer_get_time() + 10000000ULL;
+    }
+    if (WiFi.status() == WL_CONNECTED && !ntpConfigured) {
+      configTime(0, 0, "pool.ntp.org", "time.google.com", "time.nist.gov");
+      ntpConfigured = true;
     }
     if (xQueueReceive(batches, &batch, pdMS_TO_TICKS(100)) != pdTRUE) continue;
     if (WiFi.status() != WL_CONNECTED) {
@@ -56,7 +67,17 @@ void upload(void*) {
     if (strlen(NOISE_DEVICE_KEY)) http.addHeader("X-Device-Key", NOISE_DEVICE_KEY);
     String body;
     StaticJsonDocument<2048> json;
-    noise::fillTelemetry(json, batch, deviceId.c_str(), bootId, NOISE_TIMEZONE);
+    char isoBuf[25];
+    const char* measuredAtIso = nullptr;
+    if (batch.measuredEpochSec >= 1700000000) {
+      const time_t t = static_cast<time_t>(batch.measuredEpochSec);
+      struct tm utc;
+      if (gmtime_r(&t, &utc) != nullptr &&
+          strftime(isoBuf, sizeof(isoBuf), "%Y-%m-%dT%H:%M:%SZ", &utc) > 0) {
+        measuredAtIso = isoBuf;
+      }
+    }
+    noise::fillTelemetry(json, batch, deviceId.c_str(), bootId, NOISE_TIMEZONE, measuredAtIso);
     if (json.overflowed() || serializeJson(json, body) == 0) {
       Serial.printf("network serialization failure sequence=%llu\n", batch.sequence);
       http.end();
@@ -71,8 +92,9 @@ void upload(void*) {
       acknowledged = !error && noise::matchesAcknowledgement(
           response.as<JsonVariantConst>(), batch, deviceId.c_str(), bootId);
     }
-    Serial.printf("network sequence=%llu http_status=%d acknowledged=%s\n",
-                  batch.sequence, status, acknowledged ? "true" : "false");
+    Serial.printf("network sequence=%llu sync=%s http_status=%d acknowledged=%s\n",
+                  batch.sequence, measuredAtIso ? "synced" : "monotonic",
+                  status, acknowledged ? "true" : "false");
     http.end();
   }
 }
@@ -81,6 +103,7 @@ void sample(void*) {
   noise::Batch batch;
   uint64_t windowStart = esp_timer_get_time();
   batch.measuredMs = windowStart / 1000;
+  batch.measuredEpochSec = currentSyncedEpochSec();
   uint64_t nextSample = windowStart;
   noise::Second second;
   unsigned window = 0, slot = 0;
@@ -104,6 +127,7 @@ void sample(void*) {
             Serial.printf("network queue full; dropped sequence=%llu\n", batch.sequence);
           ++batch.sequence;
           batch.measuredMs = windowStart / 1000;
+          batch.measuredEpochSec = currentSyncedEpochSec();
           slot = 0;
         }
       }

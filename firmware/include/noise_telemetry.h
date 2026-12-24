@@ -8,15 +8,21 @@ namespace noise {
 // Shared by the device and host contract tests: never serialize raw samples.
 inline void fillTelemetry(JsonDocument& json, const Batch& batch,
                           const char* deviceId, const char* bootId,
-                          const char* timezone) {
+                          const char* timezone,
+                          const char* measuredAtIso = nullptr) {
   json.clear();
   json["schema_version"] = "v1";
   json["device_id"] = deviceId;
   json["boot_id"] = bootId;
   json["sequence"] = batch.sequence;
-  json["measured_at"] = batch.measuredMs;
+  if (measuredAtIso && measuredAtIso[0] != '\0') {
+    json["measured_at"] = measuredAtIso;
+    json["time_sync_status"] = "synced";
+  } else {
+    json["measured_at"] = batch.measuredMs;
+    json["time_sync_status"] = "monotonic";
+  }
   json["timezone"] = timezone;
-  json["time_sync_status"] = "monotonic";
   auto medians = json.createNestedArray("median_p2p");
   auto peaks = json.createNestedArray("peak_p2p");
   auto flags = json.createNestedArray("quality_flags");
