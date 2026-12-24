@@ -26,12 +26,73 @@ static int64_t currentSyncedEpochSec() {
   return now >= 1700000000 ? static_cast<int64_t>(now) : 0;
 }
 
+// Serialize once per packet so every resend has identical content.
+static bool serializeBatch(const noise::Batch& batch, String& body, bool& synced) {
+  StaticJsonDocument<2048> json;
+  char isoBuf[25];
+  const char* measuredAtIso = nullptr;
+  if (batch.measuredEpochSec >= 1700000000) {
+    const time_t t = static_cast<time_t>(batch.measuredEpochSec);
+    struct tm utc;
+    if (gmtime_r(&t, &utc) != nullptr &&
+        strftime(isoBuf, sizeof(isoBuf), "%Y-%m-%dT%H:%M:%SZ", &utc) > 0) {
+      measuredAtIso = isoBuf;
+    }
+  }
+  synced = measuredAtIso != nullptr;
+  noise::fillTelemetry(json, batch, deviceId.c_str(), bootId, NOISE_TIMEZONE, measuredAtIso);
+  body = "";
+  return !json.overflowed() && serializeJson(json, body) > 0;
+}
+
+static noise::Delivery postBatch(const noise::Batch& batch, const String& body,
+                                 bool synced, unsigned attempt) {
+  // This initial transport is explicitly for a local HTTP test network.
+  // HTTPS needs certificate provisioning before Internet deployment.
+  const String endpoint(NOISE_ENDPOINT);
+  if (!endpoint.startsWith("http://")) {
+    Serial.println("network configuration error: local HTTP endpoint required");
+    return noise::Delivery::kReject;
+  }
+  WiFiClient client;
+  HTTPClient http;
+  http.useHTTP10(true);
+  http.setConnectTimeout(2000);
+  http.setTimeout(5000);
+  http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
+  if (!http.begin(client, endpoint)) {
+    Serial.println("network initialization failure");
+    return noise::Delivery::kReject;
+  }
+  http.addHeader("Content-Type", "application/json");
+  if (strlen(NOISE_DEVICE_KEY)) http.addHeader("X-Device-Key", NOISE_DEVICE_KEY);
+  const int status = http.POST(body);
+  bool acknowledged = false;
+  if (status == 202) {
+    StaticJsonDocument<512> response;
+    // Parse from the bounded response document without retaining the body.
+    const auto error = deserializeJson(response, http.getStream());
+    acknowledged = !error && noise::matchesAcknowledgement(
+        response.as<JsonVariantConst>(), batch, deviceId.c_str(), bootId);
+  }
+  Serial.printf("network sequence=%llu sync=%s attempt=%u http_status=%d acknowledged=%s\n",
+                batch.sequence, synced ? "synced" : "monotonic", attempt,
+                status, acknowledged ? "true" : "false");
+  http.end();
+  return noise::classifyDelivery(status, acknowledged);
+}
+
 void upload(void*) {
   WiFi.mode(WIFI_STA);
+  // Modem sleep delays traffic; this device is mains powered.
+  WiFi.setSleep(false);
   WiFi.setAutoReconnect(true);
   uint64_t reconnectAt = 0;
   bool ntpConfigured = false;
   noise::Batch batch;
+  String body;
+  bool pending = false, synced = false;
+  unsigned attempt = 0;
   for (;;) {
     if (WiFi.status() != WL_CONNECTED && esp_timer_get_time() >= reconnectAt) {
       WiFi.begin(NOISE_WIFI_SSID, NOISE_WIFI_PASSWORD);
@@ -41,61 +102,33 @@ void upload(void*) {
       configTime(0, 0, "pool.ntp.org", "time.google.com", "time.nist.gov");
       ntpConfigured = true;
     }
-    if (xQueueReceive(batches, &batch, pdMS_TO_TICKS(100)) != pdTRUE) continue;
-    if (WiFi.status() != WL_CONNECTED) {
-      Serial.printf("network offline; dropped sequence=%llu\n", batch.sequence);
-      continue;
-    }
-    // This initial transport is explicitly for a local HTTP test network.
-    // HTTPS needs certificate provisioning before Internet deployment.
-    String endpoint(NOISE_ENDPOINT);
-    if (!endpoint.startsWith("http://")) {
-      Serial.println("network configuration error: local HTTP endpoint required");
-      continue;
-    }
-    WiFiClient client;
-    HTTPClient http;
-    http.useHTTP10(true);
-    http.setConnectTimeout(2000);
-    http.setTimeout(2000);
-    http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
-    if (!http.begin(client, endpoint)) {
-      Serial.println("network initialization failure");
-      continue;
-    }
-    http.addHeader("Content-Type", "application/json");
-    if (strlen(NOISE_DEVICE_KEY)) http.addHeader("X-Device-Key", NOISE_DEVICE_KEY);
-    String body;
-    StaticJsonDocument<2048> json;
-    char isoBuf[25];
-    const char* measuredAtIso = nullptr;
-    if (batch.measuredEpochSec >= 1700000000) {
-      const time_t t = static_cast<time_t>(batch.measuredEpochSec);
-      struct tm utc;
-      if (gmtime_r(&t, &utc) != nullptr &&
-          strftime(isoBuf, sizeof(isoBuf), "%Y-%m-%dT%H:%M:%SZ", &utc) > 0) {
-        measuredAtIso = isoBuf;
+    if (!pending) {
+      if (xQueueReceive(batches, &batch, pdMS_TO_TICKS(100)) != pdTRUE) continue;
+      if (!serializeBatch(batch, body, synced)) {
+        Serial.printf("network serialization failure sequence=%llu\n", batch.sequence);
+        continue;
       }
+      pending = true;
+      attempt = 0;
     }
-    noise::fillTelemetry(json, batch, deviceId.c_str(), bootId, NOISE_TIMEZONE, measuredAtIso);
-    if (json.overflowed() || serializeJson(json, body) == 0) {
-      Serial.printf("network serialization failure sequence=%llu\n", batch.sequence);
-      http.end();
+    if (noise::uploadExpired(batch, esp_timer_get_time() / 1000)) {
+      Serial.printf("network upload expired; dropped sequence=%llu attempts=%u\n",
+                    batch.sequence, attempt);
+      pending = false;
       continue;
     }
-    const int status = http.POST(body);
-    bool acknowledged = false;
-    if (status == 202) {
-      StaticJsonDocument<512> response;
-      // Parse from the bounded response document without retaining the body.
-      const auto error = deserializeJson(response, http.getStream());
-      acknowledged = !error && noise::matchesAcknowledgement(
-          response.as<JsonVariantConst>(), batch, deviceId.c_str(), bootId);
+    if (WiFi.status() != WL_CONNECTED) {
+      vTaskDelay(pdMS_TO_TICKS(100));
+      continue;
     }
-    Serial.printf("network sequence=%llu sync=%s http_status=%d acknowledged=%s\n",
-                  batch.sequence, measuredAtIso ? "synced" : "monotonic",
-                  status, acknowledged ? "true" : "false");
-    http.end();
+    const auto result = postBatch(batch, body, synced, ++attempt);
+    if (result == noise::Delivery::kRetry) {
+      vTaskDelay(pdMS_TO_TICKS(1000));
+      continue;
+    }
+    if (result == noise::Delivery::kReject)
+      Serial.printf("network upload rejected; dropped sequence=%llu\n", batch.sequence);
+    pending = false;
   }
 }
 
@@ -159,7 +192,7 @@ void setup() {
   deviceId = WiFi.macAddress();
   analogReadResolution(12);
   analogSetPinAttenuation(NOISE_ADC_PIN, ADC_11db);
-  batches = xQueueCreate(2, sizeof(noise::Batch));
+  batches = xQueueCreate(noise::kUploadQueueLength, sizeof(noise::Batch));
   if (!batches) { Serial.println("Queue allocation failed"); return; }
   // Classic dual-core ESP32: networking cannot block the measurement task.
   if (xTaskCreatePinnedToCore(upload, "upload", 8192, nullptr, 1, nullptr, 0) != pdPASS ||

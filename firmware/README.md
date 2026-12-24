@@ -54,10 +54,14 @@ For a confirmed compatible board, build, flash, and monitor (replace the port):
   earlier batches send batch-start milliseconds from the 64-bit ESP timer with
   `time_sync_status=monotonic`. The network must allow outbound NTP.
   No server receipt time or fabricated UTC replaces measurement time.
-- Upload runs on a separate task/core with 2-second connect/read timeouts.
-  A two-packet queue bounds memory. Offline packets, new arrivals to a full queue,
-  and failed requests are dropped with diagnostics. Sequences expose gaps.
-  No automatic retries, durable backfill, alert rule, or LED are implemented.
+- Upload runs on a separate task/core with a 2-second connect and 5-second read
+  timeout. Wi-Fi modem sleep is disabled to reduce delivery delays.
+- A packet that fails because of the network, a missing acknowledgement, or HTTP
+  408, 429, or 5xx is resent unchanged about once per second until it is 60
+  seconds old. Other HTTP errors are not retried. A six-packet queue bounds
+  memory. Expired, rejected, and overflowing packets are dropped with
+  diagnostics, and sequences expose gaps. Packets are held in memory only:
+  durable backfill, the alert rule, and the LED are not implemented.
 - `sensor` messages describe feature quality; `network` messages report HTTP
   status or transport loss. Application logs exclude endpoints, keys, and Wi-Fi
   credentials. Only local test HTTP is implemented; Internet deployment needs

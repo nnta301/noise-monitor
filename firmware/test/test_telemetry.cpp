@@ -2,7 +2,26 @@
 #include <iostream>
 #include "noise_telemetry.h"
 
+static void testDeliveryPolicy() {
+  using noise::Delivery;
+  assert(noise::classifyDelivery(202, true) == Delivery::kDone);
+  // Lost or unreadable acknowledgements are safe to resend: the API deduplicates.
+  for (int status : {-11, -1, 202, 408, 429, 500, 503})
+    assert(noise::classifyDelivery(status, false) == Delivery::kRetry);
+  // The API would refuse the same packet again.
+  for (int status : {301, 400, 401, 404, 409, 413})
+    assert(noise::classifyDelivery(status, false) == Delivery::kReject);
+
+  noise::Batch batch;
+  batch.measuredMs = 5000000000ULL;
+  const uint64_t completed = batch.measuredMs + 10000;
+  assert(!noise::uploadExpired(batch, batch.measuredMs));
+  assert(!noise::uploadExpired(batch, completed + noise::kMaxUploadAgeMs - 1));
+  assert(noise::uploadExpired(batch, completed + noise::kMaxUploadAgeMs));
+}
+
 int main() {
+  testDeliveryPolicy();
   const char* device = "synthetic-firmware-contract-test";
   const char* boot = "123e4567-e89b-42d3-a456-426614174000";
   noise::Batch batch;

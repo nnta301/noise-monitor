@@ -92,7 +92,7 @@ Before flashing, record actual values rather than the provisional examples:
    test API. Check that sensor diagnostics continue once per second while
    networking fails or times out; document actual counts and any missing windows.
    Check that network errors remain distinct from sensor quality flags. Dropped
-   packets and sequence gaps are expected; offline backfill is outside Sprint 1.
+   packets and sequence gaps are expected when an outage exceeds about one minute; offline backfill is outside Sprint 1.
 7. Record the observed results and sanitized evidence references below. A reboot
    must generate a new boot ID; its sequence starts again at zero.
 

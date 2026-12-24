@@ -72,7 +72,7 @@ database.
 ## Known issues and pending work
 
 - A quieter source at ~1 m was not distinguishable from the room floor. Sensitivity at the intended placement distance is still to be checked.
-- In the longest run, 13 of 267 packets outside the router test were also not stored (about 5%). On 2026-12-25 two uploads timed out on the device but reached the API about 3 s and 13 s late, which points to stalled network delivery. Resolve this before the overnight run.
+- The 2026-12-22 firmware lost 13 of 267 packets outside the router test (about 5%) when network delivery stalled. With uploads resent for up to 60 seconds, a 30-minute run on 2026-12-25 stored all 179 packets; 10 of them needed a resend. The cause of the stalls themselves is still unknown.
 - Enclosure layout, post-enclosure measurement, wiring and device photos, and the overnight run.
 - The alert LED (proposed `GPIO25`) and alert threshold belong to a later sprint.
 

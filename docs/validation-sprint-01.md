@@ -120,5 +120,9 @@ document; the criteria are in [producer acceptance](producer-acceptance.md).
 | Charger power and new boot identity | Passed |
 | Repeatable response to a sound source | Passed on 2026-12-25 with a phone speaker at ~10 cm; inconclusive at ~1 m on 2026-12-22 |
 
-Still pending: sensitivity at the intended placement distance, a slow-API test, the cause of about 5% packet loss outside the router test, wiring photos,
+Still pending: sensitivity at the intended placement distance, a slow-API test, the cause of intermittent network stalls, wiring photos,
 enclosure measurements, and an overnight run.
+
+A 30-minute run on 2026-12-25 with upload resends enabled produced 1,800 sensor
+lines at one-second intervals (484–500 samples/s, none missing) and 179 packets,
+all stored by the API. Ten packets needed between two and six attempts.
