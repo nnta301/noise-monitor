@@ -2,12 +2,11 @@
 
 Noise Monitor is an IoT project for monitoring noise in a sleep environment. The system measures signals using an ESP32 and microphone, processes them locally, and sends numeric features to a server; it does not record or transmit raw audio.
 
-**Status:** the Sprint 1 software is implemented: the shared telemetry contract,
-ESP32 firmware (compiles; sampling stays disabled until the hardware is
-confirmed), a synthetic telemetry simulator, an authenticated FastAPI/SQLite
-backend, and a React dashboard. The end-to-end flow has been validated with
-synthetic data only. Hardware purchase and real-device validation (#3, #7) are
-pending.
+**Status:** the system runs with a real ESP32 and microphone on a local network:
+measurement, storage, live dashboard, sustained-noise alert, events, and nightly
+reports. The alert LED, the offline backlog, and HTTPS uploads are implemented and
+tested without the device, but not yet verified on it. The seven-day trial has not started. See
+[hardware results](docs/hardware.md) and [known errors](docs/error-log.md).
 
 ## Goals
 
@@ -21,7 +20,7 @@ Peak-to-Peak (P2P) is a relative signal metric, **not dB SPL** without acoustic 
 ## Technologies
 
 - Firmware: C++, Arduino framework, PlatformIO.
-- Hardware: ESP32 and a MAX4466 microphone (not yet purchased; the exact board and microphone models must be confirmed).
+- Hardware: 30-pin ESP32 development board and a GY-MAX4466 microphone module.
 - Data transport: an HTTP API in the test network; HTTPS when accessed over the Internet.
 - Backend: FastAPI, SQLite.
 - Dashboard: React, TypeScript.
@@ -46,11 +45,9 @@ docs/       requirements, architecture, hardware, workflow, and sprints
 - [Error log](docs/error-log.md) and [risk register](docs/risk-register.md)
 - [Roadmap](docs/sprints/README.md) and [Sprint 1](docs/sprints/sprint-01.md)
 
-Current sprint: **Sprint 1 — Core Telemetry Pipeline** (software complete; hardware validation pending).
-
 ## Running locally
 
-Start the components in this order:
+For one-command deployment with HTTPS, see [deployment](deploy/README.md). For development, start the components in this order:
 
 1. **Backend:** follow [backend/README.md](backend/README.md) to install the package, set the device and read keys, and start the API with `uvicorn`.
 2. **Simulator (instead of a real device):** follow [scripts/README.md](scripts/README.md). Register the simulator's device ID and key in the backend configuration.
