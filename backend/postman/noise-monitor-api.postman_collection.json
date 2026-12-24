@@ -20,6 +20,8 @@
       }
     },
     {"name": "Latest synced measurement", "request": {"method": "GET", "header": [{"key": "X-Read-Key", "value": "{{read_key}}"}], "url": "{{base_url}}/api/v1/devices/{{device_id}}/latest"}},
+    {"name": "Sustained-noise events", "request": {"method": "GET", "header": [{"key": "X-Read-Key", "value": "{{read_key}}"}], "url": "{{base_url}}/api/v1/devices/{{device_id}}/events?threshold=65"}},
+    {"name": "Nightly report", "request": {"method": "GET", "header": [{"key": "X-Read-Key", "value": "{{read_key}}"}], "url": "{{base_url}}/api/v1/devices/{{device_id}}/reports/nightly?start=22:00&end=06:00"}},
     {"name": "Synced history", "request": {"method": "GET", "header": [{"key": "X-Read-Key", "value": "{{read_key}}"}], "url": "{{base_url}}/api/v1/devices/{{device_id}}/history?page_size=50"}}
   ]
 }

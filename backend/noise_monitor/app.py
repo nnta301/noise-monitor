@@ -3,8 +3,8 @@ from __future__ import annotations
 import base64
 import json
 import sqlite3
-from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from contextlib import asynccontextmanager, closing
+from datetime import date, datetime, time, timedelta, timezone
 from importlib.resources import files
 from typing import Any
 
@@ -15,10 +15,12 @@ from jsonschema import Draft7Validator, FormatChecker
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .config import Reader, Settings, load_settings
+from .noise_events import DEFAULT_THRESHOLD, find_events, night_window, summarize, to_timeline
 from .storage import connect
 from .timestamps import parse_rfc3339, timestamp_sort_key
 
 MAX_BODY_BYTES = 64 * 1024
+MAX_EVENT_RANGE_SECONDS = 24 * 3600
 
 
 def error(status: int, code: str, message: str, **extra: Any) -> JSONResponse:
@@ -213,5 +215,49 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         has_more = len(rows) > page_size
         rows = rows[:page_size]
         return {"items": [row_response(row, actual_settings.fresh_after_seconds) for row in rows], "next_cursor": encode_cursor(rows[-1]) if has_more and rows else None}
+
+    def packets_between(device_id: str, start: int, end: int) -> list[dict[str, Any]]:
+        # A batch lasts ten seconds, so one that began just before the range overlaps it.
+        bounds = [timestamp_sort_key(datetime.fromtimestamp(value, timezone.utc).isoformat()) for value in (start - 9, end)]
+        # Large scans run in a worker thread; a separate connection keeps ingestion responsive.
+        with closing(sqlite3.connect(actual_settings.database_path)) as db:
+            rows = db.execute("SELECT payload_json FROM packets WHERE device_id=? AND time_sync_status='synced' AND measurement_sort_value >= ? AND measurement_sort_value < ? ORDER BY measurement_sort_value", (device_id, *bounds)).fetchall()
+        return [json.loads(row[0]) for row in rows]
+
+    @app.get("/api/v1/devices/{device_id}/events")
+    def events(device_id: str, x_read_key: str | None = Header(default=None), from_at: str | None = Query(default=None), to_at: str | None = Query(default=None), threshold: int = Query(default=DEFAULT_THRESHOLD, ge=1, le=4095)):
+        _, denied = authorize_reader(device_id, x_read_key)
+        if denied:
+            return denied
+        invalid = validate_read_mode("synced", None, from_at, to_at)
+        if invalid:
+            return invalid
+        end = int(parse_rfc3339(to_at).timestamp()) if to_at else int(datetime.now(timezone.utc).timestamp())
+        start = int(parse_rfc3339(from_at).timestamp()) if from_at else end - MAX_EVENT_RANGE_SECONDS
+        if not 0 < end - start <= MAX_EVENT_RANGE_SECONDS:
+            return error(400, "invalid_time_range", "from_at must precede to_at by at most 24 hours.")
+        timeline = to_timeline(packets_between(device_id, start, end), start, end)
+        return {"threshold": threshold, "units": "relative ADC units", "items": find_events(timeline, threshold)}
+
+    @app.get("/api/v1/devices/{device_id}/reports/nightly")
+    def nightly_report(device_id: str, x_read_key: str | None = Header(default=None), night: str | None = Query(default=None), start: str = Query(default="22:00"), end: str = Query(default="06:00"), tz: str = Query(default="Asia/Ho_Chi_Minh"), threshold: int = Query(default=DEFAULT_THRESHOLD, ge=1, le=4095)):
+        _, denied = authorize_reader(device_id, x_read_key)
+        if denied:
+            return denied
+        now = datetime.now(timezone.utc)
+        try:
+            zone = ZoneInfo(tz)
+            begin_time, end_time = time.fromisoformat(start), time.fromisoformat(end)
+            if begin_time.tzinfo or end_time.tzinfo:
+                raise ValueError
+            # Before the evening starts, the latest night is the one that began yesterday.
+            local = now.astimezone(zone)
+            latest = local.date() - timedelta(days=int(local.time() < begin_time))
+            day = date.fromisoformat(night) if night else latest
+            first, last = night_window(day, begin_time, end_time, zone)
+        except (ValueError, OverflowError, ZoneInfoNotFoundError):
+            return error(400, "invalid_night", "Use night=YYYY-MM-DD, start/end=HH:MM, and an IANA tz name.")
+        report = summarize(packets_between(device_id, first, last), first, last, int(now.timestamp()), threshold)
+        return {"device_id": device_id, "night": day.isoformat(), "timezone": tz, **report}
 
     return app

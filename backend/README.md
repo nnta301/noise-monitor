@@ -65,6 +65,12 @@ installations do not need the repository tree at runtime.
 
 History accepts `time_sync_status`, optional `from_at`/`to_at`, `page_size` (1–100; default 50), and opaque `cursor`. It sorts descending by selected measurement-time representation, then `boot_id` ascending and `sequence` descending. Use `next_cursor` with unchanged filters. Synced/unsynced ranges use RFC 3339; unsynced timestamps remain device-reported. Monotonic ranges use integer milliseconds and require `boot_id`, so boots are never compared on one time axis.
 
+`GET /api/v1/devices/{device_id}/events` lists sustained-noise events: at least 24 of 30 seconds with a median at or above `threshold` (default 65, provisional, relative ADC units). `from_at`/`to_at` may span at most 24 hours and default to the last 24 hours.
+
+`GET /api/v1/devices/{device_id}/reports/nightly` summarizes one night: levels, events, hourly breakdown, coverage, and missing packets. `night` is the local date on which the night begins (default: the latest one), `start`/`end` default to `22:00`/`06:00`, and `tz` to `Asia/Ho_Chi_Minh`. `complete` is false while the night is still running. Missing seconds are reported as missing, never as quiet.
+
+Both need `X-Read-Key`, use synced packets only, and are computed on request, because packets delivered late after an outage would make stored events wrong.
+
 SQLite `packets` has primary key `(device_id, boot_id, sequence)` and index `idx_packets_device_time` on device, time status, measurement sort value, boot ID, and sequence. It retains canonical packet JSON (features and metadata) and a separate receipt time only.
 
 ## Validation

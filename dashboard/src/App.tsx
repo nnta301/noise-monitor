@@ -11,6 +11,7 @@ import {
   THRESHOLD_MIN,
   WINDOW_SECONDS
 } from './alerts';
+import { NightlyReport } from './NightlyReport';
 import type { TelemetryPayload } from './types/telemetry';
 
 const MOCK_FIXTURE: TelemetryPayload = {
@@ -26,7 +27,7 @@ const MOCK_FIXTURE: TelemetryPayload = {
   quality_flags: ['ok', 'ok', 'ok', 'ok', 'missing_sample', 'ok', 'ok', 'ok', 'ok', 'ok']
 };
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
 const DEVICE_ID = import.meta.env.VITE_DEVICE_ID || 'esp32-sleep-monitor-01';
 const READ_KEY = import.meta.env.VITE_READ_KEY || '';
 
@@ -73,6 +74,8 @@ export function App() {
   const [lastUpdated, setLastUpdated] = useState<Date>(() => new Date());
   const [isStale, setIsStale] = useState<boolean>(false);
   const [isLiveApi, setIsLiveApi] = useState<boolean>(false);
+  // Fallback fixture data is never live, whatever its timestamp says.
+  const isOffline = isStale || !isLiveApi;
   const [apiError, setApiError] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -327,7 +330,7 @@ export function App() {
   const hasClipping = plotData.some((d) => d.clipMark !== null);
 
   const getLatestKPIs = (packets: TelemetryPayload[]) => {
-    if (isStale || packets.length === 0) return { median: 'N/A', peak: 'N/A' };
+    if (isOffline || packets.length === 0) return { median: 'N/A', peak: 'N/A' };
 
     const lastPacket = packets[packets.length - 1];
 
@@ -367,11 +370,11 @@ export function App() {
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', borderRadius: '8px', backgroundColor: isStale ? '#fef2f2' : '#f0fdf4', border: `1px solid ${isStale ? '#fecaca' : '#bbf7d0'}` }}>
-          {isStale ? <WifiOff color="#dc2626" /> : <Wifi color="#16a34a" />}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', borderRadius: '8px', backgroundColor: isOffline ? '#fef2f2' : '#f0fdf4', border: `1px solid ${isOffline ? '#fecaca' : '#bbf7d0'}` }}>
+          {isOffline ? <WifiOff color="#dc2626" /> : <Wifi color="#16a34a" />}
           <div>
-            <div style={{ fontWeight: 'bold', color: isStale ? '#dc2626' : '#16a34a' }}>
-              {isStale ? 'STALE / OFFLINE' : 'LIVE'}
+            <div style={{ fontWeight: 'bold', color: isOffline ? '#dc2626' : '#16a34a' }}>
+              {isOffline ? 'STALE / OFFLINE' : 'LIVE'}
             </div>
             <div style={{ fontSize: '12px', color: '#64748b' }}>
               Last update: {lastUpdated.toLocaleTimeString()}
@@ -601,6 +604,8 @@ export function App() {
         )}
         </div>
       </div>
+
+      <NightlyReport apiBaseUrl={API_BASE_URL} deviceId={DEVICE_ID} readKey={READ_KEY} threshold={threshold} />
     </div>
   );
 }
