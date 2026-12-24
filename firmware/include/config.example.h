@@ -14,3 +14,8 @@
 #define NOISE_SAMPLE_PERIOD_US 2000
 #define NOISE_CLIP_LOW 0
 #define NOISE_CLIP_HIGH 4095
+// Alert LED: DAC pin 25 or 26 (-1 disables it) and brightness 0-255.
+#define NOISE_LED_PIN 25
+#define NOISE_LED_LEVEL 170
+// Provisional threshold in relative ADC units; calibrate it at the final position.
+#define NOISE_ALERT_MEDIAN 65

@@ -61,7 +61,13 @@ For a confirmed compatible board, build, flash, and monitor (replace the port):
   seconds old. Other HTTP errors are not retried. A six-packet queue bounds
   memory. Expired, rejected, and overflowing packets are dropped with
   diagnostics, and sequences expose gaps. Packets are held in memory only:
-  durable backfill, the alert rule, and the LED are not implemented.
+  durable backfill is not implemented.
+- The LED alert is decided on the device, so it works without a network. It turns
+  on when at least 24 of the last 30 seconds have a median at or above
+  `NOISE_ALERT_MEDIAN`, and off when fewer than 12 do. Missing seconds never count
+  as loud. The LED flashes for half a second at boot. It is dimmed by a DAC pin
+  rather than PWM to avoid switching noise near the microphone. Connect GPIO25 to
+  a 330 ohm resistor, then the LED anode, with the cathode to GND.
 - `sensor` messages describe feature quality; `network` messages report HTTP
   status or transport loss. Application logs exclude endpoints, keys, and Wi-Fi
   credentials. Only local test HTTP is implemented; Internet deployment needs
@@ -72,6 +78,8 @@ For a confirmed compatible board, build, flash, and monitor (replace the port):
 ```shell
 c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_features.cpp -o /tmp/noise-features-test
 /tmp/noise-features-test
+c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_alert.cpp -o /tmp/noise-alert-test
+/tmp/noise-alert-test
 ```
 
 CI runs host feature tests and compiles sanitized example configuration without

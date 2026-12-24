@@ -5,11 +5,22 @@
 #include <esp_system.h>
 #include <esp_timer.h>
 #include <time.h>
+#include "noise_alert.h"
 #include "noise_telemetry.h"
 #if __has_include("config.local.h")
 #include "config.local.h"
 #else
 #include "config.example.h"
+#endif
+// Defaults keep an existing config.local.h valid. Set the pin to -1 to disable.
+#ifndef NOISE_LED_PIN
+#define NOISE_LED_PIN 25
+#endif
+#ifndef NOISE_LED_LEVEL
+#define NOISE_LED_LEVEL 170
+#endif
+#ifndef NOISE_ALERT_MEDIAN
+#define NOISE_ALERT_MEDIAN 65
 #endif
 
 static_assert(NOISE_SAMPLE_PERIOD_US >= 100 && NOISE_SAMPLE_PERIOD_US <= 10000,
@@ -17,9 +28,21 @@ static_assert(NOISE_SAMPLE_PERIOD_US >= 100 && NOISE_SAMPLE_PERIOD_US <= 10000,
 static_assert(NOISE_CLIP_LOW >= 0 && NOISE_CLIP_HIGH <= 4095 &&
               NOISE_CLIP_LOW < NOISE_CLIP_HIGH, "Invalid clipping thresholds");
 
+static_assert(NOISE_LED_PIN == -1 || NOISE_LED_PIN == 25 || NOISE_LED_PIN == 26,
+              "The alert LED needs a DAC pin (25 or 26), or -1 to disable it");
+static_assert(NOISE_LED_LEVEL >= 0 && NOISE_LED_LEVEL <= 255, "Invalid LED level");
+static_assert(NOISE_ALERT_MEDIAN > 0 && NOISE_ALERT_MEDIAN <= 4095,
+              "Invalid alert threshold");
+
 QueueHandle_t batches;
 char bootId[37];
 String deviceId;
+
+// Dim with a steady DAC voltage: PWM edges could couple into the microphone
+// signal, raise the reading, and keep the alert on.
+static void setLed(bool on) {
+  if (NOISE_LED_PIN >= 0) dacWrite(NOISE_LED_PIN, on ? NOISE_LED_LEVEL : 0);
+}
 
 static int64_t currentSyncedEpochSec() {
   const time_t now = time(nullptr);
@@ -139,6 +162,7 @@ void sample(void*) {
   batch.measuredEpochSec = currentSyncedEpochSec();
   uint64_t nextSample = windowStart;
   noise::Second second;
+  noise::SustainedAlert alert(NOISE_ALERT_MEDIAN);
   unsigned window = 0, slot = 0;
   for (;;) {
     const uint64_t now = esp_timer_get_time();
@@ -153,6 +177,13 @@ void sample(void*) {
         Serial.printf("sensor samples=%u invalid=%u clipped=%u windows=%u median=%d peak=%d flag=%s\n",
                       feature.samples, feature.invalid, feature.clipped, feature.windows,
                       feature.median, feature.peak, feature.flag);
+        const bool wasActive = alert.active();
+        if (alert.update(feature) != wasActive) {
+          setLed(alert.active());
+          Serial.printf("alert state=%s loud_seconds=%u threshold=%d\n",
+                        alert.active() ? "on" : "off", alert.loudSeconds(),
+                        NOISE_ALERT_MEDIAN);
+        }
         second = noise::Second{};
         window = 0;
         if (slot == noise::kBatchSeconds) {
@@ -180,6 +211,10 @@ void setup() {
     Serial.println("Hardware unconfirmed: set config.local.h before sampling");
     return;
   }
+  // A short flash at boot confirms the LED wiring.
+  setLed(true);
+  delay(500);
+  setLed(false);
   uint8_t uuid[16];
   esp_fill_random(uuid, sizeof(uuid));
   uuid[6] = (uuid[6] & 0x0f) | 0x40;
