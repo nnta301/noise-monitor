@@ -492,7 +492,7 @@ wrong key -> HTTP !twarn(401)
     \midrule
     NFR1 & Riêng tư & \bDone & Chỉ gửi số liệu, không có âm thanh \\
     NFR2 & Bảo mật & \bPart & HTTPS \textbf{chưa thử với mạch} \\
-    NFR3 & $\geq$ 95\% gói hiển thị trong $\leq$ 20 s & \bPart & Lúc lưu: 99,6\%; \textbf{chưa đo lúc hiện} \\
+    NFR3 & $\geq$ 95\% gói hiển thị trong $\leq$ 20 s & \bDone & Đo 30 phút: 99,4\% (176/177 gói) \\
     NFR4 & Toàn vẹn dữ liệu & \bPart & Chống trùng; mất mạng lâu còn mất gói \\
     \bottomrule
   \end{tabular}
@@ -505,7 +505,7 @@ wrong key -> HTTP !twarn(401)
     \tikzset{w/.style={box, font=\footnotesize, inner sep=4pt, align=left}}
     \node[w, text width=4.9cm, minimum height=1.6cm] (a) at (0,0) {\textbf{\hl{A. Firmware}}\\Nạp và thử LED (FR6)\\Nạp và thử gửi bù (FR8)};
     \node[w, text width=4.9cm, minimum height=1.6cm] (b) at (0,-1.95) {\textbf{\hl{B. Ngưỡng báo ồn}}\\Ghi nhật ký tiếng ồn thật\\Chọn ngưỡng bằng công cụ hiệu chỉnh};
-    \node[w, text width=3.1cm, minimum height=1.6cm] (c) at (5.1,-0.97) {\textbf{\hl{C. Triển khai}}\\Thử trọn bản Docker\\HTTPS với mạch (NFR2)};
+    \node[w, text width=3.1cm, minimum height=1.6cm] (c) at (5.1,-0.97) {\textbf{\hl{C. Triển khai}}\\HTTPS với mạch (NFR2)\\Hồ sơ bàn giao};
     \node[w, text width=1.75cm, minimum height=1.6cm, align=center] (d) at (8.35,-0.97) {\textbf{Chốt mã nguồn}};
     \node[w, text width=2.0cm, minimum height=1.6cm, align=center, fill=hustprimary, text=white] (e) at (11.15,-0.97) {\textbf{Chạy thử\\7 ngày}};
     \draw[arr] (a.east) -- (c.north west); \draw[arr] (b.east) -- (c.south west);
@@ -517,7 +517,6 @@ wrong key -> HTTP !twarn(401)
   \raggedright\small
   \begin{itemize}\setlength{\itemsep}{0pt}
     \item \textbf{Giữ nguyên toàn bộ phạm vi} đã cam kết ở checkpoint 1.
-    \item Đo độ trễ đến lúc hiển thị trên web (NFR3) trước khi chốt mã nguồn.
     \item Lắp hộp, thử lại micro tại vị trí thật; hoàn thiện hồ sơ bàn giao.
   \end{itemize}
 \end{frame}
