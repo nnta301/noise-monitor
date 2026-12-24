@@ -39,6 +39,11 @@ services:
     volumes:
       - ./deploy/secrets/server.crt:/certs/server.crt:ro
       - ./deploy/secrets/server.key:/certs/server.key:ro
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
 
 volumes:
   data:

@@ -183,11 +183,21 @@ jobs:
       - name: Check login and device authentication over HTTPS
         run: |
           source .env
-          get() { curl --silent --cacert deploy/secrets/ca.crt --retry 5 --retry-connrefused --output /dev/null --write-out '%{http_code}' "$@"; }
-          test "$(get https://127.0.0.1/)" = 401
-          test "$(get --user "$DASHBOARD_USER:$DASHBOARD_PASSWORD" https://127.0.0.1/)" = 200
+          expect() {
+            local want="$1" got; shift
+            got="$(curl --silent --cacert deploy/secrets/ca.crt --output /dev/null --write-out '%{http_code}' "$@" || true)"
+            echo "expected $want, got $got"
+            test "$got" = "$want"
+          }
+          login="$DASHBOARD_USER:$DASHBOARD_PASSWORD"
           sed 's/"device_id": *"[^"]*"/"device_id": "esp32-ci-01"/' shared/fixtures/quiet_baseline.json > "$RUNNER_TEMP/packet.json"
-          url=https://127.0.0.1/api/v1/telemetry
-          test "$(get --header 'X-Device-Key: wrong' --json "@$RUNNER_TEMP/packet.json" "$url")" = 401
-          test "$(get --header "X-Device-Key: $DEVICE_KEY" --json "@$RUNNER_TEMP/packet.json" "$url")" = 202
-          test "$(get --user "$DASHBOARD_USER:$DASHBOARD_PASSWORD" https://127.0.0.1/api/v1/devices/esp32-ci-01/latest)" = 200
+          url=https://127.0.0.1/api/v1
+          expect 401 https://127.0.0.1/
+          expect 200 --user "$login" https://127.0.0.1/
+          expect 401 --header 'X-Device-Key: wrong' --json "@$RUNNER_TEMP/packet.json" "$url/telemetry"
+          expect 202 --header "X-Device-Key: $DEVICE_KEY" --json "@$RUNNER_TEMP/packet.json" "$url/telemetry"
+          expect 200 --user "$login" "$url/devices/esp32-ci-01/latest"
+
+      - name: Show service logs
+        if: failure()
+        run: docker compose logs --tail 40
