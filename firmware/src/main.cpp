@@ -1,11 +1,16 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
+#include <LittleFS.h>
 #include <WiFi.h>
+#include <esp_sntp.h>
 #include <esp_system.h>
 #include <esp_timer.h>
+#include <atomic>
+#include <sys/time.h>
 #include <time.h>
 #include "noise_alert.h"
+#include "noise_backlog.h"
 #include "noise_telemetry.h"
 #if __has_include("config.local.h")
 #include "config.local.h"
@@ -44,13 +49,61 @@ static void setLed(bool on) {
   if (NOISE_LED_PIN >= 0) dacWrite(NOISE_LED_PIN, on ? NOISE_LED_LEVEL : 0);
 }
 
-static int64_t currentSyncedEpochSec() {
-  const time_t now = time(nullptr);
-  return now >= 1700000000 ? static_cast<int64_t>(now) : 0;
+// The system clock survives a software reset, so a plausible time is not proof
+// of synchronization. Trust it only after NTP has answered during this boot.
+static std::atomic<bool> clockSynced{false};
+static void onTimeSync(struct timeval*) { clockSynced = true; }
+
+static int64_t epochNowMs() {
+  struct timeval now;
+  gettimeofday(&now, nullptr);
+  return static_cast<int64_t>(now.tv_sec) * 1000 + now.tv_usec / 1000;
 }
 
+static int64_t currentSyncedEpochSec() {
+  return clockSynced ? epochNowMs() / 1000 : 0;
+}
+
+// One file per chunk: written once, then deleted after delivery.
+struct FlashStore {
+  static String path(uint32_t id) {
+    char name[16];
+    snprintf(name, sizeof(name), "/q/%08lx", static_cast<unsigned long>(id));
+    return name;
+  }
+  bool begin() {
+    ready = LittleFS.begin(true) && (LittleFS.exists("/q") || LittleFS.mkdir("/q"));
+    return ready;
+  }
+  std::vector<uint32_t> list() {
+    std::vector<uint32_t> ids;
+    if (!ready) return ids;
+    File directory = LittleFS.open("/q");
+    for (File file = directory.openNextFile(); file; file = directory.openNextFile())
+      ids.push_back(strtoul(file.name(), nullptr, 16));
+    std::sort(ids.begin(), ids.end());
+    return ids;
+  }
+  bool write(uint32_t id, const uint8_t* data, size_t length) {
+    if (!ready) return false;
+    File file = LittleFS.open(path(id), "w");
+    if (!file) return false;
+    const bool complete = file.write(data, length) == length;
+    file.close();
+    return complete;
+  }
+  size_t read(uint32_t id, uint8_t* data, size_t capacity) {
+    File file = LittleFS.open(path(id), "r");
+    return file ? file.read(data, capacity) : 0;
+  }
+  void remove(uint32_t id) { if (ready) LittleFS.remove(path(id)); }
+  bool ready = false;
+};
+FlashStore flashStore;
+
 // Serialize once per packet so every resend has identical content.
-static bool serializeBatch(const noise::Batch& batch, String& body, bool& synced) {
+static bool serializeBatch(const noise::StoredBatch& stored, String& body, bool& synced) {
+  const noise::Batch& batch = stored.batch;
   StaticJsonDocument<2048> json;
   char isoBuf[25];
   const char* measuredAtIso = nullptr;
@@ -63,13 +116,19 @@ static bool serializeBatch(const noise::Batch& batch, String& body, bool& synced
     }
   }
   synced = measuredAtIso != nullptr;
-  noise::fillTelemetry(json, batch, deviceId.c_str(), bootId, NOISE_TIMEZONE, measuredAtIso);
+  noise::fillTelemetry(json, batch, deviceId.c_str(), stored.bootId, NOISE_TIMEZONE, measuredAtIso);
   body = "";
   return !json.overflowed() && serializeJson(json, body) > 0;
 }
 
-static noise::Delivery postBatch(const noise::Batch& batch, const String& body,
-                                 bool synced, unsigned attempt) {
+static noise::Delivery postBatch(const noise::StoredBatch& stored, const char* source) {
+  const noise::Batch& batch = stored.batch;
+  String body;
+  bool synced = false;
+  if (!serializeBatch(stored, body, synced)) {
+    Serial.printf("network serialization failure sequence=%llu\n", batch.sequence);
+    return noise::Delivery::kReject;
+  }
   // This initial transport is explicitly for a local HTTP test network.
   // HTTPS needs certificate provisioning before Internet deployment.
   const String endpoint(NOISE_ENDPOINT);
@@ -96,13 +155,20 @@ static noise::Delivery postBatch(const noise::Batch& batch, const String& body,
     // Parse from the bounded response document without retaining the body.
     const auto error = deserializeJson(response, http.getStream());
     acknowledged = !error && noise::matchesAcknowledgement(
-        response.as<JsonVariantConst>(), batch, deviceId.c_str(), bootId);
+        response.as<JsonVariantConst>(), batch, deviceId.c_str(), stored.bootId);
   }
-  Serial.printf("network sequence=%llu sync=%s attempt=%u http_status=%d acknowledged=%s\n",
-                batch.sequence, synced ? "synced" : "monotonic", attempt,
+  Serial.printf("network sequence=%llu sync=%s source=%s http_status=%d acknowledged=%s\n",
+                batch.sequence, synced ? "synced" : "monotonic", source,
                 status, acknowledged ? "true" : "false");
   http.end();
   return noise::classifyDelivery(status, acknowledged);
+}
+
+// Packets measured before the first NTP answer of this boot can still be dated.
+static void fillMissingTime(noise::StoredBatch& stored) {
+  if (stored.batch.measuredEpochSec == 0 && clockSynced && strcmp(stored.bootId, bootId) == 0)
+    stored.batch.measuredEpochSec = noise::resolveEpochSec(
+        stored.batch.measuredMs, esp_timer_get_time() / 1000, epochNowMs());
 }
 
 void upload(void*) {
@@ -110,48 +176,59 @@ void upload(void*) {
   // Modem sleep delays traffic; this device is mains powered.
   WiFi.setSleep(false);
   WiFi.setAutoReconnect(true);
+  sntp_set_time_sync_notification_cb(onTimeSync);
   uint64_t reconnectAt = 0;
-  bool ntpConfigured = false;
-  noise::Batch batch;
-  String body;
-  bool pending = false, synced = false;
-  unsigned attempt = 0;
+  bool ntpConfigured = false, healthy = true;
+  noise::Backlog<FlashStore> backlog(flashStore);
+  backlog.begin();
+  if (!backlog.empty()) Serial.printf("backlog restored chunks=%u\n", backlog.chunks());
+  noise::StoredBatch live, old;
   for (;;) {
-    if (WiFi.status() != WL_CONNECTED && esp_timer_get_time() >= reconnectAt) {
+    const bool connected = WiFi.status() == WL_CONNECTED;
+    if (!connected && esp_timer_get_time() >= reconnectAt) {
       WiFi.begin(NOISE_WIFI_SSID, NOISE_WIFI_PASSWORD);
       reconnectAt = esp_timer_get_time() + 10000000ULL;
     }
-    if (WiFi.status() == WL_CONNECTED && !ntpConfigured) {
+    if (connected && !ntpConfigured) {
       configTime(0, 0, "pool.ntp.org", "time.google.com", "time.nist.gov");
       ntpConfigured = true;
     }
-    if (!pending) {
-      if (xQueueReceive(batches, &batch, pdMS_TO_TICKS(100)) != pdTRUE) continue;
-      if (!serializeBatch(batch, body, synced)) {
-        Serial.printf("network serialization failure sequence=%llu\n", batch.sequence);
-        continue;
+    // New packets always go first, so the dashboard stays current while an
+    // earlier outage is being filled in.
+    if (xQueueReceive(batches, &live.batch, pdMS_TO_TICKS(100)) == pdTRUE) {
+      strlcpy(live.bootId, bootId, sizeof(live.bootId));
+      noise::Delivery result = noise::Delivery::kRetry;
+      if (connected) {
+        fillMissingTime(live);
+        // After a failure one probe per packet keeps up with new measurements.
+        const unsigned attempts = healthy ? 3 : 1;
+        for (unsigned i = 0; i < attempts && result == noise::Delivery::kRetry; ++i) {
+          if (i) vTaskDelay(pdMS_TO_TICKS(1000));
+          result = postBatch(live, "live");
+        }
       }
-      pending = true;
-      attempt = 0;
-    }
-    if (noise::uploadExpired(batch, esp_timer_get_time() / 1000)) {
-      Serial.printf("network upload expired; dropped sequence=%llu attempts=%u\n",
-                    batch.sequence, attempt);
-      pending = false;
+      healthy = result != noise::Delivery::kRetry;
+      if (result == noise::Delivery::kReject) {
+        Serial.printf("network upload rejected; dropped sequence=%llu\n", live.batch.sequence);
+      } else if (result == noise::Delivery::kRetry) {
+        backlog.push(live);
+        Serial.printf("backlog stored sequence=%llu ram=%u chunks=%u dropped=%lu\n",
+                      live.batch.sequence, backlog.inRam(), backlog.chunks(),
+                      static_cast<unsigned long>(backlog.dropped()));
+      }
       continue;
     }
-    if (WiFi.status() != WL_CONNECTED) {
-      vTaskDelay(pdMS_TO_TICKS(100));
-      continue;
-    }
-    const auto result = postBatch(batch, body, synced, ++attempt);
+    if (!connected || !healthy || !backlog.front(old)) continue;
+    fillMissingTime(old);
+    const auto result = postBatch(old, "backlog");
     if (result == noise::Delivery::kRetry) {
-      vTaskDelay(pdMS_TO_TICKS(1000));
+      healthy = false;
       continue;
     }
     if (result == noise::Delivery::kReject)
-      Serial.printf("network upload rejected; dropped sequence=%llu\n", batch.sequence);
-    pending = false;
+      Serial.printf("network upload rejected; dropped sequence=%llu\n", old.batch.sequence);
+    backlog.pop();
+    if (backlog.empty()) Serial.println("backlog empty");
   }
 }
 
@@ -225,6 +302,8 @@ void setup() {
            uuid[8], uuid[9], uuid[10], uuid[11], uuid[12], uuid[13], uuid[14], uuid[15]);
   WiFi.mode(WIFI_STA);
   deviceId = WiFi.macAddress();
+  // Formatting blocks both cores, so prepare flash before sampling starts.
+  if (!flashStore.begin()) Serial.println("Flash backlog unavailable; using RAM only");
   analogReadResolution(12);
   analogSetPinAttenuation(NOISE_ADC_PIN, ADC_11db);
   batches = xQueueCreate(noise::kUploadQueueLength, sizeof(noise::Batch));

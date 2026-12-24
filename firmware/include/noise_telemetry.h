@@ -6,7 +6,6 @@
 
 namespace noise {
 constexpr unsigned kUploadQueueLength = 6;
-constexpr uint64_t kMaxUploadAgeMs = 60000;
 
 enum class Delivery { kDone, kRetry, kReject };
 
@@ -16,11 +15,6 @@ inline Delivery classifyDelivery(int status, bool acknowledged) {
   if (status < 0 || status == 408 || status == 429 || status >= 500)
     return Delivery::kRetry;
   return Delivery::kReject;
-}
-
-// Age counts from the end of the ten-second batch, on the monotonic clock.
-inline bool uploadExpired(const Batch& batch, uint64_t nowMs) {
-  return nowMs >= batch.measuredMs + kBatchSeconds * 1000ULL + kMaxUploadAgeMs;
 }
 
 // Shared by the device and host contract tests: never serialize raw samples.

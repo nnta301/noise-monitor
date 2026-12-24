@@ -56,12 +56,16 @@ For a confirmed compatible board, build, flash, and monitor (replace the port):
   No server receipt time or fabricated UTC replaces measurement time.
 - Upload runs on a separate task/core with a 2-second connect and 5-second read
   timeout. Wi-Fi modem sleep is disabled to reduce delivery delays.
-- A packet that fails because of the network, a missing acknowledgement, or HTTP
-  408, 429, or 5xx is resent unchanged about once per second until it is 60
-  seconds old. Other HTTP errors are not retried. A six-packet queue bounds
-  memory. Expired, rejected, and overflowing packets are dropped with
-  diagnostics, and sequences expose gaps. Packets are held in memory only:
-  durable backfill is not implemented.
+- New packets are sent first, with up to three attempts. A packet that fails
+  because of the network, a missing acknowledgement, or HTTP 408, 429, or 5xx
+  joins a backlog and is resent once uploads work again. Other HTTP errors are
+  not retried.
+- The backlog holds up to 40 packets (about 7 minutes) in RAM, then moves them to
+  flash (LittleFS) in 40-packet chunks, up to about 26 hours. The oldest chunk is
+  dropped when flash is full. A restart keeps the chunks in flash but loses the
+  packets still in RAM. Chunks may be resent after a restart; the API deduplicates.
+- Only an NTP answer received during the current boot marks time as `synced`.
+  Packets measured before it are dated afterwards when they are sent later.
 - The LED alert is decided on the device, so it works without a network. It turns
   on when at least 24 of the last 30 seconds have a median at or above
   `NOISE_ALERT_MEDIAN`, and off when fewer than 12 do. Missing seconds never count
@@ -80,6 +84,8 @@ c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_featu
 /tmp/noise-features-test
 c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_alert.cpp -o /tmp/noise-alert-test
 /tmp/noise-alert-test
+c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_backlog.cpp -o /tmp/noise-backlog-test
+/tmp/noise-backlog-test
 ```
 
 CI runs host feature tests and compiles sanitized example configuration without

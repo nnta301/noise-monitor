@@ -11,13 +11,6 @@ static void testDeliveryPolicy() {
   // The API would refuse the same packet again.
   for (int status : {301, 400, 401, 404, 409, 413})
     assert(noise::classifyDelivery(status, false) == Delivery::kReject);
-
-  noise::Batch batch;
-  batch.measuredMs = 5000000000ULL;
-  const uint64_t completed = batch.measuredMs + 10000;
-  assert(!noise::uploadExpired(batch, batch.measuredMs));
-  assert(!noise::uploadExpired(batch, completed + noise::kMaxUploadAgeMs - 1));
-  assert(noise::uploadExpired(batch, completed + noise::kMaxUploadAgeMs));
 }
 
 int main() {

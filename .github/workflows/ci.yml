@@ -127,6 +127,8 @@ jobs:
           "$RUNNER_TEMP/noise-features-test"
           c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_alert.cpp -o "$RUNNER_TEMP/noise-alert-test"
           "$RUNNER_TEMP/noise-alert-test"
+          c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_backlog.cpp -o "$RUNNER_TEMP/noise-backlog-test"
+          "$RUNNER_TEMP/noise-backlog-test"
 
       - name: Compile sanitized ESP32 example
         run: pio run -d firmware -e esp32dev_example -e esp32dev_sampling_compile
