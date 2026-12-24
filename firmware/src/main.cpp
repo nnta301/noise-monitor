@@ -3,6 +3,7 @@
 #include <HTTPClient.h>
 #include <LittleFS.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <esp_sntp.h>
 #include <esp_system.h>
 #include <esp_timer.h>
@@ -129,14 +130,23 @@ static noise::Delivery postBatch(const noise::StoredBatch& stored, const char* s
     Serial.printf("network serialization failure sequence=%llu\n", batch.sequence);
     return noise::Delivery::kReject;
   }
-  // This initial transport is explicitly for a local HTTP test network.
-  // HTTPS needs certificate provisioning before Internet deployment.
   const String endpoint(NOISE_ENDPOINT);
-  if (!endpoint.startsWith("http://")) {
-    Serial.println("network configuration error: local HTTP endpoint required");
+#ifdef NOISE_CA_CERT
+  // Only a server certificate signed by this CA is accepted.
+  static_assert(sizeof(NOISE_CA_CERT) > 1, "NOISE_CA_CERT is empty");
+  const bool endpointValid = endpoint.startsWith("https://");
+  WiFiClientSecure client;
+  client.setCACert(NOISE_CA_CERT);
+  client.setHandshakeTimeout(10);
+#else
+  // Plain HTTP is for a trusted local test network only.
+  const bool endpointValid = endpoint.startsWith("http://");
+  WiFiClient client;
+#endif
+  if (!endpointValid) {
+    Serial.println("network configuration error: use https:// with NOISE_CA_CERT, else http://");
     return noise::Delivery::kReject;
   }
-  WiFiClient client;
   HTTPClient http;
   http.useHTTP10(true);
   http.setConnectTimeout(2000);
@@ -309,7 +319,7 @@ void setup() {
   batches = xQueueCreate(noise::kUploadQueueLength, sizeof(noise::Batch));
   if (!batches) { Serial.println("Queue allocation failed"); return; }
   // Classic dual-core ESP32: networking cannot block the measurement task.
-  if (xTaskCreatePinnedToCore(upload, "upload", 8192, nullptr, 1, nullptr, 0) != pdPASS ||
+  if (xTaskCreatePinnedToCore(upload, "upload", 12288, nullptr, 1, nullptr, 0) != pdPASS ||
       xTaskCreatePinnedToCore(sample, "sample", 4096, nullptr, 2, nullptr, 1) != pdPASS) {
     Serial.println("Task allocation failed; restarting");
     ESP.restart();

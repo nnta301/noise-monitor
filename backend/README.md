@@ -31,7 +31,7 @@ Device keys map a device ID to a non-empty unique key. Read keys map each reader
 uvicorn noise_monitor.app:create_app --factory --app-dir backend --reload
 ```
 
-Development CORS is opt-in and does not authorize callers. The dashboard must not receive a read key in a browser bundle. A later proxy/login component must authenticate its human caller and enforce device authorization; merely hiding a read key is insufficient.
+Development CORS is opt-in and does not authorize callers. A dashboard used outside development must not receive a read key in a browser bundle; the [deployment](../deploy/README.md) proxy logs people in and adds the key.
 
 ## API permissions and examples
 

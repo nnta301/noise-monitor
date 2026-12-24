@@ -74,8 +74,9 @@ For a confirmed compatible board, build, flash, and monitor (replace the port):
   a 330 ohm resistor, then the LED anode, with the cathode to GND.
 - `sensor` messages describe feature quality; `network` messages report HTTP
   status or transport loss. Application logs exclude endpoints, keys, and Wi-Fi
-  credentials. Only local test HTTP is implemented; Internet deployment needs
-  HTTPS with certificate verification. Redirects are disabled.
+  credentials. With `NOISE_CA_CERT` defined, uploads use HTTPS and only
+  accept a server certificate from that CA; without it, plain HTTP is for a local
+  test network. See [deployment](../deploy/README.md). Redirects are disabled.
 
 ## Tests and acceptance
 

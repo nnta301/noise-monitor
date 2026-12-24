@@ -7,6 +7,8 @@
 #define NOISE_WIFI_SSID ""
 #define NOISE_WIFI_PASSWORD ""
 #define NOISE_ENDPOINT "http://192.0.2.1:8000/api/v1/telemetry"
+// For HTTPS, use an https:// endpoint and copy deploy/secrets/noise_ca.h here:
+// #include "noise_ca.local.h"
 #define NOISE_DEVICE_KEY ""
 #define NOISE_TIMEZONE "Asia/Ho_Chi_Minh"
 // Example for classic ESP32 only: ADC1 remains available with Wi-Fi active.

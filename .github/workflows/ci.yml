@@ -164,3 +164,30 @@ jobs:
       - name: Build Dashboard
         working-directory: ./dashboard
         run: npm run build
+
+  deployment-checks:
+    name: Deployment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the stack with generated keys
+        run: |
+          bash deploy/setup.sh 127.0.0.1 esp32-ci-01
+          docker compose up -d --build --wait
+
+      - name: Check login and device authentication over HTTPS
+        run: |
+          source .env
+          get() { curl --silent --cacert deploy/secrets/ca.crt --retry 5 --retry-connrefused --output /dev/null --write-out '%{http_code}' "$@"; }
+          test "$(get https://127.0.0.1/)" = 401
+          test "$(get --user "$DASHBOARD_USER:$DASHBOARD_PASSWORD" https://127.0.0.1/)" = 200
+          sed 's/"device_id": *"[^"]*"/"device_id": "esp32-ci-01"/' shared/fixtures/quiet_baseline.json > "$RUNNER_TEMP/packet.json"
+          url=https://127.0.0.1/api/v1/telemetry
+          test "$(get --header 'X-Device-Key: wrong' --json "@$RUNNER_TEMP/packet.json" "$url")" = 401
+          test "$(get --header "X-Device-Key: $DEVICE_KEY" --json "@$RUNNER_TEMP/packet.json" "$url")" = 202
+          test "$(get --user "$DASHBOARD_USER:$DASHBOARD_PASSWORD" https://127.0.0.1/api/v1/devices/esp32-ci-01/latest)" = 200
