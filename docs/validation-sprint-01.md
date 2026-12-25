@@ -147,3 +147,16 @@ itself. Longer outages still lose device packets older than about 60 s.
 | Server restart | Automated test above |
 | Malformed data | Backend tests and invalid shared fixtures: rejected with HTTP 400 |
 | Burst | Automated test above |
+
+## Display delay — 2026-12-25
+
+The real device, API, and dashboard ran for 30 minutes with a browser on the server
+laptop. The delay counts from the end of a ten-second batch until the dashboard shows it.
+
+| Packets | Shown within 20 s | Median | 95th percentile | Maximum shown |
+| --- | --- | --- | --- | --- |
+| 177 | 176 (99.4%; target 95%) | 1.2 s | 5.4 s | 5.9 s |
+
+One packet reached the API 6.3 s late, behind a newer one, and did not become the
+latest reading. It is counted as a failure. The dashboard now reloads
+history every 20 s, so such packets appear on the chart; the run was not repeated.
