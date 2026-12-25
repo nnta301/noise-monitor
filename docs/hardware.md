@@ -59,6 +59,8 @@ logs and packets stored by the project API, which are kept outside Git.
 | Successive batches | 11 consecutive packets (sequences 213–223), all `synced`, HTTP 202, `acknowledged=true`; 486–498 samples/s, no missing seconds | Pass |
 | Router powered off | 96 of 96 sensor lines at one-second intervals, 485–500 samples/s, all `ok`; sequences 257–272 were not stored, uploads resumed at 273 | Pass: sampling continued and uploads recovered |
 | 5 V 2 A charger and reboot | New boot ID, sequence restarted at 0; median 29–49 (average 35.4 over 140 s) versus 39–58 (average 49.1) in the last 20 s on laptop USB | Pass: no added noise seen from the charger in this short comparison |
+| Alert LED, 2026-12-25, classroom noise, test threshold 60 | Expected from stored packets: on 11:01:49, off 11:04:32, on 11:05:02, off 11:07:04. The LED was watched and changed as listed | Pass |
+| Server unreachable for about 3 minutes, 2026-12-25 (Wi-Fi connected, server port blocked) | 17 packets were kept in RAM and all 17 were stored within about 4 s once the port opened, with correct measurement times | Pass for a short outage |
 
 Use the median to compare sound levels. In the repeated test, isolated spikes of
 about 2000 also appeared in quiet periods, so the one-second peak did not
@@ -73,8 +75,12 @@ database.
 
 - A quieter source at ~1 m was not distinguishable from the room floor. Sensitivity at the intended placement distance is still to be checked.
 - The 2026-12-22 firmware lost 13 of 267 packets outside the router test (about 5%) when network delivery stalled. With uploads resent for up to 60 seconds, a 30-minute run on 2026-12-25 stored all 179 packets; 10 of them needed a resend. The cause of the stalls themselves is still unknown.
-- Enclosure layout, post-enclosure measurement, wiring and device photos, and the overnight run.
-- The alert LED is not wired yet. Planned wiring, away from the microphone rows, with USB unplugged:
+- Enclosure layout, post-enclosure measurement, and wiring and device photos.
+- The backlog has been tested on the device for about 3 minutes only. A longer outage, which moves packets to flash, is still to be tested.
+
+## Alert LED (wired 2026-12-25)
+
+Wired with USB unplugged, away from the microphone rows:
 
 | From | To | Part |
 | --- | --- | --- |
@@ -83,8 +89,8 @@ database.
 | `D22` | `D23` | LED: long leg (anode) in `D22`, short leg in `D23` |
 | `A23` | Breadboard `−` rail (row 23) | Short Male–Male jumper |
 
-  Use a red, yellow, or green LED: at the default brightness the pin gives about
-  2.2 V, too low for most blue and white LEDs.
+Use a red, yellow, or green LED: at the default brightness the pin gives about
+2.2 V, too low for most blue and white LEDs.
 
 See the [firmware instructions](../firmware/README.md) for local configuration
 and the [producer acceptance procedure](producer-acceptance.md) for the test steps.

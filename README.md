@@ -4,8 +4,8 @@ Noise Monitor is an IoT project for monitoring noise in a sleep environment. The
 
 **Status:** the system runs with a real ESP32 and microphone on a local network:
 measurement, storage, live dashboard, sustained-noise alert, events, and nightly
-reports. The alert LED, the offline backlog, and HTTPS uploads are implemented and
-tested without the device, but not yet verified on it. The seven-day trial has not started. See
+reports. The alert LED works on the device, and the offline backlog has recovered a
+3-minute outage. Longer outages and HTTPS uploads are not yet verified on it. The seven-day trial has not started. See
 [hardware results](docs/hardware.md) and [known errors](docs/error-log.md).
 
 ## Goals
