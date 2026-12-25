@@ -180,7 +180,7 @@
         \item \textbf{GPIO34 thuộc ADC1:} vẫn đọc được khi Wi-Fi bật.
         \item \textbf{Cấp 3,3 V, không dùng \texttt{VIN} 5 V:} giữ tín hiệu trong dải của ADC.
         \item Đo trước khi nối: nguồn $\sim$3,3 V; \texttt{OUT} lúc yên tĩnh $\sim$1,65 V.
-        \item \textbf{LED cảnh báo:} đã sáng khi ồn kéo dài; chưa thử lúc tắt.
+        \item \textbf{LED cảnh báo:} tự sáng khi ồn kéo dài, tự tắt khi yên.
         \item \textbf{Chi phí thực tế:} $\sim$625.000đ (chi tiết ở phụ lục).
       \end{itemize}
     \end{column}
@@ -480,7 +480,7 @@ wrong key -> HTTP !twarn(401)
     FR1--2 & Đo liên tục, gửi gói 10 giây & \bDone & Checkpoint 1 chờ phần cứng; nay chạy thật \\
     FR3 & Xác thực, kiểm tra, chống trùng & \bDone & Test tự động và thiết bị thật \\
     FR4--5 & Xem mức ồn, 15 phút, báo mất dữ liệu & \bDone & Dashboard với dữ liệu thật \\
-    FR6 & Phát hiện ồn $\geq$ 30 s, đèn LED & \bPart & LED đã sáng trên mạch; \textbf{chưa thử lúc tắt} \\
+    FR6 & Phát hiện ồn $\geq$ 30 s, đèn LED & \bDone & LED sáng, tắt đúng; ngưỡng tạm thời \\
     FR7 & Lưu sự kiện, báo cáo mỗi đêm & \bDone & Chạy với dữ liệu đo thật \\
     FR8 & Tự nối lại, gửi bù khi mất mạng & \bPart & Đã bù 17/17 gói; \textbf{chưa thử ngắt lâu} \\
     \midrule
@@ -497,7 +497,7 @@ wrong key -> HTTP !twarn(401)
   \centering
   \begin{tikzpicture}
     \tikzset{w/.style={box, font=\footnotesize, inner sep=4pt, align=left}}
-    \node[w, text width=4.9cm, minimum height=1.6cm] (a) at (0,0) {\textbf{\hl{A. Firmware}}\\Xác nhận LED tự tắt (FR6)\\Thử ngắt mạng 30 phút (FR8)};
+    \node[w, text width=4.9cm, minimum height=1.6cm] (a) at (0,0) {\textbf{\hl{A. Firmware}}\\Thử ngắt mạng 30 phút (FR8)};
     \node[w, text width=4.9cm, minimum height=1.6cm] (b) at (0,-1.95) {\textbf{\hl{B. Ngưỡng báo ồn}}\\Đã đặt tạm theo nền từng phòng\\Hiệu chỉnh bằng nhật ký tiếng ồn};
     \node[w, text width=3.1cm, minimum height=1.6cm] (c) at (5.1,-0.97) {\textbf{\hl{C. Triển khai}}\\HTTPS với mạch (NFR2)\\Hồ sơ bàn giao};
     \node[w, text width=1.75cm, minimum height=1.6cm, align=center] (d) at (8.35,-0.97) {\textbf{Chốt mã nguồn}};
