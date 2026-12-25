@@ -179,7 +179,7 @@
         \item \textbf{GPIO34 thuộc ADC1:} vẫn đọc được khi Wi-Fi bật.
         \item \textbf{Cấp 3,3 V, không dùng \texttt{VIN} 5 V:} giữ tín hiệu trong dải của ADC.
         \item Đo trước khi nối: nguồn $\sim$3,3 V; \texttt{OUT} lúc yên tĩnh $\sim$1,65 V.
-        \item LED và điện trở 330 $\Omega$ đã có, đã thử sáng; phần mềm điều khiển (GPIO25) đã viết, chưa nạp lên mạch.
+        \item \textbf{LED cảnh báo} (GPIO25, điện trở 330 $\Omega$): đã lắp, đã sáng khi có tiếng ồn kéo dài (thử 25/12).
         \item \textbf{Chi phí thực tế:} $\sim$625.000đ (chi tiết ở phụ lục).
       \end{itemize}
     \end{column}
@@ -333,7 +333,7 @@ wrong key -> HTTP !twarn(401)
 
   \vspace{1.2mm}
   \footnotesize
-  \textbf{\hl{Quy tắc cảnh báo:}} ít nhất 24 trong 30 giây gần nhất có trung vị $\geq$ 65. Ngưỡng \textbf{tạm thời}, chỉnh được trên web; không báo khi mất dữ liệu.
+  \textbf{\hl{Quy tắc cảnh báo:}} ít nhất 24 trong 30 giây gần nhất có trung vị $\geq$ ngưỡng. Ngưỡng \textbf{tạm thời}: ban đầu 65, hạ còn 55 sau khi thử ngày 25/12. Không báo khi mất dữ liệu.
 \end{frame}
 
 % ===== Bảo mật
@@ -421,7 +421,7 @@ wrong key -> HTTP !twarn(401)
 
   \vspace{1.5mm}
   \textbf{\hl{Test tự động:}} 68 backend, 13 simulator, 5 tích hợp, cùng test C++ cho firmware.\\[1mm]
-  \textcolor{warn}{\textbf{Còn hạn chế:}} bản đang chạy trên mạch chỉ gửi lại đến 60 s. Bản gửi bù khoảng 26 giờ đã viết, chưa thử trên mạch.
+  \textcolor{warn}{\textbf{Còn hạn chế:}} bản gửi bù khoảng 26 giờ đã nạp lên mạch sáng 25/12, chưa thử bằng cách ngắt mạng thật.
 \end{frame}
 
 % ===== 10
@@ -438,7 +438,7 @@ wrong key -> HTTP !twarn(401)
     Số gói lưu được / số gói thiết bị tạo ra & \textbf{2290 / 2290 (100\%)} \\
     Khoảng mất dữ liệu dài nhất & 51 giây, ngay sau khi khởi động; sau đó không mất \\
     Số lần thiết bị khởi động lại & 0 \\
-    Số đợt ồn kéo dài theo quy tắc 24/30 giây & 0 (có 48 giây lẻ vượt ngưỡng, không kéo dài) \\
+    Số đợt ồn kéo dài theo quy tắc 24/30 giây & 0, với cả ngưỡng 65 và 55 \\
     \bottomrule
   \end{tabular}
 
@@ -477,9 +477,9 @@ wrong key -> HTTP !twarn(401)
     FR1--2 & Đo liên tục, gửi gói 10 giây & \bDone & Checkpoint 1 chờ phần cứng; nay chạy thật \\
     FR3 & Xác thực, kiểm tra, chống trùng & \bDone & Test tự động và thiết bị thật \\
     FR4--5 & Xem mức ồn, 15 phút, báo mất dữ liệu & \bDone & Dashboard với dữ liệu thật \\
-    FR6 & Phát hiện ồn $\geq$ 30 s, đèn LED & \bPart & Web chạy; LED \textbf{chưa thử trên mạch} \\
+    FR6 & Phát hiện ồn $\geq$ 30 s, đèn LED & \bDone & LED đã sáng khi thử trên mạch; ngưỡng tạm thời \\
     FR7 & Lưu sự kiện, báo cáo mỗi đêm & \bDone & Chạy với dữ liệu đo thật \\
-    FR8 & Tự nối lại, gửi bù khi mất mạng & \bPart & Gửi bù lâu \textbf{chưa thử trên mạch} \\
+    FR8 & Tự nối lại, gửi bù khi mất mạng & \bPart & Gửi bù lâu \textbf{chưa thử ngắt mạng} \\
     \midrule
     NFR1 & Riêng tư & \bDone & Chỉ gửi số liệu, không có âm thanh \\
     NFR2 & Bảo mật & \bPart & HTTPS \textbf{chưa thử với mạch} \\
@@ -494,7 +494,7 @@ wrong key -> HTTP !twarn(401)
   \centering
   \begin{tikzpicture}
     \tikzset{w/.style={box, font=\footnotesize, inner sep=4pt, align=left}}
-    \node[w, text width=4.9cm, minimum height=1.6cm] (a) at (0,0) {\textbf{\hl{A. Firmware}}\\Nạp và thử LED (FR6)\\Nạp và thử gửi bù (FR8)};
+    \node[w, text width=4.9cm, minimum height=1.6cm] (a) at (0,0) {\textbf{\hl{A. Firmware}}\\Thử gửi bù khi ngắt mạng (FR8)\\Thử HTTPS với mạch (NFR2)};
     \node[w, text width=4.9cm, minimum height=1.6cm] (b) at (0,-1.95) {\textbf{\hl{B. Ngưỡng báo ồn}}\\Ghi nhật ký tiếng ồn thật\\Chọn ngưỡng bằng công cụ hiệu chỉnh};
     \node[w, text width=3.1cm, minimum height=1.6cm] (c) at (5.1,-0.97) {\textbf{\hl{C. Triển khai}}\\HTTPS với mạch (NFR2)\\Hồ sơ bàn giao};
     \node[w, text width=1.75cm, minimum height=1.6cm, align=center] (d) at (8.35,-0.97) {\textbf{Chốt mã nguồn}};
