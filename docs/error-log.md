@@ -17,6 +17,8 @@ units, not dB SPL. Measurements are in [hardware](hardware.md) and the
 | 9 | 2026-12-26 | Opening the serial port restarted the device and lost about 15 packets waiting in RAM | Opening the port toggles the reset line of the USB-to-serial bridge | None; the serial port stays closed during measurements | Observation can disturb the system; use the stored packets instead |
 | 10 | 2026-12-26 | The API server did not stop on Ctrl+C and had to be killed | Probable: it waited for dead connections left from the weak Wi-Fi period | Open: set a graceful shutdown timeout. No stored packet was lost | Test shutdown with broken connections, not only clean ones |
 | 11 | 2026-12-27 | With the gain and place unchanged, the quiet median changed each time the device was unplugged and connected again: 31, 40, 32, and later 54 and 38 | Not known; a loose wire or the power supply is suspected | The gain was adjusted once more after the last connection, and the device was then left powered | A fixed threshold is fragile. The device should measure its own background after power-up |
+| 12 | 2026-12-27 | A first version measured the background once, two minutes after power-up. Replayed on stored runs, its threshold would have been wrong for hours | The background drifts without anyone touching the device: from 43 to about 25 within an hour on night 1, and from 44 to 53 around noon on 2026-12-27 | The background is now measured continuously (see below) | Check an idea against stored data before flashing it |
+| 13 | 2026-12-27 | The first continuous version, the middle of ten two-minute levels, learned a steady noise as background after about ten minutes | It followed the middle of a 20-minute history, so a noise only had to fill half of it | Changed the same day to the level exceeded in 90% of the last 60 minutes (L90), used in environmental noise measurement | Look at how existing products and standards solve a problem before designing a rule |
 
 ## Provisional alert threshold
 
@@ -44,3 +46,34 @@ report shows shorter events (275 s at threshold 55) because it uses only the 24-
 Nobody was awake to note the sources, so it is not known which were correct. The threshold
 was chosen from timed music tests on 2026-12-27 instead: 55, for the gain and placement
 in use since that day.
+
+## Automatic threshold, checked on stored data
+
+The firmware code was run over the stored seconds of earlier runs. The factor of 1.25, the margin of 14, and
+the 60 minutes were chosen from the same data, so this is not an independent test. "First version" is
+the rule from entry 13, used on the device for part of 2026-12-27.
+
+| Data | Fixed 55 | First version | L90 (current) |
+| --- | --- | --- | --- |
+| Night 1 | 0 events | 0 events | 0 events, threshold 35–48 |
+| 2026-12-27 00:11–10:00 | 3 events, 289 s | 4 events, 560 s | 8 events, 783 s, threshold 39–49 |
+| Quiet music at 1 m, 2026-12-27 11:30–11:32 (see note) | On after 27 s, off 15 s after the music | On after 25 s, off 53 s after | On after 19 s, off 62 s after |
+| Simulated steady noise for 45 minutes, 1.5 times the level of night 1, nearly 3 hours after power-up | Not detected | Light on 25% of the time | Light on 58% of the time |
+| The same at 2 times the level | Not detected | Light on 30% of the time | Light on 99% of the time |
+
+Note on the music: the gain had been raised five minutes earlier, so the history still held quieter seconds and
+the threshold was low. The same recording was therefore also inserted at eight later points of that run, with 34 to 114
+minutes of history at the present gain: the light came on after 26 to 28 s every time.
+
+The first L90 version used a factor of 1.5 and a margin of 10. It was flashed on 2026-12-27 at 14:48. In a music test
+at about 15:37 (median 72, background 56), its threshold of 77 was reached in at most 16 of 30 seconds (24 are needed) and the light
+stayed off, although a team member judged the music to be noise. With the current values, the light would have come on at 15:37:56. They were flashed at
+16:00, and music at about 16:31 turned the light on (see [hardware](hardware.md)).
+
+Whether all eight events of the second night were real noise is unknown. A more sensitive rule reports more of them.
+
+The change has a cost. When the gain was turned up at about 00:10 on 2026-12-27, the first version would have
+kept the light on for 9 minutes; L90 keeps it on for most of the following 45 minutes. A lasting rise of the background looks the same as a noise.
+When the device had been powered for only 5 minutes before a 45-minute noise at 1.5 times the background, the light
+was on for 26% of the noise at the start of night 1, and for 0–58% across other starting points in night 1
+(10-minute steps), depending on background drift.

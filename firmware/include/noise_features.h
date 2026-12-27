@@ -66,6 +66,7 @@ struct Batch {
   uint64_t measuredMs = 0;
   int64_t measuredEpochSec = 0;
   uint64_t sequence = 0;
+  int alertThreshold = 0;  // Used for all seconds of this batch; 0 = unknown.
   std::array<Feature, kBatchSeconds> features{};
 };
 }  // namespace noise

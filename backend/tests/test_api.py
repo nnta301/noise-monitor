@@ -66,6 +66,8 @@ def post(api: TestClient, payload: dict, key: str = "device-a"):
 @pytest.mark.parametrize(
     ("fixture_name", "status"),
     [
+        ("alert_threshold.json", 202),
+        ("invalid_alert_threshold.json", 400),
         ("brief_peaks.json", 202),
         ("missing_samples.json", 202),
         ("monotonic_samples.json", 202),

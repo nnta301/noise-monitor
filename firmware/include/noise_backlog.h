@@ -59,7 +59,9 @@ inline bool encodeRecord(const StoredBatch& stored, Record& record) {
     *out++ = static_cast<uint8_t>(high << 4 | low);
     id += 2;
   }
-  detail::put(out, stored.batch.sequence, 8);
+  // Records from older firmware hold zero here, which means unknown.
+  detail::put(out, stored.batch.sequence, 6);
+  detail::put(out, static_cast<uint64_t>(stored.batch.alertThreshold), 2);
   detail::put(out, stored.batch.measuredMs, 8);
   detail::put(out, static_cast<uint64_t>(stored.batch.measuredEpochSec), 8);
   for (const auto& feature : stored.batch.features) {
@@ -87,7 +89,8 @@ inline bool decodeRecord(const uint8_t* data, StoredBatch& stored) {
     *id++ = "0123456789abcdef"[*in++ & 15];
   }
   *id = '\0';
-  stored.batch.sequence = detail::get(in, 8);
+  stored.batch.sequence = detail::get(in, 6);
+  stored.batch.alertThreshold = static_cast<int>(detail::get(in, 2));
   stored.batch.measuredMs = detail::get(in, 8);
   stored.batch.measuredEpochSec = static_cast<int64_t>(detail::get(in, 8));
   for (auto& feature : stored.batch.features) {

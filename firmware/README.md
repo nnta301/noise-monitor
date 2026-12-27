@@ -56,13 +56,26 @@ For a confirmed compatible board, build, flash, and monitor (replace the port):
   No server receipt time or fabricated UTC replaces measurement time.
 - Upload runs on a separate task/core with a 2-second connect and 5-second read
   timeout. Wi-Fi modem sleep is disabled to reduce delivery delays.
-- With `NOISE_ALERT_AUTO` set to `true`, the device measures the background after
-  power-up: the median of 120 valid seconds. The threshold becomes 1.2 times that level, and at
-  least 6 units above it. A period whose upper quartile exceeds 1.5 times the lower one is
-  discarded and measured again. `NOISE_ALERT_MEDIAN` applies until then. Keep the room quiet for
-  two minutes after power-up: a steady sound is taken for background. The level is measured once,
-  so power the device off and on after changing the gain or place. The dashboard does not know
-  this threshold yet. The option is off by default and has not been tried on the device.
+- With `NOISE_ALERT_AUTO` set to `true`, the threshold follows the background: the level exceeded in
+  90% of the last 60 minutes, known as L90 in environmental noise measurement. Only seconds with
+  the flag `ok` count. The threshold is 1.25 times this level and at least 14 units above it;
+  the 14 units decide while the level is below about 58.
+  `NOISE_ALERT_MEDIAN` applies for the first 120 valid seconds; keep the room quiet meanwhile.
+- With a full hour of history, a steady noise is learned as background after about 54 minutes, and
+  the light then goes out. With less history this happens sooner: after at most 9 times the quiet
+  time measured before it (capped at about 54 minutes), and often much less when the background
+  fluctuates. When the noise stops, the level starts to fall after about 6 minutes, but can take
+  15 minutes or more to settle.
+- The sound needed therefore depends on the background. At a median of about 47 to 56, music at 1.3
+  times the background turned the light on in replays of recorded music. In a very quiet room (median about 25 to 30),
+  a noise needs about 1.6 times the background; at 1.5 times, the light is on for only part of the time.
+- The device cannot tell a lasting rise of the background (gain turned up, device moved, a fan left
+  on) from a noise, so the light can stay on for up to 54 minutes. Power the device off and on after
+  such a change; it then measures the background again. The history is not kept without power.
+- Each packet carries the threshold used for its ten seconds as `alert_threshold`. **Update the
+  server before the device:** an older server refuses this field, and refused packets are lost.
+  To go back, flash the older firmware first, and only when no packets are waiting: it would
+  read the threshold in waiting packets as part of their sequence number.
 - New packets are sent first, with up to three attempts. A packet that fails
   because of the network, a missing acknowledgement, or HTTP 408, 429, or 5xx
   joins a backlog and is resent once uploads work again. Other HTTP errors are
@@ -75,7 +88,7 @@ For a confirmed compatible board, build, flash, and monitor (replace the port):
   Packets measured before it are dated afterwards when they are sent later.
 - The LED alert is decided on the device, so it works without a network. It turns
   on when at least 24 of the last 30 seconds have a median at or above
-  `NOISE_ALERT_MEDIAN`, and off when fewer than 12 do. Missing seconds never count
+  the threshold, and off when fewer than 12 do. Missing seconds never count
   as loud. The LED flashes for half a second at boot. It is dimmed by a DAC pin
   rather than PWM to avoid switching noise near the microphone. Connect GPIO25 to
   a 330 ohm resistor, then the LED anode, with the cathode to GND.

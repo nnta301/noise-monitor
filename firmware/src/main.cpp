@@ -30,7 +30,7 @@
 #define NOISE_ALERT_MEDIAN 65
 #endif
 #ifndef NOISE_ALERT_AUTO
-#define NOISE_ALERT_AUTO false
+#define NOISE_ALERT_AUTO true
 #endif
 
 static_assert(NOISE_SAMPLE_PERIOD_US >= 100 && NOISE_SAMPLE_PERIOD_US <= 10000,
@@ -254,7 +254,8 @@ void sample(void*) {
   uint64_t nextSample = windowStart;
   noise::Second second;
   noise::SustainedAlert alert(NOISE_ALERT_MEDIAN);
-  noise::Baseline baseline;
+  static noise::Baseline baseline;  // too large for this task's stack
+  batch.alertThreshold = alert.threshold();
   unsigned window = 0, slot = 0;
   for (;;) {
     const uint64_t now = esp_timer_get_time();
@@ -269,12 +270,9 @@ void sample(void*) {
         Serial.printf("sensor samples=%u invalid=%u clipped=%u windows=%u median=%d peak=%d flag=%s\n",
                       feature.samples, feature.invalid, feature.clipped, feature.windows,
                       feature.median, feature.peak, feature.flag);
-        if (NOISE_ALERT_AUTO && baseline.update(feature)) {
-          alert.setThreshold(baseline.threshold());
-          setLed(false);
+        if (NOISE_ALERT_AUTO && baseline.update(feature))
           Serial.printf("baseline level=%d threshold=%d\n", baseline.level(),
-                        alert.threshold());
-        }
+                        baseline.threshold());
         const bool wasActive = alert.active();
         if (alert.update(feature) != wasActive) {
           setLed(alert.active());
@@ -288,6 +286,9 @@ void sample(void*) {
           if (xQueueSend(batches, &batch, 0) != pdTRUE)
             Serial.printf("network queue full; dropped sequence=%llu\n", batch.sequence);
           ++batch.sequence;
+          // Changed only between batches, so one value describes a whole packet.
+          if (baseline.ready()) alert.setThreshold(baseline.threshold());
+          batch.alertThreshold = alert.threshold();
           batch.measuredMs = windowStart / 1000;
           batch.measuredEpochSec = currentSyncedEpochSec();
           slot = 0;

@@ -28,13 +28,8 @@ class SustainedAlert {
     return active_;
   }
 
-  // Earlier seconds were judged by the old threshold, so they are forgotten.
-  void setThreshold(int threshold) {
-    threshold_ = threshold;
-    history_.fill(false);
-    count_ = 0;
-    active_ = false;
-  }
+  // Applies to the following seconds; earlier ones keep their own judgement.
+  void setThreshold(int threshold) { threshold_ = threshold; }
 
   bool active() const { return active_; }
   int threshold() const { return threshold_; }

@@ -343,7 +343,7 @@ wrong key -> HTTP !twarn(401)
   \vspace{1.2mm}
   \footnotesize
   \textbf{Vùng cam:} một lần nhạc thử, tách thành hai đợt vì có đoạn mức đo xuống dưới ngưỡng. \textbf{Đêm 2:} web đếm 2815 gói, gồm cả gói vắt qua lúc 00:11; trong khung là 2814.\\
-  \textbf{\hl{Quy tắc:}} ít nhất 24 trong 30 giây gần nhất có trung vị $\geq$ ngưỡng. Ngưỡng \textbf{chọn riêng cho từng chỗ đặt}: 150 ở lớp (25/12), \textbf{55} ở nhà (từ 27/12). Không báo khi mất dữ liệu.
+  \textbf{\hl{Quy tắc:}} ít nhất 24 trong 30 giây gần nhất có trung vị $\geq$ ngưỡng. \textbf{Mạch tự tính ngưỡng} từ mức nền L90 của 60 phút gần nhất; web dùng đúng ngưỡng đó. Hai hình trên dùng ngưỡng cố định 55 trước đây.
 \end{frame}
 
 % ===== Bảo mật
@@ -384,6 +384,10 @@ wrong key -> HTTP !twarn(401)
           \node[font=\scriptsize\bfseries] at (axis cs:169,155) {Âm thanh 2};
         \end{axis}
       \end{tikzpicture}
+
+      \vspace{1.5mm}
+      {\footnotesize\raggedright\textbf{Đèn thật:} 11:30, ngưỡng cố định 55: sáng sau 30 s, tắt sau 17 s.\\
+      Video 17:00, \textbf{ngưỡng tự động 64}: lệch $\sim$1 s so với dữ liệu.\par}
     \end{column}
     \begin{column}{0.37\textwidth}
       \footnotesize
@@ -401,19 +405,21 @@ wrong key -> HTTP !twarn(401)
       {\scriptsize Trung vị trung bình, $\sim$30 s mỗi đoạn}
 
       \vspace{1mm}
-      \textbf{\hl{Nhạc nhỏ, cách $\sim$1 m}}\\[1mm]
+      \textbf{\hl{Nhạc trong phòng}}\\[1mm]
       \begin{tabular}{@{}lcc@{}}
         \toprule
-        \textbf{Độ nhạy micro} & \textbf{Yên} & \textbf{Nhạc} \\
+        \textbf{Lần thử} & \textbf{Yên} & \textbf{Nhạc} \\
         \midrule
-        26/12, trước khi tăng & 19 & 24 \\
-        27/12, mức đang dùng & 46 & \hl{61} \\
+        26/12, nhạc nhỏ, chưa tăng & 19 & 24 \\
+        27/12 11:30, nhạc nhỏ & 46 & \hl{61} \\
+        27/12 16:31, nhạc & 53 & \hl{71} \\
         \bottomrule
       \end{tabular}
 
+      \vspace{2mm}
+      {\footnotesize\raggedright\textcolor{warn}{\textbf{Giới hạn:}} nhạc chỉ gấp $\sim$1,3 lần nền; đổi hướng mic thì chỉ còn 1,1--1,2 lần.\par}
 
-      \vspace{1mm}
-      {\scriptsize\raggedright\textbf{Đèn thật, ngưỡng 55:} sáng sau 30 s, tắt sau 17 s; lệch 2--3 s so với tính toán.\\\textcolor{warn}{\textbf{Giới hạn:}} nhạc chỉ gấp $\sim$1,3 lần nền; đổi hướng mic thì chỉ còn 1,1--1,2 lần.\par}
+
     \end{column}
   \end{columns}
 \end{frame}
@@ -439,7 +445,7 @@ wrong key -> HTTP !twarn(401)
   \end{tabular}
 
   \vspace{1.5mm}
-  \textbf{\hl{Test tự động:}} 68 backend, 13 simulator, 5 tích hợp, cùng test C++ cho firmware.\\[1mm]
+  \textbf{\hl{Test tự động:}} 72 backend, 13 simulator, 5 tích hợp, cùng test C++ cho firmware.\\[1mm]
   \textbf{\hl{Mất điện:}} cắm lại là mạch tự chạy tiếp. \textcolor{warn}{\textbf{Hạn chế:}} nếu đang mất mạng, các gói còn trong RAM (đến $\sim$7 phút) sẽ mất.\\[1mm]
   \textcolor{warn}{\textbf{Chưa thử:}} gói đã lưu ở flash có còn sau khi mất điện; ngắt mạng nhiều giờ.
 \end{frame}
@@ -481,8 +487,8 @@ wrong key -> HTTP !twarn(401)
     \midrule
     Có dữ liệu thật nhưng web báo 404/STALE & Gói chưa có giờ thật (\texttt{monotonic}) $\rightarrow$ thêm NTP & Simulator luôn có giờ chuẩn nên đã che lỗi này \\
     Mất $\sim$5\% gói (13/267) & Mạng nghẽn tới 41 s, mỗi gói chỉ gửi 1 lần $\rightarrow$ gửi lại đến 60 s & Đã khắc phục hậu quả; \textcolor{warn}{\textbf{chưa rõ nguyên nhân gốc}} của việc nghẽn \\
-    Nhạc ở $\sim$1 m không khác lúc yên tĩnh & Có thể do độ nhạy thấp $\rightarrow$ tăng lên, thử lại 27/12: yên 46, nhạc 61 & Đổi độ nhạy là phải đo lại nền và chọn lại ngưỡng \\
-    Rút ra cắm lại là nền đổi: 31, 40, 32 dù cùng chỗ & Nghi do dây nối hoặc nguồn; \textcolor{warn}{\textbf{chưa rõ nguyên nhân gốc}} $\rightarrow$ chỉnh xong thì không rút điện nữa & Ngưỡng cố định dễ lệch; nên để mạch tự đo nền sau mỗi lần cắm \\
+    Nhạc ở $\sim$1 m không khác lúc yên tĩnh & Có thể do độ nhạy thấp $\rightarrow$ tăng lên, thử lại 27/12: yên 46, nhạc 61 & Phải ghi lại khoảng cách, âm lượng và lặp lại phép thử \\
+    Rút ra cắm lại là nền đổi: 31, 40, 32 dù cùng chỗ & Nghi do dây nối hoặc nguồn; \textcolor{warn}{\textbf{chưa rõ nguyên nhân gốc}} $\rightarrow$ mạch tự đo nền và tự tính ngưỡng & Ngưỡng cố định dễ lệch khi đổi chỗ hoặc cắm lại điện \\
     \bottomrule
   \end{tabular}
 
@@ -501,7 +507,7 @@ wrong key -> HTTP !twarn(401)
     FR1--2 & Đo liên tục, gửi gói 10 giây & \bDone & Chạy trên thiết bị thật \\
     FR3 & Xác thực, kiểm tra, chống trùng & \bDone & Test tự động và thiết bị thật \\
     FR4--5 & Xem mức ồn, 15 phút, báo mất dữ liệu & \bDone & Dashboard với dữ liệu thật \\
-    FR6 & Phát hiện ồn $\geq$ 30 s, đèn LED & \bDone & LED sáng, tắt đúng với nhạc nhỏ ở 1 m \\
+    FR6 & Phát hiện ồn $\geq$ 30 s, đèn LED & \bDone & LED sáng, tắt đúng với nhạc, ngưỡng cố định và tự động \\
     FR7 & Ghi nhận sự kiện (tính lại từ gói đã lưu), báo cáo mỗi đêm & \bDone & Chạy với dữ liệu đo thật \\
     FR8 & Tự nối lại, gửi bù khi mất mạng & \bDone & Tắt router, tắt server: không mất gói \\
     \midrule
@@ -519,7 +525,7 @@ wrong key -> HTTP !twarn(401)
   \begin{tikzpicture}
     \tikzset{w/.style={box, font=\footnotesize, inner sep=4pt, align=left}}
     \node[w, text width=4.9cm, minimum height=1.6cm] (a) at (0,0) {\textbf{\hl{A. Firmware}}\\Ghi flash sớm hơn, thử mất điện\\Thử ngắt mạng nhiều giờ};
-    \node[w, text width=4.9cm, minimum height=1.6cm] (b) at (0,-1.95) {\textbf{\hl{B. Ngưỡng báo ồn}}\\Mạch tự đo nền sau khi cắm điện\\Ngưỡng tính theo nền đo được};
+    \node[w, text width=4.9cm, minimum height=1.6cm] (b) at (0,-1.95) {\textbf{\hl{B. Ngưỡng báo ồn}}\\Kiểm tra ngưỡng tự động ở nhiều\\phòng, nhiều loại tiếng ồn};
     \node[w, text width=3.1cm, minimum height=1.6cm] (c) at (5.1,-0.97) {\textbf{\hl{C. Triển khai}}\\Nhóm khác dựng thử theo hồ sơ bàn giao};
     \node[w, text width=1.75cm, minimum height=1.6cm, align=center] (d) at (8.35,-0.97) {\textbf{Chốt mã nguồn}};
     \node[w, text width=2.0cm, minimum height=1.6cm, align=center, fill=hustprimary, text=white] (e) at (11.15,-0.97) {\textbf{Chạy liên tục\\nhiều ngày}};
@@ -598,7 +604,7 @@ wrong key -> HTTP !twarn(401)
     Demo trực tuyến tại nhà bị lỗi mạng, mạch hoặc chia sẻ màn hình & Trung bình & \textcolor{warn}{\textbf{Cao}} & Không chuyển mạch; thử chia sẻ màn hình trước giờ; dự phòng bằng video quay sẵn \\
     Hỏng mạch mẫu duy nhất & Trung bình & \textcolor{warn}{\textbf{Cao}} & Có 1 micro dự phòng, chưa có ESP32 \\
     Mất mạng lâu & Trung bình & \textcolor{warn}{\textbf{Cao}} & Gửi bù đến $\sim$26 giờ theo thiết kế, mới thử tới 17 phút; số thứ tự cho thấy chỗ thiếu \\
-    Đơn vị tương đối, ngưỡng sai khi đổi phòng & \textcolor{warn}{\textbf{Cao}} & Trung bình & Ghi rõ đơn vị; ngưỡng chỉnh được; đo lại nền tại chỗ đặt \\
+    Đơn vị tương đối, ngưỡng sai khi đổi phòng & \textcolor{warn}{\textbf{Cao}} & Trung bình & Ghi rõ đơn vị; ngưỡng tự tính theo nền tại chỗ; ồn đều hơn $\sim$54 phút bị coi là nền \\
     Micro không đủ nhạy, hoặc nền nhiễu cao ở chỗ đặt & Trung bình & \textcolor{warn}{\textbf{Cao}} & Đo nền và thử âm thanh lại mỗi khi đổi chỗ đặt, nguồn điện hoặc độ nhạy \\
     \bottomrule
   \end{tabular}

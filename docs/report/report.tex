@@ -141,8 +141,8 @@ Hệ thống có một bảng \code{packets}. Vì chỉ có một bảng nên kh
 \code{POST /telemetry}&Thân JSON theo telemetry v1&\code{X-Device-Key}\\
 \code{GET /devices/\{id\}/latest}&\code{time\_sync\_status, boot\_id}&\code{X-Read-Key}\\
 \code{GET /devices/\{id\}/history}&\code{time\_sync\_status, boot\_id,} \code{from\_at, to\_at, page\_size, cursor}&\code{X-Read-Key}\\
-\code{GET /devices/\{id\}/events}&\code{from\_at, to\_at, threshold}&\code{X-Read-Key}\\
-\code{GET /devices/\{id\}/} \code{reports/nightly}&\code{night, start, end, tz, threshold}&\code{X-Read-Key}\\
+\code{GET /devices/\{id\}/events}&\code{from\_at, to\_at, threshold,} \code{match\_device}&\code{X-Read-Key}\\
+\code{GET /devices/\{id\}/} \code{reports/nightly}&\code{night, start, end, tz, threshold,} \code{match\_device}&\code{X-Read-Key}\\
 \end{longtable}}
 \textbf{Mã trạng thái:} 200 đọc thành công; 202 đã nhận hoặc gói trùng giống hệt; 400 sai schema; 401 sai khóa; 403 không có quyền với thiết bị; 404 chưa có dữ liệu; 409 trùng khóa nhưng khác nội dung; 413 gói quá 64 KB. Bộ sưu tập Postman: thư mục \code{backend/postman/}.
 
@@ -159,6 +159,8 @@ active_ = active_ ? count_ >= kAlertOffSeconds   // 12
                   : count_ >= kAlertOnSeconds;   // 24
 \end{Verbatim}
 
+Mạch tự tính ngưỡng theo mức nền. Mức nền là L90, tức mức bị vượt trong 90\% của 60 phút gần nhất, một đại lượng quen dùng khi đo tiếng ồn môi trường. Ngưỡng bằng 1,25 lần mức nền và cao hơn nền ít nhất 14 đơn vị. Trong 2 phút đầu sau khi cắm điện, mạch dùng ngưỡng đặt sẵn. Mỗi gói gửi kèm ngưỡng đang dùng, nên web (khi chọn \emph{Match device}) và API (khi gọi với \code{match\_device=true}) đánh giá theo đúng ngưỡng của mạch. Hai đêm đầu chạy với ngưỡng cố định, trước khi có phần này.
+
 \subsection{Backend và bảo mật}
 API kiểm tra mỗi gói theo JSON Schema rồi mới lưu. Mỗi thiết bị có khóa riêng gắn với mã thiết bị; khóa đọc chỉ xem được thiết bị cho phép. Caddy đứng trước API để cung cấp HTTPS và đăng nhập web. Firmware chỉ tin chứng chỉ do CA riêng của nhóm ký. Mật khẩu Wi-Fi và các khóa nằm ngoài Git.
 
@@ -172,7 +174,7 @@ Trên máy mới, hệ thống dựng bằng hai lệnh: \code{deploy/setup.sh} 
 \subsection{Kế hoạch ba mức}
 {\small\begin{tabular}{@{}R{3.0cm}R{8.0cm}R{4.0cm}@{}}\toprule
 \textbf{Mức}&\textbf{Nội dung}&\textbf{Quy mô}\\\midrule
-Đơn vị&API, lưu trữ, sự kiện, báo cáo đêm; simulator; tính đặc trưng, cảnh báo và bộ đệm của firmware&68 test backend, 13 simulator, test C++\\
+Đơn vị&API, lưu trữ, sự kiện, báo cáo đêm; simulator; tính đặc trưng, cảnh báo và bộ đệm của firmware&72 test backend, 13 simulator, test C++\\
 Tích hợp&Simulator và gói do mã C++ tạo ra gửi vào API thật&5 test\\
 Hệ thống&Mạch thật, Wi-Fi thật, âm thanh thật, chạy qua đêm&Các mục dưới đây\\\bottomrule
 \end{tabular}}
@@ -183,9 +185,12 @@ Hệ thống&Mạch thật, Wi-Fi thật, âm thanh thật, chạy qua đêm&Cá
 25/12, loa cách 10 cm, lần 1&46,7&81,3&Phân biệt rõ\\
 25/12, loa cách 10 cm, lần 2&43,1&80,4&Lặp lại được\\
 26/12, nhạc cách 1 m, trước khi tăng độ nhạy&19&24&Chưa đủ để đặt ngưỡng\\
-27/12, nhạc nhỏ cách 1 m, độ nhạy đang dùng&46&61&Chọn ngưỡng 55\\
+27/12 11:30, nhạc nhỏ cách 1 m, độ nhạy đang dùng&46&61&Chọn ngưỡng cố định 55\\
+27/12 16:31, nhạc, không ghi khoảng cách và âm lượng&53&71&Ngưỡng tự động 63\\
 \end{longtable}}
-Bài thử ngày 27/12 dùng nhạc vừa đủ nghe, coi như mức nhỏ nhất có thể làm phiền giấc ngủ. Nhạc bật lúc 11:30:00, tắt lúc 11:32:00. Đèn sáng lúc 11:30:30 và tắt lúc 11:32:17; tính từ dữ liệu là 11:30:27 và 11:32:15. Bài này mới thử một lượt với cấu hình cuối.
+Bài thử ngày 27/12 dùng nhạc vừa đủ nghe, coi như mức nhỏ nhất có thể làm phiền giấc ngủ. Nhạc bật lúc 11:30:00, tắt lúc 11:32:00. Đèn sáng lúc 11:30:30 và tắt lúc 11:32:17; tính từ dữ liệu là 11:30:27 và 11:32:15. Bài này mới thử một lượt, với độ nhạy đang dùng và ngưỡng cố định 55.
+
+Ngưỡng tự động được thử trên mạch thật cùng ngày. Bản đầu dùng hệ số 1,5: nhạc có trung vị 72 trên nền 56 mà đèn không sáng, vì ngưỡng là 77. Nhóm coi mức nhạc đó là ồn nên hạ hệ số xuống 1,25 và đặt khoảng cách tối thiểu 14 đơn vị. Với bản mới, mạch cắm điện lúc 16:01:30 và tự đổi ngưỡng từ 70 xuống 64 sau 2 phút. Trong đợt nhạc lúc 16:31, tính từ dữ liệu thì đèn sáng từ 16:31:21 đến 16:33:26; người theo dõi xác nhận đèn thật sáng và tắt gần đúng các giờ này, không ghi giờ tới giây. Video quay lúc 17:00 cho phép so chính xác hơn: đèn sáng lúc 17:00:56 và tắt lúc 17:01:32, khớp với kết quả tính từ dữ liệu trong khoảng 1 giây. Trong video, lời nói trước khi bật nhạc cũng được tính là ồn, nên không dùng video để đo thời gian từ lúc bật nhạc tới lúc đèn sáng.
 
 \subsection{Tình huống bất lợi}
 {\small\begin{longtable}{@{}R{3.0cm}R{5.8cm}R{6.2cm}@{}}
@@ -207,7 +212,7 @@ Gói lưu / gói tạo&2290/2290&2814/2814&\TODO{chờ}\\
 Khoảng trống dài nhất&0 giây (*)&0 giây&\TODO{chờ}\\
 Khởi động lại&0&0&\TODO{chờ}\\
 Trung vị từng giờ&24--34&28--39&\TODO{chờ}\\
-Số đợt ồn, ngưỡng 55&0&3&\TODO{chờ}\\
+Số đợt ồn&0 (ngưỡng 55)&3 (ngưỡng 55)&\TODO{chờ}\\
 \end{longtable}}
 (*) Báo cáo của đêm 1 hiện khoảng trống 51 giây ngay sau khi khởi động. Đó là do gói đầu mang giờ sớm hơn thực tế 51 giây (mục \ref{sec:loi}, lỗi 6); giờ server nhận cho thấy hai gói đầu đến cách nhau 10 giây. Các đêm khác nhau về chỗ đặt hoặc độ nhạy nên không so mức ồn và số đợt ồn với nhau. Nguồn của các đợt ồn đêm 2 không rõ vì không có người theo dõi.
 
@@ -221,9 +226,9 @@ Số đợt ồn, ngưỡng 55&0&3&\TODO{chờ}\\
 \subsection{Kịch bản demo}\label{sec:demo}
 {\small\begin{longtable}{@{}R{0.8cm}R{6.3cm}R{7.9cm}@{}}
 \caption{Kịch bản demo trực tuyến, khoảng 2 phút 30 giây}\\\toprule&\textbf{Thao tác}&\textbf{Kết quả mong đợi}\\\midrule\endfirsthead\bottomrule\endfoot
-0&Kiểm tra ô \emph{Alert threshold} trên web&Giá trị là 55, bằng ngưỡng trên mạch\\
+0&Mạch đã chạy ít nhất một giờ, phòng yên; ô \emph{Match device} trên web được chọn&Web dùng đúng ngưỡng mạch đang dùng\\
 1&Quay camera vào mạch, mở web&Web ghi LIVE; đèn tắt\\
-2&Bật nhạc cách micro 1 m, đúng âm lượng đã thử&Đường xanh vượt ngưỡng 55, đèn chưa sáng ngay\\
+2&Bật nhạc cách micro 1 m, đúng âm lượng đã tập&Đường xanh vượt đường ngưỡng, đèn chưa sáng ngay\\
 3&Chờ khoảng 30 giây&Đèn sáng; web hiện \emph{Sustained noise detected} chậm hơn một chút\\
 4&Tắt nhạc&Đèn tắt sau khoảng 20 giây\\
 5&Mở \emph{Nightly Report} của đêm trước&Có thời gian đo, số gói thiếu và các đợt ồn\\
@@ -239,7 +244,7 @@ Nếu đèn không sáng sau 40 giây hoặc web mất kết nối, nhóm chuy�
 4&Điểm trên biểu đồ sớm khoảng 9 giây&Web hiểu sai \code{measured\_at} là cuối gói. Đã sửa&Hai phía phải đọc cùng một bản quy ước\\
 5&Gói về muộn không hiện trên web&Web chỉ hỏi gói mới nhất. Nay tải lại lịch sử mỗi 20 giây&Gửi bù thì phía hiển thị cũng phải chờ dữ liệu cũ\\
 6&Gói đầu sau khởi động lại mang giờ sai khoảng 51 giây&Có thể do đồng hồ giữ giá trị cũ. Nay chỉ tin giờ sau khi NTP trả lời&Giờ trông hợp lý chưa chắc đã đúng\\
-7&Rút ra cắm lại là mức nền đổi: 31, 40, 32&\textbf{Chưa rõ nguyên nhân}; nghi dây nối hoặc nguồn. Giữ nguyên điện sau khi chỉnh&Ngưỡng cố định dễ lệch, nên để mạch tự đo nền\\
+7&Rút ra cắm lại là mức nền đổi: 31, 40, 32&\textbf{Chưa rõ nguyên nhân}; nghi dây nối hoặc nguồn. Giữ nguyên điện sau khi chỉnh&Ngưỡng cố định dễ lệch, nên mạch tự đo nền\\
 8&Mở cổng serial làm mạch khởi động lại, mất khoảng 15 gói&Mở cổng làm mạch bị reset. Không mở cổng khi đang đo&Việc quan sát cũng có thể làm hỏng phép đo\\
 \end{longtable}}
 
@@ -250,8 +255,8 @@ Nếu đèn không sáng sau 40 giây hoặc web mất kết nối, nhóm chuy�
 
 \textbf{Hạn chế.}
 \begin{itemize}
-\item Mức đo là tương đối. Nhạc nhỏ ở 1 m chỉ gấp khoảng 1,3 lần mức nền, sát giới hạn phát hiện. Đổi hướng micro thì chỉ còn 1,1--1,2 lần.
-\item Ngưỡng cố định chỉ đúng cho một chỗ đặt, một độ nhạy và một lần cắm điện.
+\item Mức đo là tương đối. Nhạc nhỏ ở 1 m chỉ gấp khoảng 1,3 lần mức nền, gần giới hạn phát hiện. Khi phòng rất yên, tiếng ồn phải gấp khoảng 1,6 lần mức nền thì đèn mới sáng ổn định. Đổi hướng micro thì chỉ còn 1,1--1,2 lần.
+\item Trong 2 phút đầu sau khi cắm điện, mạch dùng ngưỡng đặt sẵn nên có thể báo nhầm. Ngưỡng tự động coi tiếng ồn đều kéo dài hơn khoảng 54 phút là nền; trong giờ đầu sau khi cắm điện thì sớm hơn. Khi nền tăng hẳn, ví dụ do chỉnh độ nhạy, đèn có thể sáng tới khoảng 54 phút. Các hệ số được chọn từ chính dữ liệu của nhóm.
 \item Chưa chạy liên tục nhiều ngày; chưa thử ngắt mạng nhiều giờ; chưa thử gói trong flash có còn sau khi mất điện.
 \item Khóa trong ESP32 chưa mã hóa; API chưa giới hạn tần suất gọi.
 \item Nhóm chưa lượng hóa lợi ích và chưa phân tích độ nhạy hai kịch bản.
@@ -265,7 +270,7 @@ Nhóm đã làm được một hệ thống chạy trọn luồng với mạch v
 
 Các bước tiếp theo:
 \begin{enumerate}
-\item Mạch tự đo mức nền sau khi cắm điện và tính ngưỡng theo nền đó.
+\item Kiểm tra ngưỡng tự động trên dữ liệu mới, ở nhiều phòng và nhiều loại tiếng ồn.
 \item Ghi flash sớm hơn để giảm phần mất khi mất điện; thử ngắt mạng nhiều giờ.
 \item Nhờ nhóm khác dựng lại theo hồ sơ bàn giao (\code{docs/handover.md}).
 \item Chốt mã nguồn rồi chạy liên tục nhiều ngày.

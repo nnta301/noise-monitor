@@ -10,8 +10,10 @@ The LED goes out only when fewer than 12 of the last 30 seconds are loud, so tha
 flicker. The banner and the report have no such margin, so they can split one LED alert
 into several events.
 
-The dashboard and the API use 65 unless told otherwise. Enter the value stored on the
-device (55 since 2026-12-27) in the **Alert threshold** field of each browser.
+The device follows the background and sends the threshold it uses with every packet
+([details](../firmware/README.md)). While **Match device** is ticked, the dashboard uses that value.
+Untick it to try another one; this does not change the light. For packets without a reported
+threshold (before 2026-12-27, afternoon) the entered value applies: use 55 for the trial nights 1 and 2.
 
 Two filters keep short sounds out:
 
@@ -25,8 +27,9 @@ level and duration only; it cannot tell what made the sound.
 
 ## Calibrating the threshold
 
-The threshold depends on the room, the placement, and the microphone gain. Fix all
-three first; changing any of them requires a new calibration.
+This is needed only with `NOISE_ALERT_AUTO` set to `false`; the tool tests fixed thresholds only.
+A fixed threshold depends on the room, the placement, and the microphone gain. Fix
+all three first; changing any of them requires a new calibration.
 
 1. **Night 1: collect.** Keep a diary of noise that was really disturbing, as a CSV
    file with local times. Include some deliberate tests, such as music for two
@@ -46,8 +49,8 @@ three first; changing any of them requires a new calibration.
      --first-night 2026-12-26 --nights 1 --diary diary.csv
    ```
 
-3. **Apply** the value to `NOISE_ALERT_MEDIAN` in `config.local.h` and flash, and enter it in the
-   dashboard threshold field. Do not change it again during the trial.
+3. **Apply** the value to `NOISE_ALERT_MEDIAN` in `config.local.h`, set `NOISE_ALERT_AUTO` to
+   `false`, and flash. The dashboard follows while **Match device** is ticked. Do not change it again during the trial.
 4. **Following nights: check** with data that was not used for the choice.
 
    ```shell
@@ -56,8 +59,8 @@ three first; changing any of them requires a new calibration.
    ```
 
 Report how many diary periods were found and how many other alert minutes appeared.
-The threshold is not adjusted automatically: without a diary, a device that
-adapts by itself would learn constant noise as normal.
+The automatic threshold has one known weakness: a constant noise that lasts longer than about 54
+minutes is learned as normal, sooner during the first hour after power-up.
 
 ## Three-night trial
 
@@ -72,7 +75,8 @@ Every morning, copy the values from the nightly report:
 | 2 (2026-12-27, 00:11–08:00) | 100% | 0 s | 0 | 0 | 30 | 61 | 3 (275 s) | Source of the events unknown |
 | 3 | | | | | | | | To be filled on 2026-12-28 |
 
-Events use threshold 55. Gain or placement differed between nights 1 and 2, so their
+Nights 1 and 2 use the fixed threshold 55. Night 3 uses the automatic threshold; also report its
+events at 55, with **Match device** cleared. Gain or placement differed between nights 1 and 2, so their
 levels and events must not be compared.
 
 Nights are evaluated separately, then summarized. A night with less than
@@ -96,7 +100,7 @@ python -m noise_monitor.latency --db <database> --device <id> --since 2026-12-27
 | `sync=monotonic` for a long time | The network blocks NTP |
 | Level always 0 or `missing` | Microphone wiring in [hardware](hardware.md) |
 | Chart is noisy in a quiet room | Move the microphone wire away from the USB cable; try another power supply |
-| LED never turns on | Orientation of the LED, GPIO25, and `NOISE_ALERT_MEDIAN` |
+| LED never turns on | Orientation of the LED, GPIO25, and the threshold shown on the dashboard with **Match device** ticked; the sound may be too quiet for it |
 
 ## Security checklist
 

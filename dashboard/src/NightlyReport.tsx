@@ -18,6 +18,7 @@ interface Report {
   to: string;
   complete: boolean;
   threshold: number;
+  device_threshold: { min: number; max: number; seconds: number } | null;
   coverage: {
     elapsed_seconds: number;
     measured_seconds: number;
@@ -38,7 +39,9 @@ interface Props {
   apiBaseUrl: string;
   deviceId: string;
   readKey: string;
+  /** Used for seconds in which the device did not report its own threshold. */
   threshold: number;
+  matchDevice: boolean;
 }
 
 const card: CSSProperties = { backgroundColor: '#fff', padding: '20px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginTop: '24px', textAlign: 'left' };
@@ -52,7 +55,7 @@ const duration = (seconds: number) => {
   return minutes < 60 ? `${minutes} min ${seconds % 60} s` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 };
 
-export function NightlyReport({ apiBaseUrl, deviceId, readKey, threshold }: Props) {
+export function NightlyReport({ apiBaseUrl, deviceId, readKey, threshold, matchDevice }: Props) {
   const [night, setNight] = useState<string>('');
   const [from, setFrom] = useState<string>('22:00');
   const [until, setUntil] = useState<string>('06:00');
@@ -65,6 +68,7 @@ export function NightlyReport({ apiBaseUrl, deviceId, readKey, threshold }: Prop
       start: from,
       end: until,
       threshold: String(threshold),
+      match_device: String(matchDevice),
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone
     });
     if (night) params.set('night', night);
@@ -84,7 +88,7 @@ export function NightlyReport({ apiBaseUrl, deviceId, readKey, threshold }: Prop
       setReport(null);
       setError(err instanceof Error ? err.message : 'request failed');
     }
-  }, [apiBaseUrl, deviceId, readKey, threshold, night, from, until]);
+  }, [apiBaseUrl, deviceId, readKey, threshold, matchDevice, night, from, until]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -102,6 +106,13 @@ export function NightlyReport({ apiBaseUrl, deviceId, readKey, threshold }: Prop
     ? Math.floor((coverage.measured_seconds / coverage.elapsed_seconds) * 1000) / 10
     : null;
   const top = Math.max(threshold, ...(report?.hours.map((hour) => hour.median_level?.p95 ?? 0) ?? []));
+  const device = report?.device_threshold;
+  const deviceRange = device && (device.min === device.max ? `${device.min}` : `${device.min} to ${device.max}`);
+  const thresholdNote = !report ? '' : !device
+    ? `Threshold ${report.threshold}, entered by hand.`
+    : device.seconds === report.coverage.measured_seconds
+      ? `Threshold ${deviceRange}, as used by the device.`
+      : `Threshold ${deviceRange}, as used by the device, and ${report.threshold} where it reported none.`;
   const facts: [string, string][] = report && coverage ? [
     ['Sustained-noise events', `${report.event_count} (${duration(report.event_seconds)} in total)`],
     ['Typical level (median)', report.median_level ? String(report.median_level.p50) : 'No data'],
@@ -132,7 +143,7 @@ export function NightlyReport({ apiBaseUrl, deviceId, readKey, threshold }: Prop
         <>
           <p style={{ color: '#475569', margin: '8px 0 16px' }}>
             {report.complete ? 'Complete night.' : 'Night still in progress; figures cover the time so far.'}{' '}
-            Levels are relative ADC units, not dB. Threshold {report.threshold} is provisional.
+            Levels are relative ADC units, not dB. {thresholdNote}
           </p>
           <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '16px', margin: '0 0 20px' }}>
             {facts.map(([label, value]) => (
@@ -160,7 +171,7 @@ export function NightlyReport({ apiBaseUrl, deviceId, readKey, threshold }: Prop
                       <td style={cell}>{hour.median_level.p50}</td>
                       <td style={cell}>{hour.median_level.p95}</td>
                       <td aria-hidden="true">
-                        <div style={{ height: '12px', borderRadius: '3px', width: `${(hour.median_level.p95 / top) * 100}%`, backgroundColor: hour.median_level.p95 >= report.threshold ? '#b45309' : '#2563eb' }} />
+                        <div style={{ height: '12px', borderRadius: '3px', width: `${(hour.median_level.p95 / top) * 100}%`, backgroundColor: hour.loud_seconds * 20 >= hour.measured_seconds ? '#b45309' : '#2563eb' }} />
                       </td>
                       <td style={{ ...cell, paddingLeft: '16px' }}>{hour.loud_seconds}</td>
                     </>

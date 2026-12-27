@@ -30,6 +30,7 @@ static noise::StoredBatch packet(uint64_t sequence) {
   noise::StoredBatch stored;
   std::strcpy(stored.bootId, "123e4567-e89b-42d3-a456-426614174000");
   stored.batch.sequence = sequence;
+  stored.batch.alertThreshold = 4095;
   stored.batch.measuredMs = 5000000000ULL + sequence * 10000;
   stored.batch.measuredEpochSec = 1767225600 + static_cast<int64_t>(sequence) * 10;
   const char* flags[] = {"ok", "clipping", "out_of_range", "missing"};
@@ -66,6 +67,7 @@ int main() {
   assert(decoded.batch.sequence == original.batch.sequence);
   assert(decoded.batch.measuredMs == original.batch.measuredMs);
   assert(decoded.batch.measuredEpochSec == original.batch.measuredEpochSec);
+  assert(decoded.batch.alertThreshold == 4095);
   for (unsigned i = 0; i < noise::kBatchSeconds; ++i) {
     assert(decoded.batch.features[i].median == original.batch.features[i].median);
     assert(decoded.batch.features[i].peak == original.batch.features[i].peak);
@@ -76,6 +78,11 @@ int main() {
     damaged[i] ^= 1;
     assert(!noise::decodeRecord(damaged.data(), decoded));
   }
+  // Older firmware stored an 8-byte sequence, so its upper bytes are zero.
+  auto older = original;
+  older.batch.alertThreshold = 0;
+  assert(noise::encodeRecord(older, record) && noise::decodeRecord(record.data(), decoded));
+  assert(decoded.batch.alertThreshold == 0 && decoded.batch.sequence == original.batch.sequence);
   auto invalid = original;
   std::strcpy(invalid.bootId, "not-a-uuid");
   assert(!noise::encodeRecord(invalid, record));

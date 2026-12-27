@@ -73,6 +73,9 @@ logs and packets stored by the project API, which are kept outside Git.
 | HTTPS uploads, 2026-12-27 from 11:16:55 | Packets arrive through the proxy on port 443 | Pass |
 | Untrusted certificate, 2026-12-27 11:19:44–11:21:34 | No packet was accepted. With the valid certificate back, all 12 waiting packets were stored by 11:22:33 | Pass |
 | Quiet music at ~1 m, 2026-12-27 11:30:00–11:32:00, final gain, threshold 55 | Median 46 before, 61 with music, 48 after. LED seen on at 11:30:30 and off at 11:32:17; calculated 11:30:27 and 11:32:15 | Pass, one round |
+| Music with the automatic threshold, 2026-12-27 at about 15:37, first L90 values (factor 1.5, margin 10) | Median 56 while quiet, 72 with music, threshold 77. The LED stayed off, in line with the rule | The threshold was too high for this music; values changed to 1.25 and 14 |
+| Music with the automatic threshold, 2026-12-27 at about 16:31, current values | Median 53 while quiet, 71 with music, threshold 63. Calculated on 16:31:21 and off 16:33:26; the LED was seen to change at about these times (not noted to the second) | Pass, one round |
+| Demo video with the automatic threshold, 2026-12-27 17:00:11–17:01:56, threshold 64 | LED on at 17:00:56 and off at 17:01:32 in the video; the same times calculated from the packets, within about 1 s. The sound stopped at about 17:01:13. Speech before the music also counted, so the time from music to light is not a measurement | Pass |
 | Microphone direction, 2026-12-27, quiet music at ~1 m | Facing the speaker: 51 and 53 against 46 and 45 while quiet. Original direction: 60 against 47 | Direction matters; keep it fixed |
 
 Use the median to compare sound levels. In the repeated test, isolated spikes of
@@ -102,8 +105,8 @@ database.
 
 ## Known issues and pending work
 
-- Quiet music at ~1 m is only about 1.3 times the background, which is close to the detection limit.
-- The alert threshold (55) is valid only for the current gain, placement, direction, and power connection.
+- Quiet music at ~1 m is only about 1.3 times the background. The fixed threshold 55 just detected it, and so does the automatic threshold in replays of the recording. On 2026-12-27 at 16:31 the LED turned on with music at a similar ratio (71 against 53); distance and volume were not recorded.
+- A fixed alert threshold (55, chosen on 2026-12-27) is valid only for the current gain, placement, direction, and power connection.
 - The background can change when the device is unplugged and connected again; the cause is unknown. Measure it again each time.
 - The 2026-12-22 firmware lost 13 of 267 packets outside the router test (about 5%) when network delivery stalled. With uploads resent for up to 60 seconds, a 30-minute run on 2026-12-25 stored all 179 packets; 10 of them needed a resend. The cause of the stalls themselves is still unknown.
 - The prototype is used in an open box, without the lid.

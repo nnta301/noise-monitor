@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceArea, ReferenceLine } from 'recharts';
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceArea, ReferenceDot } from 'recharts';
 import { Activity, AlertTriangle, Volume2, Wifi, WifiOff, RefreshCw } from 'lucide-react';
 import {
   analyzeNoise,
+  loadMatchDevice,
   loadThreshold,
   MIN_LOUD_SECONDS,
   parseThreshold,
+  saveMatchDevice,
   saveThreshold,
   THRESHOLD_MAX,
   THRESHOLD_MIN,
@@ -82,8 +84,9 @@ export function App() {
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [scaleMode, setScaleMode] = useState<'detail' | 'full'>('detail');
-  const [threshold, setThreshold] = useState<number>(loadThreshold);
-  const [thresholdText, setThresholdText] = useState<string>(() => String(threshold));
+  const [manualThreshold, setManualThreshold] = useState<number>(loadThreshold);
+  const [thresholdText, setThresholdText] = useState<string>(() => String(manualThreshold));
+  const [matchDevice, setMatchDevice] = useState<boolean>(loadMatchDevice);
 
   const liveGenRef = useRef<number>(0);
   const historyGenRef = useRef<number>(0);
@@ -262,10 +265,20 @@ export function App() {
     setThresholdText(text);
     const value = parseThreshold(text);
     if (value !== null) {
-      setThreshold(value);
+      setManualThreshold(value);
       saveThreshold(value);
     }
   };
+
+  const handleMatchDeviceChange = (value: boolean) => {
+    setMatchDevice(value);
+    saveMatchDevice(value);
+  };
+
+  // Threshold in force now: the newest packet's own, or the entered one.
+  const deviceThreshold = isLiveApi ? historyPackets[historyPackets.length - 1]?.alert_threshold ?? null : null;
+  const isDeviceThresholdUsed = matchDevice && deviceThreshold !== null;
+  const threshold = isDeviceThresholdUsed ? deviceThreshold : manualThreshold;
 
   const getLatestSampleTime = (packets: TelemetryPayload[], fallbackTimeMs: number) => {
     if (packets.length === 0) return fallbackTimeMs;
@@ -283,6 +296,7 @@ export function App() {
     sampleIndex: i,
     median: null as number | null,
     peak: null as number | null,
+    limit: null as number | null,
     flag: 'none'
   }));
 
@@ -300,13 +314,22 @@ export function App() {
           sampleIndex: targetIndex,
           median: val,
           peak: packet.peak_p2p?.[idx] ?? null,
+          limit: matchDevice ? packet.alert_threshold ?? null : null,
           flag: packet.quality_flags?.[idx] ?? 'ok'
         };
       }
     });
   });
 
-  const noise = analyzeNoise(chartData.map((d) => d.median), threshold);
+  // Seconds without a reported threshold: older packets use the entered value,
+  // gaps continue the last known one so that the line stays connected.
+  const limits: number[] = [];
+  const firstLimit = chartData.find((d) => d.flag !== 'none')?.limit ?? manualThreshold;
+  chartData.forEach((d, i) => {
+    limits.push(d.limit ?? (d.flag === 'none' && i > 0 ? limits[i - 1] : d.flag === 'none' ? firstLimit : manualThreshold));
+  });
+  const highestLimit = Math.max(...limits);
+  const noise = analyzeNoise(chartData.map((d) => d.median), limits);
   const showNoiseAlert = noise.isActive && isLiveApi && !isStale;
   // Never report episodes from the fallback data.
   const episodes = isLiveApi ? noise.episodes : [];
@@ -322,10 +345,11 @@ export function App() {
   // Anything louder than twice the highest median is treated as an event:
   // drawn to the top edge and marked instead of stretching the axis.
   const detailTarget = medians.length > 0 ? Math.min(allMax, Math.max(...medians) * 2) : allMax;
-  const yTop = scaleMode === 'full' ? ADC_P2P_MAX : niceAxisMax(Math.max(detailTarget, threshold));
+  const yTop = scaleMode === 'full' ? ADC_P2P_MAX : niceAxisMax(Math.max(detailTarget, highestLimit));
 
-  const plotData = chartData.map((d) => ({
+  const plotData = chartData.map((d, i) => ({
     ...d,
+    limit: limits[i],
     // Clipping already gets its own marker at the same spot.
     peakAboveScale: d.flag !== 'clipping' && d.peak !== null && d.peak > yTop ? yTop : null,
     clipMark: d.flag === 'clipping' ? Math.min(d.peak ?? yTop, yTop) : null
@@ -414,7 +438,7 @@ export function App() {
           <div>
             <div style={{ fontSize: '18px', fontWeight: 'bold' }}>Sustained noise detected</div>
             <div>
-              {noise.loudInLastWindow} of the last {WINDOW_SECONDS} seconds have a median of {threshold} or more (relative ADC units).
+              {noise.loudInLastWindow} of the last {WINDOW_SECONDS} seconds were at or above the threshold (now {threshold}, relative ADC units).
             </div>
           </div>
         </div>
@@ -453,13 +477,18 @@ export function App() {
               min={THRESHOLD_MIN}
               max={THRESHOLD_MAX}
               step={1}
-              value={thresholdText}
-              aria-invalid={parseThreshold(thresholdText) === null}
+              value={isDeviceThresholdUsed ? threshold : thresholdText}
+              disabled={isDeviceThresholdUsed}
+              aria-invalid={!isDeviceThresholdUsed && parseThreshold(thresholdText) === null}
               onChange={(event) => handleThresholdChange(event.target.value)}
-              onBlur={() => setThresholdText(String(threshold))}
-              title="Provisional default 65, in relative ADC units"
+              onBlur={() => setThresholdText(String(manualThreshold))}
+              title={isDeviceThresholdUsed ? 'Reported by the device; clear "Match device" to enter a value' : 'Relative ADC units'}
               style={{ width: '72px', padding: '5px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', font: 'inherit' }}
             />
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#334155' }} title="Use the threshold that controls the light on the device">
+            <input type="checkbox" checked={matchDevice} onChange={(event) => handleMatchDeviceChange(event.target.checked)} />
+            Match device
           </label>
           <div role="group" aria-label="Y-axis scale" style={{ display: 'flex', border: '1px solid #cbd5e1', borderRadius: '6px', overflow: 'hidden' }}>
             {(['detail', 'full'] as const).map((mode) => (
@@ -549,12 +578,12 @@ export function App() {
                 ]}
               />
 
-              <ReferenceLine
-                y={threshold}
-                stroke="#b45309"
-                strokeDasharray="6 4"
-                strokeWidth={1.5}
-                label={{ value: threshold, position: 'right', fill: '#b45309', fontSize: 14, fontWeight: 600 }}
+              <Line type="stepAfter" dataKey="limit" stroke="#b45309" name="Alert threshold" strokeDasharray="6 4" strokeWidth={1.5} dot={false} activeDot={false} isAnimationActive={false} />
+              <ReferenceDot
+                x={MAX_SAMPLES - 1}
+                y={limits[MAX_SAMPLES - 1]}
+                r={0}
+                label={{ value: limits[MAX_SAMPLES - 1], position: 'right', fill: '#b45309', fontSize: 14, fontWeight: 600 }}
               />
               <Line type="monotone" dataKey="median" stroke="#2563eb" name="Median P2P" connectNulls={false} strokeWidth={2} dot={false} isAnimationActive={false} />
               <Line type="monotone" dataKey="peak" stroke="#dc2626" name="Peak P2P" connectNulls={false} strokeWidth={1.5} dot={false} isAnimationActive={false} />
@@ -577,7 +606,12 @@ export function App() {
         <div style={{ textAlign: 'left' }}>
         <h3 style={{ margin: '20px 0 4px' }}>Sustained Noise in the Last 15 Minutes</h3>
         <div style={{ fontSize: '13px', color: '#475569', marginBottom: '8px' }}>
-          Rule: at least {MIN_LOUD_SECONDS} of {WINDOW_SECONDS} seconds with a median of {threshold} or more. The threshold is provisional.
+          Rule: at least {MIN_LOUD_SECONDS} of {WINDOW_SECONDS} seconds with a median at or above the threshold.{' '}
+          {isDeviceThresholdUsed
+            ? `The threshold the device now uses: ${threshold}.`
+            : matchDevice && isLiveApi
+              ? `The device does not report its threshold, so the entered value ${threshold} is used.`
+              : `The entered value ${threshold} is used; the light on the device may differ.`}
         </div>
         {episodes.length === 0 ? (
           <div style={{ color: '#475569' }}>{isLiveApi ? 'None detected in the available data.' : 'Not available without live data.'}</div>
@@ -609,7 +643,7 @@ export function App() {
         </div>
       </div>
 
-      <NightlyReport apiBaseUrl={API_BASE_URL} deviceId={DEVICE_ID} readKey={READ_KEY} threshold={threshold} />
+      <NightlyReport apiBaseUrl={API_BASE_URL} deviceId={DEVICE_ID} readKey={READ_KEY} threshold={manualThreshold} matchDevice={matchDevice} />
     </div>
   );
 }

@@ -11,8 +11,9 @@ SCHEMAS_DIR = ROOT / "shared" / "schemas"
 SCHEMA_PATH = SCHEMAS_DIR / "telemetry_v1.json"
 FIXTURES_DIR = ROOT / "shared" / "fixtures"
 reset_tzpath(())
-VALID_FIXTURES = {"brief_peaks.json", "missing_samples.json", "monotonic_samples.json", "quiet_baseline.json", "rising_levels.json", "utc_timezone.json"}
+VALID_FIXTURES = {"alert_threshold.json", "brief_peaks.json", "missing_samples.json", "monotonic_samples.json", "quiet_baseline.json", "rising_levels.json", "utc_timezone.json"}
 INVALID_FIXTURES = {
+    "invalid_alert_threshold.json": ("schema", "alert_threshold"),
     "invalid_flag.json": ("schema", "quality_flags/5"),
     "invalid_boot_id.json": ("schema", "boot_id"),
     "invalid_format.json": ("schema", "measured_at"),
