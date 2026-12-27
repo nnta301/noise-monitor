@@ -56,6 +56,13 @@ For a confirmed compatible board, build, flash, and monitor (replace the port):
   No server receipt time or fabricated UTC replaces measurement time.
 - Upload runs on a separate task/core with a 2-second connect and 5-second read
   timeout. Wi-Fi modem sleep is disabled to reduce delivery delays.
+- With `NOISE_ALERT_AUTO` set to `true`, the device measures the background after
+  power-up: the median of 120 valid seconds. The threshold becomes 1.2 times that level, and at
+  least 6 units above it. A period whose upper quartile exceeds 1.5 times the lower one is
+  discarded and measured again. `NOISE_ALERT_MEDIAN` applies until then. Keep the room quiet for
+  two minutes after power-up: a steady sound is taken for background. The level is measured once,
+  so power the device off and on after changing the gain or place. The dashboard does not know
+  this threshold yet. The option is off by default and has not been tried on the device.
 - New packets are sent first, with up to three attempts. A packet that fails
   because of the network, a missing acknowledgement, or HTTP 408, 429, or 5xx
   joins a backlog and is resent once uploads work again. Other HTTP errors are
@@ -87,6 +94,8 @@ c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_alert
 /tmp/noise-alert-test
 c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_backlog.cpp -o /tmp/noise-backlog-test
 /tmp/noise-backlog-test
+c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_baseline.cpp -o /tmp/noise-baseline-test
+/tmp/noise-baseline-test
 ```
 
 CI runs host feature tests and compiles sanitized example configuration without

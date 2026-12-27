@@ -11,6 +11,7 @@
 #include <sys/time.h>
 #include <time.h>
 #include "noise_alert.h"
+#include "noise_baseline.h"
 #include "noise_backlog.h"
 #include "noise_telemetry.h"
 #if __has_include("config.local.h")
@@ -27,6 +28,9 @@
 #endif
 #ifndef NOISE_ALERT_MEDIAN
 #define NOISE_ALERT_MEDIAN 65
+#endif
+#ifndef NOISE_ALERT_AUTO
+#define NOISE_ALERT_AUTO false
 #endif
 
 static_assert(NOISE_SAMPLE_PERIOD_US >= 100 && NOISE_SAMPLE_PERIOD_US <= 10000,
@@ -250,6 +254,7 @@ void sample(void*) {
   uint64_t nextSample = windowStart;
   noise::Second second;
   noise::SustainedAlert alert(NOISE_ALERT_MEDIAN);
+  noise::Baseline baseline;
   unsigned window = 0, slot = 0;
   for (;;) {
     const uint64_t now = esp_timer_get_time();
@@ -264,12 +269,18 @@ void sample(void*) {
         Serial.printf("sensor samples=%u invalid=%u clipped=%u windows=%u median=%d peak=%d flag=%s\n",
                       feature.samples, feature.invalid, feature.clipped, feature.windows,
                       feature.median, feature.peak, feature.flag);
+        if (NOISE_ALERT_AUTO && baseline.update(feature)) {
+          alert.setThreshold(baseline.threshold());
+          setLed(false);
+          Serial.printf("baseline level=%d threshold=%d\n", baseline.level(),
+                        alert.threshold());
+        }
         const bool wasActive = alert.active();
         if (alert.update(feature) != wasActive) {
           setLed(alert.active());
           Serial.printf("alert state=%s loud_seconds=%u threshold=%d\n",
                         alert.active() ? "on" : "off", alert.loudSeconds(),
-                        NOISE_ALERT_MEDIAN);
+                        alert.threshold());
         }
         second = noise::Second{};
         window = 0;
@@ -320,7 +331,7 @@ void setup() {
   if (!batches) { Serial.println("Queue allocation failed"); return; }
   // Classic dual-core ESP32: networking cannot block the measurement task.
   if (xTaskCreatePinnedToCore(upload, "upload", 12288, nullptr, 1, nullptr, 0) != pdPASS ||
-      xTaskCreatePinnedToCore(sample, "sample", 4096, nullptr, 2, nullptr, 1) != pdPASS) {
+      xTaskCreatePinnedToCore(sample, "sample", 6144, nullptr, 2, nullptr, 1) != pdPASS) {
     Serial.println("Task allocation failed; restarting");
     ESP.restart();
   }
