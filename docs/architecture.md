@@ -1,4 +1,4 @@
-# Planned architecture
+# Architecture
 
 ```mermaid
 flowchart LR

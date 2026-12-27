@@ -48,7 +48,7 @@ Configured locally in ignored `firmware/include/config.local.h` (never commit Wi
 All values are relative ADC units, not dB SPL. Numbers come from local serial
 logs and packets stored by the project API, which are kept outside Git.
 
-- **Gain:** the trimpot was turned down in two small adjustments from the factory position. The position is fixed for later tests; there is no numeric gain reading.
+- **Gain:** the trimpot was turned down in two small adjustments from the factory position on 2026-12-22. It was raised again on 2026-12-26 at about 23:44 and on 2026-12-27 at about 00:10, 10:42, and 11:25. There is no numeric gain reading, so results from before and after a change must not be compared.
 - **Time synchronization:** in the charger run, sequences 0–1 were `monotonic` and later packets were `synced`.
 
 | Test | Observation | Result |
@@ -59,11 +59,42 @@ logs and packets stored by the project API, which are kept outside Git.
 | Successive batches | 11 consecutive packets (sequences 213–223), all `synced`, HTTP 202, `acknowledged=true`; 486–498 samples/s, no missing seconds | Pass |
 | Router powered off | 96 of 96 sensor lines at one-second intervals, 485–500 samples/s, all `ok`; sequences 257–272 were not stored, uploads resumed at 273 | Pass: sampling continued and uploads recovered |
 | 5 V 2 A charger and reboot | New boot ID, sequence restarted at 0; median 29–49 (average 35.4 over 140 s) versus 39–58 (average 49.1) in the last 20 s on laptop USB | Pass: no added noise seen from the charger in this short comparison |
+| Alert LED, 2026-12-25, classroom noise, test threshold 60 | Expected from stored packets: on 11:01:49, off 11:04:32, on 11:05:02, off 11:07:04. The LED was watched and changed as listed | Pass |
+| Server unreachable for about 3 minutes, 2026-12-25 (Wi-Fi connected, server port blocked) | 17 packets were kept in RAM and all 17 were stored within about 4 s once the port opened, with correct measurement times | Pass for a short outage |
+| Server stopped for 17 minutes, 2026-12-26 22:34–22:51 (Wi-Fi connected) | 101 delayed packets were stored within about 36 s after the restart; none missing, none duplicated, measurement times exactly 10 s apart. By design about 80 of them went through flash; this was not observed directly | Pass |
+| Weak Wi-Fi at one placement, 2026-12-26 23:19–23:31 | All 69 packets were stored, some of them late | Pass: uploads recovered |
+| Music at ~1 m, 2026-12-26, before the gain was raised | Median 19 while quiet, 24 with music | Inconclusive |
+| Music at ~1 m, 2026-12-26, after the first gain increase | Median 20 while quiet (7 min), 47 with music (3.5 min). One round; the music times were inferred from the data | Preliminary: distinguishable |
+| Alert LED with music, 2026-12-26, threshold 55 | The LED was seen to turn on and off in both rounds; calculated from packets: on 22:57:14, off 22:57:44, on 22:59:28, off 22:59:53 | Pass |
+| Night of 2026-12-25, 02:22–08:43 | 2290 of 2290 packets, no restart; hourly median 24–34. The report shows a 51 s gap at the start because the first packet carried a wrong time ([error 6](error-log.md)) | Pass for data completeness |
+| Classroom demonstration, 2026-12-25 10:07–10:21, threshold 150 | Background about 87, higher than at home | The threshold is specific to the place |
+| Night of 2026-12-27, 00:11–08:00, same placement, gain before the changes at 10:42 and 11:25 | 2814 of 2814 packets, no gap, no restart; hourly median 28–39. The whole run without a restart lasted 10 h 29 min (23:31–10:00); the board was not touched for the last 9 h 50 min | Pass for data completeness |
+| Router off, 2026-12-27 10:07:00–10:08:30 | Measurements continued; the first packet arrived at 10:11:41 and the backlog was complete at 10:14:04. None missing, none duplicated, no restart | Pass |
+| HTTPS uploads, 2026-12-27 from 11:16:55 | Packets arrive through the proxy on port 443 | Pass |
+| Untrusted certificate, 2026-12-27 11:19:44–11:21:34 | No packet was accepted. With the valid certificate back, all 12 waiting packets were stored by 11:22:33 | Pass |
+| Quiet music at ~1 m, 2026-12-27 11:30:00–11:32:00, final gain, threshold 55 | Median 46 before, 61 with music, 48 after. LED seen on at 11:30:30 and off at 11:32:17; calculated 11:30:27 and 11:32:15 | Pass, one round |
+| Microphone direction, 2026-12-27, quiet music at ~1 m | Facing the speaker: 51 and 53 against 46 and 45 while quiet. Original direction: 60 against 47 | Direction matters; keep it fixed |
 
 Use the median to compare sound levels. In the repeated test, isolated spikes of
 about 2000 also appeared in quiet periods, so the one-second peak did not
 separate the two conditions. The source must be placed at the same distance and
-volume when this test is repeated in the enclosure.
+volume when this test is repeated.
+
+### Background level depends on the placement
+
+On the evening of 2026-12-26, with the gain unchanged, the background median was:
+
+| Placement and supply | Background median |
+| --- | --- |
+| First place, before 22:40 | 25–30 |
+| Same place, after a sudden rise at 22:40 | about 50 |
+| Connected to the laptop's USB port | about 77, gone after changing to the charger |
+| Second place, on the charger | 42–45, very steady |
+| Third place, on the charger (kept) | 17–20 |
+
+The room was not equally quiet in every case, and the cause is not known. Electrical
+noise and steady sound from nearby equipment are both possible. Measure the
+background at the actual place, with the actual power supply, before choosing a threshold.
 
 The serial capture of the router test ended before the router recovered: it shows sequences 257–260
 dropped as offline, while the rest of the gap and the recovery come from the API
@@ -71,10 +102,16 @@ database.
 
 ## Known issues and pending work
 
-- A quieter source at ~1 m was not distinguishable from the room floor. Sensitivity at the intended placement distance is still to be checked.
+- Quiet music at ~1 m is only about 1.3 times the background, which is close to the detection limit.
+- The alert threshold (55) is valid only for the current gain, placement, direction, and power connection.
+- The background can change when the device is unplugged and connected again; the cause is unknown. Measure it again each time.
 - The 2026-12-22 firmware lost 13 of 267 packets outside the router test (about 5%) when network delivery stalled. With uploads resent for up to 60 seconds, a 30-minute run on 2026-12-25 stored all 179 packets; 10 of them needed a resend. The cause of the stalls themselves is still unknown.
-- Enclosure layout, post-enclosure measurement, wiring and device photos, and the overnight run.
-- The alert LED is not wired yet. Planned wiring, away from the microphone rows, with USB unplugged:
+- The prototype is used in an open box, without the lid.
+- The backlog has been tested for up to 17 minutes. Losing power while packets are waiting and outages of several hours are still to be tested.
+
+## Alert LED (wired 2026-12-25)
+
+Wired with USB unplugged, away from the microphone rows:
 
 | From | To | Part |
 | --- | --- | --- |
@@ -83,8 +120,8 @@ database.
 | `D22` | `D23` | LED: long leg (anode) in `D22`, short leg in `D23` |
 | `A23` | Breadboard `−` rail (row 23) | Short Male–Male jumper |
 
-  Use a red, yellow, or green LED: at the default brightness the pin gives about
-  2.2 V, too low for most blue and white LEDs.
+Use a red, yellow, or green LED: at the default brightness the pin gives about
+2.2 V, too low for most blue and white LEDs.
 
 See the [firmware instructions](../firmware/README.md) for local configuration
 and the [producer acceptance procedure](producer-acceptance.md) for the test steps.

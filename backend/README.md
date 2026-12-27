@@ -86,4 +86,4 @@ git diff --check
 
 ## Follow-up work outside issue #4
 
-Docker Compose, TLS deployment, system load testing, and seven-day operational validation are whole-project follow-up work. They are not implemented or claimed as accepted here. Dashboard user authentication and the proxy that enforces caller and device permissions are likewise a dashboard/integration dependency, not an end-to-end security claim for this backend issue.
+Docker Compose, HTTPS, and the proxy with dashboard login were added later; see [deployment](../deploy/README.md). Results of the load test and the overnight runs are in the [validation notes](../docs/validation-sprint-01.md) and [hardware](../docs/hardware.md). Continuous multi-day running is not validated. Per-user dashboard user authentication and the proxy that enforces caller and device permissions are likewise a dashboard/integration dependency, not an end-to-end security claim for this backend issue.

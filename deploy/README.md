@@ -20,7 +20,8 @@ docker compose up -d --build
 
 `setup.sh` creates a private certificate authority, a server certificate, and
 random keys in `.env` and `deploy/secrets/`. Neither is tracked by Git. To keep
-the key already stored on a device, run `DEVICE_KEY=<key> bash deploy/setup.sh ...`.
+the key already stored on a device, run `DEVICE_KEY=<key> bash deploy/setup.sh ...`
+the first time. When `.env` already exists, its key is kept and `DEVICE_KEY` is ignored.
 
 Import `deploy/secrets/ca.crt` into the browser as a trusted authority, open
 `https://<server-ip>/`, and log in with the values from `.env`.
@@ -53,4 +54,6 @@ docker compose exec api rm backup.sqlite3
 Checked on 2026-12-25 with the API image and the proxy: login, device key,
 certificate verification with TLS 1.2 and 1.3, restart without data loss, and backup.
 The dashboard image build did not finish locally because the disk was
-full; CI builds it. HTTPS from the ESP32 compiles but has not been tried on hardware.
+full; CI builds the whole stack. On 2026-12-27 the ESP32 uploaded
+through the proxy over HTTPS and refused an untrusted certificate. In that test the API ran
+directly on the host; the device has not been used with the complete Compose stack yet.
