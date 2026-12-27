@@ -2,9 +2,9 @@
 
 Arduino/PlatformIO firmware extracts relative ADC P2P features locally and
 uploads contract-v1 batches to the local test API. No raw audio is retained or
-transmitted. The actual board, microphone, wiring, gain, and supply remain
-**unconfirmed**. `esp32dev_example` is a provisional compilation target for a
-classic dual-core ESP32. Confirm the hardware before flashing; other variants
+transmitted. The board, microphone, wiring, and supply in use are recorded in
+[hardware](../docs/hardware.md). `esp32dev_example` is the target for this
+classic dual-core ESP32. Confirm the hardware before flashing another board; other variants
 may need a different environment, ADC settings, and task/core placement.
 
 ## Build and configure
@@ -90,7 +90,7 @@ c++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include firmware/test/test_backl
 ```
 
 CI runs host feature tests and compiles sanitized example configuration without
-hardware. Wiring photos for #3 are still pending. Physical results are recorded in [validation notes](../docs/validation-sprint-01.md).
+hardware. A [wiring photo](../docs/presentations/final/figures/wiring.jpg) is available. Physical results are recorded in [validation notes](../docs/validation-sprint-01.md).
 
 ## Firmware contract and active-path builds
 

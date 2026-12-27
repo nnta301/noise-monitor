@@ -61,7 +61,7 @@ Before flashing, record actual values rather than the provisional examples:
 | ESP32 board/module and PlatformIO environment | 30-pin ESP32 DevKit, `ESP32-D0WD-V3` rev v3.1; `esp32dev_example` |
 | Microphone model/revision | `GY-MAX4466` module |
 | Microphone supply and ADC input voltage compatibility | 3.3 V supply; `OUT` biased at ~1.65 V in a quiet room |
-| Power, ground, signal wiring and photo reference | Wiring table in [hardware](hardware.md); photos pending |
+| Power, ground, signal wiring and photo reference | Wiring table in [hardware](hardware.md); [photo](presentations/final/figures/wiring.jpg) |
 | ADC pin, resolution, attenuation | GPIO34 (ADC1), 12-bit, `ADC_11db` |
 | Gain position and clipping thresholds | Trimpot turned down twice from factory position; rails 0/4095 |
 | Sample period and observed samples per second | 2000 µs; 485–500 samples/s |

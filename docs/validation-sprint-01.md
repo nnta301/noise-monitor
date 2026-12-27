@@ -120,8 +120,8 @@ document; the criteria are in [producer acceptance](producer-acceptance.md).
 | Charger power and new boot identity | Passed |
 | Repeatable response to a sound source | Passed on 2026-12-25 with a phone speaker at ~10 cm; inconclusive at ~1 m on 2026-12-22 |
 
-Still pending: sensitivity at the intended placement distance, a slow-API test, the cause of intermittent network stalls, wiring photos,
-enclosure measurements, and an overnight run.
+Still pending: a slow-API test and the cause of intermittent network stalls. Sensitivity at
+about 1 m, the wiring photo, and the overnight runs were completed later; see [hardware](hardware.md).
 
 A 30-minute run on 2026-12-25 with upload resends enabled produced 1,800 sensor
 lines at one-second intervals (484–500 samples/s, none missing) and 179 packets,
@@ -139,7 +139,8 @@ over loopback, so these figures do not include Wi-Fi or the ESP32.
 | Server stopped for about 1 s while a client sends 20 packets | 20 of 20 packets stored; a typical run had 11 failed attempts, all resent |
 
 The restart test uses the same resend rule as the firmware, but not the firmware
-itself. Longer outages still lose device packets older than about 60 s.
+itself. At that time longer outages lost packets older than about 60 s; the backlog added
+later keeps them, see [hardware](hardware.md).
 
 | Condition | Evidence |
 | --- | --- |
@@ -147,3 +148,16 @@ itself. Longer outages still lose device packets older than about 60 s.
 | Server restart | Automated test above |
 | Malformed data | Backend tests and invalid shared fixtures: rejected with HTTP 400 |
 | Burst | Automated test above |
+
+## Display delay — 2026-12-25
+
+The real device, API, and dashboard ran for 30 minutes with a browser on the server
+laptop. The delay counts from the end of a ten-second batch until the dashboard shows it.
+
+| Packets | Shown within 20 s | Median | 95th percentile | Maximum shown |
+| --- | --- | --- | --- | --- |
+| 177 | 176 (99.4%; target 95%) | 1.2 s | 5.4 s | 5.9 s |
+
+One packet reached the API 6.3 s late, behind a newer one, and did not become the
+latest reading. It is counted as a failure. The dashboard now reloads
+history every 20 s, so such packets appear on the chart; the run was not repeated.

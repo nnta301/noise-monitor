@@ -38,6 +38,8 @@ const Y_AXIS_MIN_SPAN = 100;
 // The chart covers 15 minutes at one sample per second, ten samples per packet.
 const MAX_SAMPLES = 900;
 const MAX_PACKETS = 90;
+// Packets resent after an outage arrive behind newer ones, so only history shows them.
+const HISTORY_REFRESH_MS = 20000;
 
 const formatDuration = (seconds: number): string =>
   seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
@@ -88,6 +90,7 @@ export function App() {
 
   const isHistoryInFlightRef = useRef<boolean>(false);
   const needsHistoryRef = useRef<boolean>(true);
+  const lastHistoryTimeRef = useRef<number>(0);
   const lastPollTimeRef = useRef<number>(0);
 
   // Dùng useCallback để thỏa mãn quy tắc react-hooks/exhaustive-deps
@@ -122,6 +125,7 @@ export function App() {
 
       setHistoryError(null);
       needsHistoryRef.current = false;
+      lastHistoryTimeRef.current = Date.now();
     } catch (err) {
       if (gen !== historyGenRef.current) return;
       setHistoryError(err instanceof Error ? err.message : 'Failed to load history');
@@ -212,7 +216,7 @@ export function App() {
       }
 
       const timeSinceLastPoll = now - lastPollTimeRef.current;
-      if (timeSinceLastPoll > 15000) {
+      if (timeSinceLastPoll > 15000 || now - lastHistoryTimeRef.current > HISTORY_REFRESH_MS) {
         needsHistoryRef.current = true;
       }
       lastPollTimeRef.current = now;

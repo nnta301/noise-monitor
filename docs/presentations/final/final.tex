@@ -147,14 +147,14 @@
     \draw[arr] (rt) -- (api);
     \draw[arr] (api) -- (web);
     \node[pl] at (2.1,-3.6) {Wi-Fi\\2.4 GHz\\802.11 b/g/n};
-    \node[pl] at (6.3,-3.6) {TCP/IP\\HTTP POST\\JSON\\mỗi 10 s};
-    \node[pl] at (10.5,-3.6) {HTTP REST\\GET · JSON\\làm mới\\$\sim$5 s};
+    \node[pl] at (6.3,-3.6) {TCP/IP\\HTTPS POST\\JSON\\mỗi 10 s};
+    \node[pl] at (10.5,-3.6) {HTTP(S)\\GET · JSON\\làm mới\\$\sim$5 s};
   \end{tikzpicture}
 
   \vspace{0.2cm}
   \begin{minipage}{0.95\textwidth}
     \footnotesize\raggedright
-    \textbf{\hl{Khác với checkpoint 1:}} cả bốn lớp đã chạy với \textbf{thiết bị và dữ liệu thật} trong mạng nội bộ. HTTPS đã viết và thử trên máy tính, chưa thử với mạch.
+    \textbf{\hl{Khác với checkpoint 1:}} cả bốn lớp đã chạy với \textbf{thiết bị và dữ liệu thật} trong mạng nội bộ. Từ 27/12 mạch gửi dữ liệu qua HTTPS.
   \end{minipage}
 \end{frame}
 
@@ -166,11 +166,12 @@
       \renewcommand{\arraystretch}{1.25}
       \begin{tabular}{@{}R{2.3cm}R{2.7cm}R{2.6cm}@{}}
         \toprule
-        \textbf{GY-MAX4466} & \textbf{Breadboard} & \textbf{ESP32 (30 chân)} \\
+        \textbf{Linh kiện} & \textbf{Breadboard} & \textbf{ESP32 (30 chân)} \\
         \midrule
-        \texttt{VCC} & \texttt{C12} $\rightarrow$ thanh \texttt{+} & \texttt{3V3} \\
-        \texttt{GND} & \texttt{C11} $\rightarrow$ thanh \texttt{-} & \texttt{GND} \\
-        \texttt{OUT} (analog) & \texttt{C10} $\rightarrow$ \texttt{E10} & \texttt{D34} = GPIO34 \\
+        Micro \texttt{VCC} & \texttt{C12} $\rightarrow$ thanh \texttt{+} & \texttt{3V3} \\
+        Micro \texttt{GND} & \texttt{C11} $\rightarrow$ thanh \texttt{-} & \texttt{GND} \\
+        Micro \texttt{OUT} & \texttt{C10} $\rightarrow$ \texttt{E10} & \texttt{D34} = GPIO34 \\
+        LED + 330 $\Omega$ & \texttt{A18} $\rightarrow$ thanh \texttt{-} & \texttt{D25} = GPIO25 \\
         \bottomrule
       \end{tabular}
 
@@ -179,18 +180,22 @@
         \item \textbf{GPIO34 thuộc ADC1:} vẫn đọc được khi Wi-Fi bật.
         \item \textbf{Cấp 3,3 V, không dùng \texttt{VIN} 5 V:} giữ tín hiệu trong dải của ADC.
         \item Đo trước khi nối: nguồn $\sim$3,3 V; \texttt{OUT} lúc yên tĩnh $\sim$1,65 V.
-        \item LED và điện trở 330 $\Omega$ đã có, đã thử sáng; phần mềm điều khiển (GPIO25) đã viết, chưa nạp lên mạch.
+        \item \textbf{LED cảnh báo:} tự sáng khi ồn kéo dài, tự tắt khi yên.
         \item \textbf{Chi phí thực tế:} $\sim$625.000đ (chi tiết ở phụ lục).
       \end{itemize}
     \end{column}
     \begin{column}{0.42\textwidth}
       \centering
-      \includegraphics[height=3.1cm]{figures/esp32.jpg}\hspace{1mm}%
-      \includegraphics[height=3.1cm]{figures/max4466.jpg}\\[0.5mm]
-      {\scriptsize Linh kiện thật: ESP32-D0WD-V3 hai lõi, GY-MAX4466}
-
-      \vspace{1.5mm}
-      \fcolorbox{red}{white}{\parbox[c][1.75cm][c]{5.3cm}{\centering\TODO{CHÈN ẢNH MẠCH ĐÃ LẮP}\\[1mm]\scriptsize che mã thiết bị nếu có trong ảnh}}
+      % Có figures/wiring.jpg (ảnh mạch đã lắp) thì slide tự dùng ảnh đó.
+      \IfFileExists{figures/wiring.jpg}{%
+        \includegraphics[width=\linewidth, height=5.2cm, keepaspectratio]{figures/wiring.jpg}\\[0.5mm]
+        {\scriptsize Mạch thật (hộp chưa đậy nắp): ESP32 bên trái, micro GY-MAX4466 bên phải, LED ở giữa breadboard}%
+      }{%
+        \includegraphics[height=3.1cm]{figures/esp32.jpg}\hspace{1mm}%
+        \includegraphics[height=3.1cm]{figures/max4466.jpg}\\[0.5mm]
+        {\scriptsize Linh kiện thật: ESP32-D0WD-V3 hai lõi, GY-MAX4466}\\[1mm]
+        \TODO{Chờ ảnh mạch đã lắp}%
+      }
     \end{column}
   \end{columns}
 \end{frame}
@@ -204,7 +209,7 @@
     \node[st, right=of a] (b) {Cửa sổ 50 ms\\P2P = \\max $-$ min};
     \node[st, right=of b] (c) {Mỗi giây\\trung vị,\\đỉnh, cờ};
     \node[st, right=0.75cm of c] (d) {Hàng đợi\\6 gói $\times$ 10 s};
-    \node[st, right=0.75cm of d] (e) {Gửi HTTP,\\gửi lại đến 60 s};
+    \node[st, right=0.75cm of d] (e) {Gửi HTTPS;\\lỗi thì lưu,\\gửi bù sau};
     \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
     \node[draw=hustprimary, dashed, rounded corners, fit=(a)(b)(c), inner sep=5pt, label={[font=\footnotesize\bfseries, text=hustprimary]below:Lõi 1: đo}] {};
     \node[draw=hustprimary, dashed, rounded corners, fit=(e), inner sep=5pt, label={[font=\footnotesize\bfseries, text=hustprimary]below:Lõi 0: mạng}] {};
@@ -219,8 +224,9 @@
     \midrule
     Tách hai lõi, nối bằng hàng đợi & Mạng chậm hoặc mất không làm dừng việc đo \\
     Dùng trung vị để so mức ồn & Đỉnh có xung lẻ $\sim$2000 cả khi yên tĩnh, không phân biệt được \\
-    Đồng bộ giờ NTP, có phương án \texttt{monotonic} & ESP32 không có đồng hồ thực; chưa có giờ thì ghi rõ, không bịa giờ \\
-    Gửi lại đúng gói cũ, tối đa 60 s & An toàn vì server nhận ra gói trùng; bộ nhớ dùng có giới hạn \\
+    Đồng bộ giờ qua NTP & ESP32 không có đồng hồ thực; chưa có giờ thì ghi rõ, không bịa giờ \\
+    Gói lỗi lưu ở RAM ($\sim$7 phút), rồi flash (đến $\sim$26 giờ) & Giữ dữ liệu khi mất mạng lâu; server nhận ra gói trùng \\
+    Bật LED ngay trên ESP32 & Mất mạng vẫn cảnh báo được \\
     \bottomrule
   \end{tabular}
 \end{frame}
@@ -247,7 +253,7 @@
       \vspace{1.5mm}
       \termlabel{Bảng \texttt{packets} (SQLite)}
       \textbf{Khóa chính:} (\texttt{device\_id}, \texttt{boot\_id}, \texttt{sequence})\\
-      \textbf{Chỉ mục:} thiết bị + trạng thái giờ + thời điểm đo, phục vụ hai truy vấn đọc\\
+      \textbf{Chỉ mục:} thiết bị + trạng thái giờ + thời điểm đo, rồi \texttt{boot\_id}, \texttt{sequence}; phục vụ cả bốn điểm cuối đọc\\
       \textbf{Dữ liệu:} gói JSON gốc và giờ server nhận
     \end{column}
     \begin{column}{0.45\textwidth}
@@ -315,31 +321,29 @@ wrong key -> HTTP !twarn(401)
 
   \vspace{3mm}
   \small
-  Cùng một gói ở cả bốn chặng. Kết nối lỗi khiến gói này phải gửi \textbf{6 lần}, nhưng dữ liệu vẫn vào CSDL \textbf{đúng một lần} và giữ đúng thời điểm đo.
+  Cùng một gói ở cả bốn chặng (bản ngày 25/12, trước khi chuyển sang HTTPS). Kết nối lỗi khiến gói này phải gửi \textbf{6 lần}, nhưng dữ liệu vẫn vào CSDL \textbf{đúng một lần} và giữ đúng thời điểm đo.
 \end{frame}
 
 % ===== 7
-\begin{frame}{Dashboard: dữ liệu thật và cảnh báo ồn kéo dài}
+\begin{frame}{Dashboard: cảnh báo ồn và báo cáo đêm từ dữ liệu thật}
   \vspace{-4mm}
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
       \centering
-      \termlabel{Dữ liệu THẬT từ ESP32}
-      \fbox{\includegraphics[width=0.96\linewidth, height=4.3cm, keepaspectratio]{figures/dashboard-real.png}}
+      \termlabel{Nhạc thử 11:30 ngày 27/12}
+      \fbox{\includegraphics[width=0.96\linewidth, height=4.3cm, keepaspectratio]{figures/dashboard-music.png}}
     \end{column}
     \begin{column}{0.49\textwidth}
       \centering
-      \termlabel{Thử cảnh báo: \textcolor{warn}{dữ liệu GIẢ LẬP}}
-      \fbox{\includegraphics[width=0.96\linewidth, height=4.3cm, keepaspectratio]{figures/dashboard-alert.png}}
+      \termlabel{Báo cáo đêm 2 (26--27/12)}
+      \fbox{\includegraphics[width=0.96\linewidth, height=4.3cm, keepaspectratio]{figures/dashboard-night.png}}
     \end{column}
   \end{columns}
 
   \vspace{1.2mm}
   \footnotesize
-  \textbf{\hl{Quy tắc cảnh báo:}} ít nhất 24 trong 30 giây gần nhất có trung vị $\geq$ 65. Ngưỡng \textbf{tạm thời}, chỉnh được trên web; không báo khi mất dữ liệu.
-
-  \vspace{1.2mm}
-  \TODO{CHÈN LINK VIDEO DEMO DỰ PHÒNG} \scriptsize (thiết bị đang cấu hình cho mạng ở nhà)
+  \textbf{Vùng cam:} một lần nhạc thử, tách thành hai đợt vì có đoạn mức đo xuống dưới ngưỡng. \textbf{Đêm 2:} web đếm 2815 gói, gồm cả gói vắt qua lúc 00:11; trong khung là 2814.\\
+  \textbf{\hl{Quy tắc:}} ít nhất 24 trong 30 giây gần nhất có trung vị $\geq$ ngưỡng. Ngưỡng \textbf{chọn riêng cho từng chỗ đặt}: 150 ở lớp (25/12), \textbf{55} ở nhà (từ 27/12). Không báo khi mất dữ liệu.
 \end{frame}
 
 % ===== Bảo mật
@@ -356,12 +360,12 @@ wrong key -> HTTP !twarn(401)
     Gói sai hoặc quá lớn & Kiểm tra theo schema (400), giới hạn 64 KB (413) & \bDone \\
     Gửi lại gói cũ & Khóa chính chống trùng; nội dung khác bị từ chối (409) & \bDone \\
     Lộ khóa trên GitHub & Wi-Fi và khóa nằm ngoài Git; log không in khóa & \bDone \\
-    Nghe lén đường truyền & HTTPS qua proxy, chứng chỉ riêng, đăng nhập web & \bPart{} chưa thử với mạch \\
+    Nghe lén đường truyền & HTTPS qua proxy, chứng chỉ riêng; mạch từ chối gửi khi gặp chứng chỉ sai & \bDone \\
     \bottomrule
   \end{tabular}
 
   \vspace{1.5mm}
-  \textcolor{warn}{\textbf{Còn hạn chế:}} demo hôm nay dùng HTTP trong mạng riêng; khóa trong bộ nhớ ESP32 chưa mã hóa; chưa giới hạn tần suất gọi API.
+  \textcolor{warn}{\textbf{Còn hạn chế:}} chỉ chạy trong mạng riêng, chưa mở ra Internet; khóa trong bộ nhớ ESP32 chưa mã hóa; chưa giới hạn tần suất gọi API.
 \end{frame}
 
 % ===== 8
@@ -383,7 +387,7 @@ wrong key -> HTTP !twarn(401)
     \end{column}
     \begin{column}{0.37\textwidth}
       \footnotesize
-      \textbf{\hl{Loa điện thoại cách micro $\sim$10 cm}}\\[1mm]
+      \textbf{\hl{25/12: loa điện thoại cách $\sim$10 cm}}\\[1mm]
       \renewcommand{\arraystretch}{1.25}
       \setlength{\tabcolsep}{4pt}
       \begin{tabular}{@{}lccc@{}}
@@ -396,13 +400,20 @@ wrong key -> HTTP !twarn(401)
       \end{tabular}\\[0.5mm]
       {\scriptsize Trung vị trung bình, $\sim$30 s mỗi đoạn}
 
-      \vspace{2mm}
-      Mức khi có âm $\geq$ 1,7 lần lúc yên tĩnh.
+      \vspace{1mm}
+      \textbf{\hl{Nhạc nhỏ, cách $\sim$1 m}}\\[1mm]
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        \textbf{Độ nhạy micro} & \textbf{Yên} & \textbf{Nhạc} \\
+        \midrule
+        26/12, trước khi tăng & 19 & 24 \\
+        27/12, mức đang dùng & 46 & \hl{61} \\
+        \bottomrule
+      \end{tabular}
 
-      \vspace{2mm}
-      \begin{alertblock}{Giới hạn}
-        \footnotesize Mới xác nhận ở \textbf{khoảng cách gần}. Lần thử ở $\sim$1 m: không phân biệt được (57,4 / 58,1 / 59,3).
-      \end{alertblock}
+
+      \vspace{1mm}
+      {\scriptsize\raggedright\textbf{Đèn thật, ngưỡng 55:} sáng sau 30 s, tắt sau 17 s; lệch 2--3 s so với tính toán.\\\textcolor{warn}{\textbf{Giới hạn:}} nhạc chỉ gấp $\sim$1,3 lần nền; đổi hướng mic thì chỉ còn 1,1--1,2 lần.\par}
     \end{column}
   \end{columns}
 \end{frame}
@@ -410,49 +421,54 @@ wrong key -> HTTP !twarn(401)
 % ===== 9
 \begin{frame}{Kiểm thử độ tin cậy và tình huống bất lợi}
   \footnotesize
-  \textbf{\hl{Chạy 30 phút trên thiết bị thật:}} lưu \textbf{179/179} gói; 10 gói phải gửi lại; đủ 1800 giây đo.
+  \textbf{\hl{Chạy 30 phút trên thiết bị thật}} (bản gửi lại đến 60 s): lưu \textbf{179/179} gói; 10 gói phải gửi lại.
 
   \vspace{1mm}
-  \renewcommand{\arraystretch}{1.35}
-  \begin{tabular}{@{}R{2.6cm}R{5.0cm}R{6.4cm}@{}}
+  \renewcommand{\arraystretch}{1.04}
+  \begin{tabular}{@{}R{2.2cm}R{6.0cm}R{5.8cm}@{}}
     \toprule
     \textbf{Tình huống} & \textbf{Cách thử} & \textbf{Kết quả} \\
     \midrule
-    Mất mạng & Tắt router, thiết bị thật (firmware cũ, chưa gửi lại) & Vẫn đo liên tục, tự nối lại; \textcolor{warn}{\textbf{mất 16 gói}} \\
-    Server dừng & Test tự động: tắt $\sim$1 s rồi bật lại & Lưu 20/20 gói; 11 lần gửi lỗi đều được gửi lại \\
+    Mất Wi-Fi & Firmware cũ (22/12): tắt router & Vẫn đo liên tục, tự nối lại; \textcolor{warn}{\textbf{mất 16 gói}} \\
+    & Bản có gửi bù (27/12): tắt router 1,5 phút & \textbf{0 mất, 0 trùng}; bù xong sau 5,5 phút \\
+    Dừng server & 26/12: tắt server 17 phút rồi bật lại & Gửi bù đủ \textbf{101/101} gói trong $\sim$36 s, đúng giờ đo \\
+    Chứng chỉ sai & 27/12, HTTPS: dùng chứng chỉ giả gần 2 phút & Mạch không gửi; sau đó bù đủ \textbf{12/12} gói \\
     Dữ liệu sai & Test tự động với gói sai & Từ chối bằng mã 400, chỉ rõ trường sai \\
-    Tải đột biến & Test tự động: 50 thiết bị $\times$ 20 gói, trên một laptop & Lưu 1000/1000 gói trong $\sim$2--3,5 s; p95 dưới 450 ms \\
+    Tải đột biến & Test tự động: 50 thiết bị $\times$ 20 gói & Lưu 1000/1000 gói; p95 dưới 450 ms \\
     \bottomrule
   \end{tabular}
 
   \vspace{1.5mm}
   \textbf{\hl{Test tự động:}} 68 backend, 13 simulator, 5 tích hợp, cùng test C++ cho firmware.\\[1mm]
-  \textcolor{warn}{\textbf{Còn hạn chế:}} bản đang chạy trên mạch chỉ gửi lại đến 60 s. Bản gửi bù khoảng 26 giờ đã viết, chưa thử trên mạch.
+  \textbf{\hl{Mất điện:}} cắm lại là mạch tự chạy tiếp. \textcolor{warn}{\textbf{Hạn chế:}} nếu đang mất mạng, các gói còn trong RAM (đến $\sim$7 phút) sẽ mất.\\[1mm]
+  \textcolor{warn}{\textbf{Chưa thử:}} gói đã lưu ở flash có còn sau khi mất điện; ngắt mạng nhiều giờ.
 \end{frame}
 
 % ===== 10
-\begin{frame}{Kết quả chạy qua đêm}
-  \centering
-  \vspace{1mm}
-  \fcolorbox{red}{white}{\parbox{12.5cm}{\centering\vspace{1mm}\TODO{ĐIỀN SAU KHI CHẠY XONG; CHƯA CÓ SỐ LIỆU THÌ BỎ TRANG}\vspace{1mm}}}
-
-  \vspace{3mm}
-  \small
-  \renewcommand{\arraystretch}{1.5}
-  \begin{tabular}{@{}R{7.2cm}R{5.6cm}@{}}
+\begin{frame}{Chạy thử 3 đêm: kết quả từng đêm và ba chỉ tiêu}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.02}
+  \begin{tabular}{@{}R{3.9cm}R{3.5cm}R{3.5cm}R{2.6cm}@{}}
     \toprule
-    \textbf{Chỉ số} & \textbf{Kết quả} \\
+    & \textbf{Đêm 1: 25/12} & \textbf{Đêm 2: 26--27/12} & \textbf{Đêm 3: 27--28/12} \\
     \midrule
-    Thời gian chạy (bắt đầu -- kết thúc) & \TODO{\ldots} \\
-    Số gói lưu được / số gói thiết bị tạo ra & \TODO{\ldots\ / \ldots} \\
-    Khoảng mất dữ liệu dài nhất & \TODO{\ldots} \\
-    Số lần thiết bị khởi động lại & \TODO{\ldots} \\
-    Số đợt ồn kéo dài theo quy tắc 24/30 giây & \TODO{\ldots} \\
+    Khoảng đo & 02:22--08:43 (6 h 22) & 00:11--08:00 (7 h 49) & \TODO{Chưa có} \\
+    Gói lưu được / gói tạo ra & \textbf{2290/2290} & \textbf{2814/2814} & \TODO{Chưa có} \\
+    Khoảng trống dài nhất & 0 s (báo 51 s vì gói đầu mang giờ sai) & 0 s & \TODO{Chưa có} \\
+    Số lần khởi động lại & 0 & 0 & \TODO{Chưa có} \\
+    Mức trung vị từng giờ & 24--34 & 28--39 & \TODO{Chưa có} \\
+    Số đợt ồn theo quy tắc & 0 (ngưỡng 55) & 3 (ngưỡng 55) & \TODO{Chưa có} \\
     \bottomrule
   \end{tabular}
 
-  \vspace{1.5mm}
-  \footnotesize Thiết bị thật, ngoài hộp, server chạy trên laptop.
+  \vspace{1mm}
+  \textbf{\hl{Ba chỉ tiêu độ tin cậy (2 đêm đầu)}}\\[0.6mm]
+  \cnum{1} Gói tới đích: \textbf{5104/5104 (100\%)}\\[0.4mm]
+  \cnum{2} Chạy liên tục dài nhất, không khởi động lại: \textbf{10 giờ 29 phút} (26--27/12); có hai lần chỉnh độ nhạy lúc đầu, khoảng không chạm vào mạch là $\sim$9 giờ 50 phút\\[0.4mm]
+  \cnum{3} Can thiệp thủ công: \textbf{không ghi nhận} lần nào trong hai khoảng đo; nhiều lần khi thử và chỉnh ngoài hai khoảng đó
+
+  \vspace{1mm}
+  {\scriptsize Ba đêm rời theo thống nhất với giảng viên, nên không so mức ồn và số đợt ồn. Các đợt ồn đêm 2 \textbf{không rõ nguồn}.}
 \end{frame}
 
 % ===== 11
@@ -465,14 +481,13 @@ wrong key -> HTTP !twarn(401)
     \midrule
     Có dữ liệu thật nhưng web báo 404/STALE & Gói chưa có giờ thật (\texttt{monotonic}) $\rightarrow$ thêm NTP & Simulator luôn có giờ chuẩn nên đã che lỗi này \\
     Mất $\sim$5\% gói (13/267) & Mạng nghẽn tới 41 s, mỗi gói chỉ gửi 1 lần $\rightarrow$ gửi lại đến 60 s & Đã khắc phục hậu quả; \textcolor{warn}{\textbf{chưa rõ nguyên nhân gốc}} của việc nghẽn \\
-    Nhạc ở $\sim$1 m không khác lúc yên tĩnh & Âm không vượt nền nhiễu $\rightarrow$ thử lại ở 10 cm & Ghi rõ khoảng cách, âm lượng; không kết luận quá dữ liệu \\
-    Biểu đồ lệch $\sim$9 s & Hiểu nhầm \texttt{measured\_at} là cuối gói $\rightarrow$ tính từ đầu gói & Mọi phần phải bám cùng một contract \\
-    Chữ mờ, đường đo nằm sát đáy & Giao diện tối, trục Y cố định $\rightarrow$ sửa màu, trục theo dữ liệu & Kiểm tra giao diện với mức đo thực tế \\
+    Nhạc ở $\sim$1 m không khác lúc yên tĩnh & Có thể do độ nhạy thấp $\rightarrow$ tăng lên, thử lại 27/12: yên 46, nhạc 61 & Đổi độ nhạy là phải đo lại nền và chọn lại ngưỡng \\
+    Rút ra cắm lại là nền đổi: 31, 40, 32 dù cùng chỗ & Nghi do dây nối hoặc nguồn; \textcolor{warn}{\textbf{chưa rõ nguyên nhân gốc}} $\rightarrow$ chỉnh xong thì không rút điện nữa & Ngưỡng cố định dễ lệch; nên để mạch tự đo nền sau mỗi lần cắm \\
     \bottomrule
   \end{tabular}
 
   \vspace{1.5mm}
-  \textcolor{warn}{\textbf{Đang mở:}} sau khi khởi động lại, gói đầu tiên có thể mang giờ cũ (lệch $\sim$51 s, thấy một lần).
+  \textbf{\hl{Đã sửa:}} gói đầu tiên sau khi khởi động lại từng mang giờ cũ (lệch $\sim$51 s, thấy một lần). Bản mới chỉ tin giờ sau khi NTP trả lời; 7 lần khởi động ngày 25/12 không thấy lại.
 \end{frame}
 
 % ===== 12
@@ -481,33 +496,33 @@ wrong key -> HTTP !twarn(401)
   \renewcommand{\arraystretch}{1.02}
   \begin{tabular}{@{}R{1.0cm}R{5.4cm}R{1.5cm}R{5.9cm}@{}}
     \toprule
-    \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Hiện tại} & \textbf{Bằng chứng / phần còn thiếu} \\
+    \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Hiện tại} & \textbf{Bằng chứng} \\
     \midrule
-    FR1--2 & Đo liên tục, gửi gói 10 giây & \bDone & Checkpoint 1 chờ phần cứng; nay chạy thật \\
+    FR1--2 & Đo liên tục, gửi gói 10 giây & \bDone & Chạy trên thiết bị thật \\
     FR3 & Xác thực, kiểm tra, chống trùng & \bDone & Test tự động và thiết bị thật \\
     FR4--5 & Xem mức ồn, 15 phút, báo mất dữ liệu & \bDone & Dashboard với dữ liệu thật \\
-    FR6 & Phát hiện ồn $\geq$ 30 s, đèn LED & \bPart & Web chạy; LED \textbf{chưa thử trên mạch} \\
-    FR7 & Lưu sự kiện, báo cáo mỗi đêm & \bDone & Chạy với dữ liệu đo thật \\
-    FR8 & Tự nối lại, gửi bù khi mất mạng & \bPart & Gửi bù lâu \textbf{chưa thử trên mạch} \\
+    FR6 & Phát hiện ồn $\geq$ 30 s, đèn LED & \bDone & LED sáng, tắt đúng với nhạc nhỏ ở 1 m \\
+    FR7 & Ghi nhận sự kiện (tính lại từ gói đã lưu), báo cáo mỗi đêm & \bDone & Chạy với dữ liệu đo thật \\
+    FR8 & Tự nối lại, gửi bù khi mất mạng & \bDone & Tắt router, tắt server: không mất gói \\
     \midrule
     NFR1 & Riêng tư & \bDone & Chỉ gửi số liệu, không có âm thanh \\
-    NFR2 & Bảo mật & \bPart & HTTPS \textbf{chưa thử với mạch} \\
-    NFR3 & $\geq$ 95\% gói hiển thị trong $\leq$ 20 s & \bPart & Lúc lưu: 99,6\%; \textbf{chưa đo lúc hiện} \\
-    NFR4 & Toàn vẹn dữ liệu & \bPart & Chống trùng; mất mạng lâu còn mất gói \\
+    NFR2 & Bảo mật & \bDone & HTTPS trên mạch thật, từ chối chứng chỉ sai \\
+    NFR3 & $\geq$ 95\% gói hiển thị trong $\leq$ 20 s & \bDone & Đo 30 phút: 99,4\% (176/177 gói) \\
+    NFR4 & Tin cậy, toàn vẹn dữ liệu & \bDone & 5104/5104 gói, không trùng; còn đủ sau khi server khởi động lại \\
     \bottomrule
   \end{tabular}
 \end{frame}
 
 % ===== 14
-\begin{frame}{Phần chưa hoàn thành và kế hoạch}
+\begin{frame}{Hướng phát triển tiếp theo}
   \centering
   \begin{tikzpicture}
     \tikzset{w/.style={box, font=\footnotesize, inner sep=4pt, align=left}}
-    \node[w, text width=4.9cm, minimum height=1.6cm] (a) at (0,0) {\textbf{\hl{A. Firmware}}\\Nạp và thử LED (FR6)\\Nạp và thử gửi bù (FR8)};
-    \node[w, text width=4.9cm, minimum height=1.6cm] (b) at (0,-1.95) {\textbf{\hl{B. Ngưỡng báo ồn}}\\Ghi nhật ký tiếng ồn thật\\Chọn ngưỡng bằng công cụ hiệu chỉnh};
-    \node[w, text width=3.1cm, minimum height=1.6cm] (c) at (5.1,-0.97) {\textbf{\hl{C. Triển khai}}\\Thử trọn bản Docker\\HTTPS với mạch (NFR2)};
+    \node[w, text width=4.9cm, minimum height=1.6cm] (a) at (0,0) {\textbf{\hl{A. Firmware}}\\Ghi flash sớm hơn, thử mất điện\\Thử ngắt mạng nhiều giờ};
+    \node[w, text width=4.9cm, minimum height=1.6cm] (b) at (0,-1.95) {\textbf{\hl{B. Ngưỡng báo ồn}}\\Mạch tự đo nền sau khi cắm điện\\Ngưỡng tính theo nền đo được};
+    \node[w, text width=3.1cm, minimum height=1.6cm] (c) at (5.1,-0.97) {\textbf{\hl{C. Triển khai}}\\Nhóm khác dựng thử theo hồ sơ bàn giao};
     \node[w, text width=1.75cm, minimum height=1.6cm, align=center] (d) at (8.35,-0.97) {\textbf{Chốt mã nguồn}};
-    \node[w, text width=2.0cm, minimum height=1.6cm, align=center, fill=hustprimary, text=white] (e) at (11.15,-0.97) {\textbf{Chạy thử\\7 ngày}};
+    \node[w, text width=2.0cm, minimum height=1.6cm, align=center, fill=hustprimary, text=white] (e) at (11.15,-0.97) {\textbf{Chạy liên tục\\nhiều ngày}};
     \draw[arr] (a.east) -- (c.north west); \draw[arr] (b.east) -- (c.south west);
     \draw[arr] (c)--(d); \draw[arr] (d)--(e);
     \node[font=\scriptsize\bfseries, text=hustprimary, anchor=west] at (-2.45,-3.05) {A và B làm song song};
@@ -516,9 +531,8 @@ wrong key -> HTTP !twarn(401)
   \vspace{2mm}
   \raggedright\small
   \begin{itemize}\setlength{\itemsep}{0pt}
-    \item \textbf{Giữ nguyên toàn bộ phạm vi} đã cam kết ở checkpoint 1.
-    \item Đo độ trễ đến lúc hiển thị trên web (NFR3) trước khi chốt mã nguồn.
-    \item Lắp hộp, thử lại micro tại vị trí thật; hoàn thiện hồ sơ bàn giao.
+    \item Các yêu cầu ở checkpoint 1 đã xong; đây là phần làm cho hệ thống \textbf{bền và dễ dùng hơn}.
+    \item Chạy liên tục lâu hơn 3 đêm rời, giữ nguyên chỗ đặt và độ nhạy.
   \end{itemize}
 \end{frame}
 
@@ -553,6 +567,25 @@ wrong key -> HTTP !twarn(401)
   Nếu bỏ đồng hồ, micro dự phòng và hộp: \textbf{$\sim$420.000đ}, cao hơn mức dự kiến $\sim$280.000đ ở checkpoint 1, vì giá ESP32 cao hơn và dây, LED, điện trở phải mua theo bộ/gói. Server chạy trên laptop: 0đ.
 \end{frame}
 
+% ===== Công nghệ
+\begin{frame}{Phụ lục: phương án đã chọn và phương án bị loại}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}R{2.1cm}R{2.9cm}R{4.6cm}R{4.3cm}@{}}
+    \toprule
+    \textbf{Thành phần} & \textbf{Lựa chọn} & \textbf{Lý do} & \textbf{Đã cân nhắc nhưng loại} \\
+    \midrule
+    Vi điều khiển & ESP32 & Có Wi-Fi, ADC 12 bit, hai lõi để tách việc đo và gửi & ESP8266: một lõi, một chân ADC. Arduino Uno: không có Wi-Fi \\
+    Micro & GY-MAX4466 & Có sẵn mạch khuếch đại, chạy 3,3 V, chỉnh được độ nhạy & -- \\
+    Firmware & C++, PlatformIO & Build tái lập được, chạy trong CI & Arduino IDE: cấu hình thủ công \\
+    Truyền thông & HTTPS + JSON & Mỗi 10 s một gói, cần phản hồi từng gói & MQTT: phải vận hành broker \\
+    Backend & Python, FastAPI & Kiểm tra bằng JSON Schema, tự sinh tài liệu API & Node.js/Express: phải tự ghép hai phần đó \\
+    Cơ sở dữ liệu & SQLite & Một file, đủ cho vài thiết bị & PostgreSQL: phải vận hành server riêng \\
+    Giao diện & React, TypeScript & Kiểu dữ liệu chặt, mở được trên điện thoại & Ứng dụng di động riêng: tốn thêm công sức \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
 % ===== 13
 \begin{frame}{Phụ lục: sổ rủi ro}
   \footnotesize
@@ -561,12 +594,12 @@ wrong key -> HTTP !twarn(401)
     \toprule
     \textbf{Rủi ro} & \textbf{Khả năng} & \textbf{Ảnh hưởng} & \textbf{Phòng ngừa / dự phòng} \\
     \midrule
-    Không đủ thời gian chạy thử 7 ngày & \textcolor{warn}{\textbf{Cao}} & \textcolor{warn}{\textbf{Cao}} & Chạy thử 7 ngày ngay khi chốt mã nguồn \\
-    Demo ở nơi khác: thiết bị đang cài mạng ở nhà & \textcolor{warn}{\textbf{Cao}} & \textcolor{warn}{\textbf{Cao}} & Mang điểm phát Wi-Fi riêng, nạp lại; dự phòng bằng video quay sẵn \\
+    Đợt chạy thử 3 đêm bị gián đoạn & \textcolor{warn}{\textbf{Cao}} & \textcolor{warn}{\textbf{Cao}} & Chốt mã nguồn trước khi chạy; không chạm vào thiết bị; ghi rõ mọi lần gián đoạn \\
+    Demo trực tuyến tại nhà bị lỗi mạng, mạch hoặc chia sẻ màn hình & Trung bình & \textcolor{warn}{\textbf{Cao}} & Không chuyển mạch; thử chia sẻ màn hình trước giờ; dự phòng bằng video quay sẵn \\
     Hỏng mạch mẫu duy nhất & Trung bình & \textcolor{warn}{\textbf{Cao}} & Có 1 micro dự phòng, chưa có ESP32 \\
-    Mất mạng lâu hơn $\sim$60 s & Trung bình & \textcolor{warn}{\textbf{Cao}} & Số thứ tự cho thấy chỗ thiếu; bản gửi bù lâu dài chờ thử trên mạch \\
+    Mất mạng lâu & Trung bình & \textcolor{warn}{\textbf{Cao}} & Gửi bù đến $\sim$26 giờ theo thiết kế, mới thử tới 17 phút; số thứ tự cho thấy chỗ thiếu \\
     Đơn vị tương đối, ngưỡng sai khi đổi phòng & \textcolor{warn}{\textbf{Cao}} & Trung bình & Ghi rõ đơn vị; ngưỡng chỉnh được; đo lại nền tại chỗ đặt \\
-    Micro không đủ nhạy ở vị trí thật hoặc trong hộp & Trung bình & \textcolor{warn}{\textbf{Cao}} & Lặp lại phép thử âm thanh trước và sau khi lắp hộp \\
+    Micro không đủ nhạy, hoặc nền nhiễu cao ở chỗ đặt & Trung bình & \textcolor{warn}{\textbf{Cao}} & Đo nền và thử âm thanh lại mỗi khi đổi chỗ đặt, nguồn điện hoặc độ nhạy \\
     \bottomrule
   \end{tabular}
 
