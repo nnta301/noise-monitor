@@ -8,6 +8,7 @@ export const THRESHOLD_MIN = 1;
 export const THRESHOLD_MAX = 4095;
 
 const STORAGE_KEY = 'noise-monitor.threshold';
+const MATCH_STORAGE_KEY = 'noise-monitor.match-device';
 
 export interface NoiseEpisode {
   /** Index of the first loud second. */
@@ -28,12 +29,13 @@ export interface NoiseAnalysis {
 /**
  * Evaluate the rule on one value per second, oldest first. Missing seconds are
  * null and never count as loud. Overlapping matches form one episode, trimmed
- * to its first and last loud seconds.
+ * to its first and last loud seconds. There is one threshold per second, because
+ * the device can change its own.
  */
-export function analyzeNoise(medians: (number | null)[], threshold: number): NoiseAnalysis {
+export function analyzeNoise(medians: (number | null)[], thresholds: number[]): NoiseAnalysis {
   const isLoud = (index: number) => {
     const value = medians[index];
-    return value !== null && value !== undefined && value >= threshold;
+    return value !== null && value !== undefined && value >= thresholds[index];
   };
 
   const episodes: NoiseEpisode[] = [];
@@ -85,5 +87,22 @@ export function saveThreshold(value: number): void {
     localStorage.setItem(STORAGE_KEY, String(value));
   } catch {
     // Storage can be unavailable; the value still applies to this page.
+  }
+}
+
+/** Whether to apply the threshold the device reports; on until switched off. */
+export function loadMatchDevice(): boolean {
+  try {
+    return localStorage.getItem(MATCH_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function saveMatchDevice(value: boolean): void {
+  try {
+    localStorage.setItem(MATCH_STORAGE_KEY, String(value));
+  } catch {
+    // Storage can be unavailable; the choice still applies to this page.
   }
 }

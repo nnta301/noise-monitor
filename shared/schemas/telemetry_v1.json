@@ -29,6 +29,11 @@
       "type": "string",
       "enum": ["synced", "unsynced", "monotonic"]
     },
+    "alert_threshold": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4095
+    },
     "median_p2p": {
       "type": "array",
       "items": {

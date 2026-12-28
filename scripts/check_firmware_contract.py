@@ -23,6 +23,8 @@ def check(stream):
             raise ValueError("Unexpected firmware quality flags")
         if packet["median_p2p"][3] is not None or packet["peak_p2p"][3] is not None:
             raise ValueError("Missing features must be null")
+    if [packet.get("alert_threshold") for packet in packets] != [None, None, 60, 60]:
+        raise ValueError("Unexpected alert thresholds")
     for previous, current in zip(packets, packets[1:]):
         if current["sequence"] != previous["sequence"] + 1:
             raise ValueError("Firmware sequence did not increment")

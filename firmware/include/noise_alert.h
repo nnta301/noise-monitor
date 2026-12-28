@@ -28,7 +28,11 @@ class SustainedAlert {
     return active_;
   }
 
+  // Applies to the following seconds; earlier ones keep their own judgement.
+  void setThreshold(int threshold) { threshold_ = threshold; }
+
   bool active() const { return active_; }
+  int threshold() const { return threshold_; }
   unsigned loudSeconds() const { return count_; }
 
  private:

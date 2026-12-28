@@ -18,16 +18,16 @@ For the person who takes over the system. No programming knowledge is needed for
 
 | Item | Quantity | Identity and state | Location |
 | --- | --- | --- | --- |
-| ESP32 DevKit, 30 pins, USB-C | 1, no spare | Chip `ESP32-D0WD-V3`; device ID `20:9B:A9:xx:xx:xx` (full value only in the local configuration) | A team member's home, in the place chosen on 2026-12-26 at 23:31 |
+| ESP32 DevKit, 30 pins, USB-C | 1, no spare | Chip `ESP32-D0WD-V3`; device ID `20:9B:A9:xx:xx:xx` (full value only in the local configuration) | A team member's home, in the room used since the afternoon of 2026-12-27 |
 | GY-MAX4466 microphone | 1 in use, 1 spare | Gain last changed on 2026-12-27 at about 11:25; do not turn the screw | On jumper wires next to the board |
 | Alert LED and 330 Ω resistor | 1 | Wired on 2026-12-25 | Breadboard rows 18–23 |
 | Breadboard, 830 holes, and jumper wires | 1 set | In an open box, without the lid | With the board |
 | 5 V 2 A USB charger and USB-C cable | 1 set | Supplies the device | Wall socket |
 | Laptop used as the server | 1 | Team member's own laptop: API, SQLite database, and dashboard | Same Wi-Fi network as the device |
 
-**Software on the device:** firmware from commit `e1ecd36`, environment
-`esp32dev_example`, flashed on 2026-12-27 with HTTPS and alert threshold 55. The threshold is valid only for
-the current gain, placement, direction, and power connection.
+**Software on the device:** the firmware of this revision, environment
+`esp32dev_example`, flashed on 2026-12-27 at 16:00 with HTTPS and `NOISE_ALERT_AUTO` set to `true`. The device
+sets its own threshold; 70 is used for the first two minutes after power-up.
 
 ## Passwords and keys
 
@@ -84,10 +84,15 @@ light stayed on once.
 
 ### Changing the threshold
 
-The **Alert threshold** box changes the banner and the report, **not the red
-light**. It starts at 65 in every new browser: enter **55** to match the light. The light uses the value stored on the device, and changing that
-requires [flashing](../firmware/README.md). To choose a value, follow
-[calibration](operations.md#calibrating-the-threshold).
+Normally there is nothing to do. The device follows the background of the room, and the dashboard
+uses the same value while **Match device** is ticked. Keep the room quiet for two minutes after
+plugging the device in.
+
+To see the report with another value, untick **Match device** and enter it in **Alert threshold**.
+This does **not** change the red light. A constant noise longer than about 54 minutes is treated as
+background, and the light goes out. In the first hour after plugging in, this happens sooner.
+
+If the light stays on in a quiet room after the device was moved, unplug it and plug it in again.
 
 ### Do not
 

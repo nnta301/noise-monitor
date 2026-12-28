@@ -8,6 +8,8 @@ export interface TelemetryPayload {
   measured_at: string;
   timezone: string;
   time_sync_status: TimeSyncStatus;
+  /** Threshold the device used for this packet; older firmware does not send it. */
+  alert_threshold?: number;
   median_p2p: (number | null)[];
   peak_p2p: (number | null)[];
   quality_flags: string[];

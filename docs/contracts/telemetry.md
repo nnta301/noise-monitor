@@ -20,6 +20,8 @@ Each packet represents a planned 10-second window. The payload contains arrays o
 - `peak_p2p`: Array of 10 non-negative integers representing the absolute highest Peak-to-Peak amplitude in relative ADC units for that second.
 - `quality_flags`: Array of 10 strings categorizing the sample quality. Valid values include `"ok"`, `"clipping"` (saturated samples), `"out_of_range"`, or `"missing"`.
 
+- `alert_threshold` (optional): Integer from 1 to 4095, in relative ADC units. The threshold the device applied to all ten seconds of this packet. The device can change it between packets. Firmware without this field remains valid; consumers must then not assume a value. Servers older than this field reject it, so update the server first.
+
 **Handling Missing Data:**
 Missing samples must be explicitly represented in the `quality_flags` array as `"missing"`. The corresponding value in the `median_p2p` and `peak_p2p` arrays must be `null`. Missing samples must never be replaced with `0`.
 

@@ -49,6 +49,9 @@ int main() {
   noise::fillTelemetry(json, batch, device, boot, "Asia/Ho_Chi_Minh", "");
   assert(json["time_sync_status"] == "monotonic");
   assert(json["measured_at"].as<uint64_t>() == batch.measuredMs);
+  // An unknown threshold is left out; a known one is sent.
+  assert(!json.containsKey("alert_threshold"));
+  batch.alertThreshold = 60;
   // Clock-synchronized batches carry a UTC timestamp instead of elapsed time.
   for (const char* iso : {"2026-01-01T00:00:00Z", "2026-01-01T00:00:10Z"}) {
     noise::fillTelemetry(json, batch, device, boot, "Asia/Ho_Chi_Minh", iso);

@@ -69,6 +69,8 @@ History accepts `time_sync_status`, optional `from_at`/`to_at`, `page_size` (1â€
 
 `GET /api/v1/devices/{device_id}/reports/nightly` summarizes one night: levels, events, hourly breakdown, coverage, and missing packets. `night` is the local date on which the night begins (default: the latest one), `start`/`end` default to `22:00`/`06:00`, and `tz` to `Asia/Ho_Chi_Minh`. `complete` is false while the night is still running. Missing seconds are reported as missing, never as quiet.
 
+Both accept `match_device=true`: each second is then compared with the `alert_threshold` reported in its packet, and `threshold` covers only seconds without one. The report returns the range used as `device_threshold` (null if none was reported).
+
 Both need `X-Read-Key`, use synced packets only, and are computed on request, because packets delivered late after an outage would make stored events wrong.
 
 SQLite `packets` has primary key `(device_id, boot_id, sequence)` and index `idx_packets_device_time` on device, time status, measurement sort value, boot ID, and sequence. It retains canonical packet JSON (features and metadata) and a separate receipt time only.

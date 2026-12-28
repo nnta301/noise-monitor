@@ -21,3 +21,6 @@
 #define NOISE_LED_LEVEL 170
 // Provisional threshold in relative ADC units; calibrate it at the final position.
 #define NOISE_ALERT_MEDIAN 65
+// When true, the device follows the background and sets the threshold from it.
+// NOISE_ALERT_MEDIAN is used for the first 2 minutes. When false, it is always used.
+#define NOISE_ALERT_AUTO true

@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from noise_monitor.noise_events import find_events, night_window, summarize, to_timeline
+from noise_monitor.noise_events import device_thresholds, find_events, night_window, summarize, to_timeline
 
 from test_api import client, packet, post
 
@@ -97,6 +97,41 @@ def test_endpoints_return_events_and_report(tmp_path: Path):
         assert report["event_count"] == 1 and report["event_seconds"] == 120
         assert report["coverage"]["measured_seconds"] == 600
         assert len(report["hours"]) == 8 and report["hours"][1]["median_level"] is None
+
+
+def test_device_threshold_applies_per_second(tmp_path: Path):
+    # The device raises its threshold from 50 to 70 while the level stays at 60.
+    packets = [night_packet(i, 60) for i in range(12)]
+    for item in packets[:9]:
+        item["alert_threshold"] = 50 if item["sequence"] < 6 else 70
+    window = {"from_at": "2026-12-20T15:00:00Z", "to_at": "2026-12-20T16:00:00Z", "match_device": "true"}
+
+    def durations(params: dict) -> list[int]:
+        body = api.get(f"{BASE}/events", headers=READ, params=params).json()
+        return [item["duration_seconds"] for item in body["items"]]
+
+    with client(tmp_path) as api:
+        for item in packets:
+            assert post(api, item).status_code == 202
+        # Packets without a reported threshold use the parameter.
+        assert durations({**window, "threshold": 65}) == [60]
+        assert durations({**window, "threshold": 55}) == [60, 30]
+        assert durations({**window, "threshold": 55, "match_device": "false"}) == [120]
+        params = {"night": "2026-12-20", "threshold": 55}
+        report = api.get(f"{BASE}/reports/nightly", headers=READ, params={**params, "match_device": "true"}).json()
+        assert report["event_seconds"] == 90 and report["hours"][0]["loud_seconds"] == 90
+        assert report["device_threshold"] == {"min": 50, "max": 70, "seconds": 90}
+        report = api.get(f"{BASE}/reports/nightly", headers=READ, params=params).json()
+        assert report["event_seconds"] == 120 and report["device_threshold"] is None
+
+
+def test_overlapping_packets_keep_sample_and_threshold_together():
+    reported, silent, missing = (night_packet(0, 60) for _ in range(3))
+    reported["alert_threshold"] = 50
+    missing.update(median_p2p=[None] * 10, alert_threshold=90)
+    start = int(START.timestamp())
+    assert device_thresholds([reported, missing])[start] == 50
+    assert device_thresholds([reported, silent]) == {}
 
 
 def test_range_includes_a_batch_that_started_earlier(tmp_path: Path):

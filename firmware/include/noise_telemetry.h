@@ -35,6 +35,7 @@ inline void fillTelemetry(JsonDocument& json, const Batch& batch,
     json["time_sync_status"] = "monotonic";
   }
   json["timezone"] = timezone;
+  if (batch.alertThreshold > 0) json["alert_threshold"] = batch.alertThreshold;
   auto medians = json.createNestedArray("median_p2p");
   auto peaks = json.createNestedArray("peak_p2p");
   auto flags = json.createNestedArray("quality_flags");

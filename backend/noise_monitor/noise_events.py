@@ -39,9 +39,30 @@ def to_timeline(packets: Iterable[dict[str, Any]], start: int, end: int) -> dict
     return timeline
 
 
-def find_events(timeline: dict[int, Sample], threshold: int) -> list[dict[str, Any]]:
-    """At least 24 loud seconds within 30. Overlapping matches form one event."""
-    loud = sorted(second for second, sample in timeline.items() if sample[0] >= threshold)
+def device_thresholds(packets: Iterable[dict[str, Any]]) -> dict[int, int]:
+    """Threshold the device itself applied in each second, where it reported one."""
+    limits: dict[int, int] = {}
+    for packet in packets:
+        first = math.floor(parse_rfc3339(packet["measured_at"]).timestamp())
+        for offset, median in enumerate(packet["median_p2p"]):
+            if median is None:
+                continue
+            # Where packets overlap, use the one whose sample is in the timeline.
+            limits.pop(first + offset, None)
+            if "alert_threshold" in packet:
+                limits[first + offset] = packet["alert_threshold"]
+    return limits
+
+
+def find_events(timeline: dict[int, Sample], threshold: int,
+                limits: dict[int, int] | None = None) -> list[dict[str, Any]]:
+    """At least 24 loud seconds within 30. Overlapping matches form one event.
+
+    `limits` overrides the threshold for single seconds.
+    """
+    limits = limits or {}
+    loud = sorted(second for second, sample in timeline.items()
+                  if sample[0] >= limits.get(second, threshold))
     spans: list[list[int]] = []
     for index in range(MIN_LOUD_SECONDS - 1, len(loud)):
         first, last = loud[index - MIN_LOUD_SECONDS + 1], loud[index]
@@ -114,19 +135,22 @@ def delivery(packets: Iterable[dict[str, Any]]) -> dict[str, int]:
 
 
 def summarize(packets: list[dict[str, Any]], start: int, end: int, now: int,
-              threshold: int) -> dict[str, Any]:
+              threshold: int, match_device: bool = False) -> dict[str, Any]:
     """Summarize a period. Seconds still in the future are not counted as missing."""
+    limits = device_thresholds(packets) if match_device else {}
     until = max(start, min(end, now))
     timeline = to_timeline(packets, start, until)
-    events = find_events(timeline, threshold)
+    events = find_events(timeline, threshold, limits)
+    used = [limits[second] for second in timeline if second in limits]
     hours = []
     for hour in range(start, until, 3600):
         stop = min(hour + 3600, until)
-        medians = [timeline[second][0] for second in range(hour, stop) if second in timeline]
+        measured = [second for second in range(hour, stop) if second in timeline]
+        medians = [timeline[second][0] for second in measured]
         hours.append({
             "start": iso(hour),
             "measured_seconds": len(medians),
-            "loud_seconds": sum(median >= threshold for median in medians),
+            "loud_seconds": sum(timeline[second][0] >= limits.get(second, threshold) for second in measured),
             "median_level": levels(medians),
         })
     return {
@@ -134,6 +158,8 @@ def summarize(packets: list[dict[str, Any]], start: int, end: int, now: int,
         "to": iso(end),
         "complete": now >= end,
         "threshold": threshold,
+        # Range of the thresholds reported by the device; `threshold` covers other seconds.
+        "device_threshold": {"min": min(used), "max": max(used), "seconds": len(used)} if used else None,
         "units": "relative ADC units",
         "coverage": {
             "elapsed_seconds": until - start,
