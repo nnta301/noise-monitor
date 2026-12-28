@@ -6,8 +6,8 @@ Noise Monitor is an IoT project for monitoring noise in a sleep environment. The
 measurement, storage, live dashboard, sustained-noise alert, events, and nightly
 reports. The alert LED works on the device, and the offline backlog recovered every
 packet after the server was off for 17 minutes and after the router was switched off. The
-device uploads over HTTPS and refuses an untrusted certificate. The three-night trial is in
-progress: the first two nights stored 5104 of 5104 packets. Losing power with packets waiting
+device uploads over HTTPS and refuses an untrusted certificate. The three-night trial is
+complete: 7984 of 7984 packets were stored. Losing power with packets waiting
 and outages of several hours are not yet verified. See
 [hardware results](docs/hardware.md) and [known errors](docs/error-log.md).
 

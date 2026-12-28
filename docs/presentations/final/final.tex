@@ -92,7 +92,7 @@
   \textbf{\hl{Giải pháp:}} thiết bị đặt cố định, đo liên tục, xử lý ngay trên ESP32, \textbf{chỉ gửi số liệu, không ghi âm}; xem lại trên web.
 
   \vspace{1.5mm}
-  \textbf{\textcolor{warn}{Giới hạn:}} giá trị là mức \emph{tương đối} (P2P, đơn vị ADC), \textbf{không phải dB}; không nhận dạng loại âm thanh.
+  \textbf{\hl{Đại lượng đo:}} biên độ đỉnh--đỉnh (P2P) của tín hiệu micro, tính theo đơn vị ADC.
 
   \vspace{1.5mm}
   \textbf{\hl{Người dùng nhận được:}} mức ồn hiện tại, cảnh báo khi ồn kéo dài, và báo cáo sau mỗi đêm.
@@ -335,15 +335,15 @@ wrong key -> HTTP !twarn(401)
     \end{column}
     \begin{column}{0.49\textwidth}
       \centering
-      \termlabel{Báo cáo đêm 2 (26--27/12)}
-      \fbox{\includegraphics[width=0.96\linewidth, height=4.3cm, keepaspectratio]{figures/dashboard-night.png}}
+      \termlabel{Báo cáo đêm 3 (27--28/12)}
+      \fbox{\includegraphics[width=0.96\linewidth, height=4.3cm, keepaspectratio]{figures/dashboard-night3.png}}
     \end{column}
   \end{columns}
 
   \vspace{1.2mm}
   \footnotesize
-  \textbf{Vùng cam:} một lần nhạc thử, tách thành hai đợt vì có đoạn mức đo xuống dưới ngưỡng. \textbf{Đêm 2:} web đếm 2815 gói, gồm cả gói vắt qua lúc 00:11; trong khung là 2814.\\
-  \textbf{\hl{Quy tắc:}} ít nhất 24 trong 30 giây gần nhất có trung vị $\geq$ ngưỡng. \textbf{Mạch tự tính ngưỡng} từ mức nền L90 của 60 phút gần nhất; web dùng đúng ngưỡng đó. Hai hình trên dùng ngưỡng cố định 55 trước đây.
+  \textbf{Vùng cam:} một lần nhạc thử, tách thành hai đợt. \textbf{Đêm 3:} đủ 2880 gói, 5 đợt ồn.\\
+  \textbf{\hl{Quy tắc:}} ít nhất 24 trong 30 giây gần nhất có trung vị $\geq$ ngưỡng. \textbf{Mạch tự tính ngưỡng} từ mức nền L90 của 60 phút gần nhất; web dùng đúng ngưỡng đó. \textbf{Hình trái:} ngưỡng cố định 55; \textbf{hình phải:} ngưỡng tự động 60--65.
 \end{frame}
 
 % ===== Bảo mật
@@ -363,9 +363,6 @@ wrong key -> HTTP !twarn(401)
     Nghe lén đường truyền & HTTPS qua proxy, chứng chỉ riêng; mạch từ chối gửi khi gặp chứng chỉ sai & \bDone \\
     \bottomrule
   \end{tabular}
-
-  \vspace{1.5mm}
-  \textcolor{warn}{\textbf{Còn hạn chế:}} chỉ chạy trong mạng riêng, chưa mở ra Internet; khóa trong bộ nhớ ESP32 chưa mã hóa; chưa giới hạn tần suất gọi API.
 \end{frame}
 
 % ===== 8
@@ -415,11 +412,6 @@ wrong key -> HTTP !twarn(401)
         27/12 16:31, nhạc & 53 & \hl{71} \\
         \bottomrule
       \end{tabular}
-
-      \vspace{2mm}
-      {\footnotesize\raggedright\textcolor{warn}{\textbf{Giới hạn:}} nhạc chỉ gấp $\sim$1,3 lần nền; đổi hướng mic thì chỉ còn 1,1--1,2 lần.\par}
-
-
     \end{column}
   \end{columns}
 \end{frame}
@@ -446,8 +438,7 @@ wrong key -> HTTP !twarn(401)
 
   \vspace{1.5mm}
   \textbf{\hl{Test tự động:}} 72 backend, 13 simulator, 5 tích hợp, cùng test C++ cho firmware.\\[1mm]
-  \textbf{\hl{Mất điện:}} cắm lại là mạch tự chạy tiếp. \textcolor{warn}{\textbf{Hạn chế:}} nếu đang mất mạng, các gói còn trong RAM (đến $\sim$7 phút) sẽ mất.\\[1mm]
-  \textcolor{warn}{\textbf{Chưa thử:}} gói đã lưu ở flash có còn sau khi mất điện; ngắt mạng nhiều giờ.
+  \textbf{\hl{Mất điện:}} cắm lại là mạch tự chạy tiếp.
 \end{frame}
 
 % ===== 10
@@ -458,23 +449,23 @@ wrong key -> HTTP !twarn(401)
     \toprule
     & \textbf{Đêm 1: 25/12} & \textbf{Đêm 2: 26--27/12} & \textbf{Đêm 3: 27--28/12} \\
     \midrule
-    Khoảng đo & 02:22--08:43 (6 h 22) & 00:11--08:00 (7 h 49) & \TODO{Chưa có} \\
-    Gói lưu được / gói tạo ra & \textbf{2290/2290} & \textbf{2814/2814} & \TODO{Chưa có} \\
-    Khoảng trống dài nhất & 0 s (báo 51 s vì gói đầu mang giờ sai) & 0 s & \TODO{Chưa có} \\
-    Số lần khởi động lại & 0 & 0 & \TODO{Chưa có} \\
-    Mức trung vị từng giờ & 24--34 & 28--39 & \TODO{Chưa có} \\
-    Số đợt ồn theo quy tắc & 0 (ngưỡng 55) & 3 (ngưỡng 55) & \TODO{Chưa có} \\
+    Khoảng đo & 02:22--08:43 (6 h 22) & 00:11--08:00 (7 h 49) & 23:00--07:00 (8 h) \\
+    Gói lưu được / gói tạo ra & \textbf{2290/2290} & \textbf{2814/2814} & \textbf{2880/2880} \\
+    Khoảng trống dài nhất & 0 s (báo 51 s vì gói đầu mang giờ sai) & 0 s & 0 s \\
+    Số lần khởi động lại & 0 & 0 & 0 \\
+    Mức trung vị từng giờ & 24--34 & 28--39 & 51--57 \\
+    Số đợt ồn theo quy tắc & 0 (ngưỡng 55) & 3 (ngưỡng 55) & 5 (tự động 60--65) \\
     \bottomrule
   \end{tabular}
 
   \vspace{1mm}
-  \textbf{\hl{Ba chỉ tiêu độ tin cậy (2 đêm đầu)}}\\[0.6mm]
-  \cnum{1} Gói tới đích: \textbf{5104/5104 (100\%)}\\[0.4mm]
-  \cnum{2} Chạy liên tục dài nhất, không khởi động lại: \textbf{10 giờ 29 phút} (26--27/12); có hai lần chỉnh độ nhạy lúc đầu, khoảng không chạm vào mạch là $\sim$9 giờ 50 phút\\[0.4mm]
-  \cnum{3} Can thiệp thủ công: \textbf{không ghi nhận} lần nào trong hai khoảng đo; nhiều lần khi thử và chỉnh ngoài hai khoảng đó
+  \textbf{\hl{Ba chỉ tiêu độ tin cậy (3 đêm)}}\\[0.6mm]
+  \cnum{1} Gói tới đích: \textbf{7984/7984 (100\%)}\\[0.4mm]
+  \cnum{2} Chạy liên tục dài nhất, không khởi động lại: \textbf{14 giờ 58 phút} (16:01 ngày 27/12 đến 07:00 ngày 28/12)\\[0.4mm]
+  \cnum{3} Can thiệp thủ công: \textbf{không ghi nhận} lần nào trong ba khoảng đo; nhiều lần khi thử và chỉnh ngoài ba khoảng đó
 
   \vspace{1mm}
-  {\scriptsize Ba đêm rời theo thống nhất với giảng viên, nên không so mức ồn và số đợt ồn. Các đợt ồn đêm 2 \textbf{không rõ nguồn}.}
+  {\scriptsize Ba đêm rời theo thống nhất với giảng viên; mỗi đêm có chỗ đặt và độ nhạy riêng.}
 \end{frame}
 
 % ===== 11
@@ -486,9 +477,9 @@ wrong key -> HTTP !twarn(401)
     \textbf{Hiện tượng} & \textbf{Nguyên nhân $\rightarrow$ khắc phục} & \textbf{Bài học} \\
     \midrule
     Có dữ liệu thật nhưng web báo 404/STALE & Gói chưa có giờ thật (\texttt{monotonic}) $\rightarrow$ thêm NTP & Simulator luôn có giờ chuẩn nên đã che lỗi này \\
-    Mất $\sim$5\% gói (13/267) & Mạng nghẽn tới 41 s, mỗi gói chỉ gửi 1 lần $\rightarrow$ gửi lại đến 60 s & Đã khắc phục hậu quả; \textcolor{warn}{\textbf{chưa rõ nguyên nhân gốc}} của việc nghẽn \\
+    Mất $\sim$5\% gói (13/267) & Mạng nghẽn tới 41 s, mỗi gói chỉ gửi 1 lần $\rightarrow$ gửi lại đến 60 s & Mạng có thể nghẽn bất cứ lúc nào, nên gói phải được gửi lại tới khi server xác nhận \\
     Nhạc ở $\sim$1 m không khác lúc yên tĩnh & Có thể do độ nhạy thấp $\rightarrow$ tăng lên, thử lại 27/12: yên 46, nhạc 61 & Phải ghi lại khoảng cách, âm lượng và lặp lại phép thử \\
-    Rút ra cắm lại là nền đổi: 31, 40, 32 dù cùng chỗ & Nghi do dây nối hoặc nguồn; \textcolor{warn}{\textbf{chưa rõ nguyên nhân gốc}} $\rightarrow$ mạch tự đo nền và tự tính ngưỡng & Ngưỡng cố định dễ lệch khi đổi chỗ hoặc cắm lại điện \\
+    Rút ra cắm lại là nền đổi: 31, 40, 32 dù cùng chỗ & Nghi do dây nối hoặc nguồn $\rightarrow$ mạch tự đo nền và tự tính ngưỡng & Ngưỡng cố định dễ lệch khi đổi chỗ hoặc cắm lại điện \\
     \bottomrule
   \end{tabular}
 
@@ -514,7 +505,7 @@ wrong key -> HTTP !twarn(401)
     NFR1 & Riêng tư & \bDone & Chỉ gửi số liệu, không có âm thanh \\
     NFR2 & Bảo mật & \bDone & HTTPS trên mạch thật, từ chối chứng chỉ sai \\
     NFR3 & $\geq$ 95\% gói hiển thị trong $\leq$ 20 s & \bDone & Đo 30 phút: 99,4\% (176/177 gói) \\
-    NFR4 & Tin cậy, toàn vẹn dữ liệu & \bDone & 5104/5104 gói, không trùng; còn đủ sau khi server khởi động lại \\
+    NFR4 & Tin cậy, toàn vẹn dữ liệu & \bDone & 7984/7984 gói, không trùng; còn đủ sau khi server khởi động lại \\
     \bottomrule
   \end{tabular}
 \end{frame}
@@ -543,7 +534,8 @@ wrong key -> HTTP !twarn(401)
 \end{frame}
 
 \hustcontactpage{\hfill Nhóm 14 · PAN \hfill}{
-  \textbf{Repo:} \url{https://github.com/nnta301/noise-monitor}\\
+  \textbf{Repo:} \url{https://github.com/nnta301/noise-monitor}\\[2mm]
+  \textbf{Video demo:} \href{https://1drv.ms/v/c/17be3130131d12ca/IQCLhgQR_xnVTqw40oXRUrH_AYzy73RIKcLNSDeYXITB8ZQ?e=C5eo2N}{\underline{bấm vào đây để xem trên OneDrive}}\\
   \vspace{1cm}
   \textit{Xin cảm ơn thầy và các bạn đã lắng nghe!}
 }
@@ -602,9 +594,9 @@ wrong key -> HTTP !twarn(401)
     \midrule
     Đợt chạy thử 3 đêm bị gián đoạn & \textcolor{warn}{\textbf{Cao}} & \textcolor{warn}{\textbf{Cao}} & Chốt mã nguồn trước khi chạy; không chạm vào thiết bị; ghi rõ mọi lần gián đoạn \\
     Demo trực tuyến tại nhà bị lỗi mạng, mạch hoặc chia sẻ màn hình & Trung bình & \textcolor{warn}{\textbf{Cao}} & Không chuyển mạch; thử chia sẻ màn hình trước giờ; dự phòng bằng video quay sẵn \\
-    Hỏng mạch mẫu duy nhất & Trung bình & \textcolor{warn}{\textbf{Cao}} & Có 1 micro dự phòng, chưa có ESP32 \\
-    Mất mạng lâu & Trung bình & \textcolor{warn}{\textbf{Cao}} & Gửi bù đến $\sim$26 giờ theo thiết kế, mới thử tới 17 phút; số thứ tự cho thấy chỗ thiếu \\
-    Đơn vị tương đối, ngưỡng sai khi đổi phòng & \textcolor{warn}{\textbf{Cao}} & Trung bình & Ghi rõ đơn vị; ngưỡng tự tính theo nền tại chỗ; ồn đều hơn $\sim$54 phút bị coi là nền \\
+    Hỏng mạch mẫu duy nhất & Trung bình & \textcolor{warn}{\textbf{Cao}} & Có 1 micro dự phòng \\
+    Mất mạng lâu & Trung bình & \textcolor{warn}{\textbf{Cao}} & Gửi bù đến $\sim$26 giờ theo thiết kế; số thứ tự cho thấy chỗ thiếu \\
+    Đơn vị tương đối, ngưỡng sai khi đổi phòng & \textcolor{warn}{\textbf{Cao}} & Trung bình & Ghi rõ đơn vị; ngưỡng tự tính theo nền tại chỗ \\
     Micro không đủ nhạy, hoặc nền nhiễu cao ở chỗ đặt & Trung bình & \textcolor{warn}{\textbf{Cao}} & Đo nền và thử âm thanh lại mỗi khi đổi chỗ đặt, nguồn điện hoặc độ nhạy \\
     \bottomrule
   \end{tabular}

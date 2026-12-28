@@ -76,6 +76,7 @@ logs and packets stored by the project API, which are kept outside Git.
 | Music with the automatic threshold, 2026-12-27 at about 15:37, first L90 values (factor 1.5, margin 10) | Median 56 while quiet, 72 with music, threshold 77. The LED stayed off, in line with the rule | The threshold was too high for this music; values changed to 1.25 and 14 |
 | Music with the automatic threshold, 2026-12-27 at about 16:31, current values | Median 53 while quiet, 71 with music, threshold 63. Calculated on 16:31:21 and off 16:33:26; the LED was seen to change at about these times (not noted to the second) | Pass, one round |
 | Demo video with the automatic threshold, 2026-12-27 17:00:11–17:01:56, threshold 64 | LED on at 17:00:56 and off at 17:01:32 in the video; the same times calculated from the packets, within about 1 s. The sound stopped at about 17:01:13. Speech before the music also counted, so the time from music to light is not a measurement | Pass |
+| Night of 2026-12-27, 23:00–07:00, automatic threshold 60 to 65 | 2880 of 2880 packets, no gap, no restart; hourly median 51–57; 5 events, source unknown. The run had then lasted 14 h 58 min since power-up at 16:01, with no packet missing | Pass for data completeness |
 | Microphone direction, 2026-12-27, quiet music at ~1 m | Facing the speaker: 51 and 53 against 46 and 45 while quiet. Original direction: 60 against 47 | Direction matters; keep it fixed |
 
 Use the median to compare sound levels. In the repeated test, isolated spikes of

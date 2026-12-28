@@ -207,20 +207,20 @@ Mất điện&Rút củ sạc rồi cắm lại&Tự chạy tiếp. Nếu đang 
 Theo thống nhất với giảng viên, nhóm chạy thử ba đêm. Ba đêm rời nhau, không phải chạy liên tục.
 {\small\begin{longtable}{@{}R{4.6cm}R{3.4cm}R{3.4cm}R{3.4cm}@{}}
 \caption{Nhật ký vận hành}\label{tab:dem}\\\toprule&\textbf{Đêm 1 (25/12)}&\textbf{Đêm 2 (26--27/12)}&\textbf{Đêm 3 (27--28/12)}\\\midrule\endfirsthead\bottomrule\endfoot
-Khoảng đo&02:22--08:43&00:11--08:00&\TODO{chờ sáng 28/12}\\
-Gói lưu / gói tạo&2290/2290&2814/2814&\TODO{chờ}\\
-Khoảng trống dài nhất&0 giây (*)&0 giây&\TODO{chờ}\\
-Khởi động lại&0&0&\TODO{chờ}\\
-Trung vị từng giờ&24--34&28--39&\TODO{chờ}\\
-Số đợt ồn&0 (ngưỡng 55)&3 (ngưỡng 55)&\TODO{chờ}\\
+Khoảng đo&02:22--08:43&00:11--08:00&23:00--07:00\\
+Gói lưu / gói tạo&2290/2290&2814/2814&2880/2880\\
+Khoảng trống dài nhất&0 giây (*)&0 giây&0 giây\\
+Khởi động lại&0&0&0\\
+Trung vị từng giờ&24--34&28--39&51--57\\
+Số đợt ồn&0 (ngưỡng 55)&3 (ngưỡng 55)&5 (tự động, 60--65)\\
 \end{longtable}}
-(*) Báo cáo của đêm 1 hiện khoảng trống 51 giây ngay sau khi khởi động. Đó là do gói đầu mang giờ sớm hơn thực tế 51 giây (mục \ref{sec:loi}, lỗi 6); giờ server nhận cho thấy hai gói đầu đến cách nhau 10 giây. Các đêm khác nhau về chỗ đặt hoặc độ nhạy nên không so mức ồn và số đợt ồn với nhau. Nguồn của các đợt ồn đêm 2 không rõ vì không có người theo dõi.
+(*) Báo cáo của đêm 1 hiện khoảng trống 51 giây ngay sau khi khởi động. Đó là do gói đầu mang giờ sớm hơn thực tế 51 giây (mục \ref{sec:loi}, lỗi 6); giờ server nhận cho thấy hai gói đầu đến cách nhau 10 giây. Các đêm khác nhau về chỗ đặt hoặc độ nhạy nên không so mức ồn và số đợt ồn với nhau. Nguồn của các đợt ồn đêm 2 và đêm 3 không rõ vì không có người theo dõi. Đêm 3 là đêm đầu tiên dùng ngưỡng tự động; 5 đợt ồn dài tổng cộng 3 phút 51 giây. Cũng dữ liệu đêm đó, nếu tính với ngưỡng cố định 55 thì có 22 đợt, vì mức nền đêm 3 (trung vị 54) đã sát 55.
 
-\textbf{Ba chỉ tiêu độ tin cậy, tính cho hai đêm đầu:}
+\textbf{Ba chỉ tiêu độ tin cậy, tính cho ba đêm:}
 \begin{enumerate}
-\item Tỉ lệ gói tới đích: 5104/5104 (100\%).
-\item Chạy liên tục dài nhất không khởi động lại: 10 giờ 29 phút (23:31 ngày 26/12 đến 10:00 ngày 27/12). Trong đó có hai lần chỉnh độ nhạy lúc 23:44 và 00:10; khoảng dài nhất không chạm vào mạch là khoảng 9 giờ 50 phút.
-\item Can thiệp thủ công trong hai khoảng đo: không ghi nhận lần nào. Ngoài hai khoảng đó, nhóm có nhiều lần dời chỗ, chỉnh độ nhạy và nạp lại.
+\item Tỉ lệ gói tới đích: 7984/7984 (100\%).
+\item Chạy liên tục dài nhất không khởi động lại: 14 giờ 58 phút (16:01 ngày 27/12 đến 07:00 ngày 28/12, lúc lấy số liệu mạch vẫn đang chạy).
+\item Can thiệp thủ công trong ba khoảng đo: không ghi nhận lần nào. Ngoài ba khoảng đó, nhóm có nhiều lần dời chỗ, chỉnh độ nhạy và nạp lại.
 \end{enumerate}
 
 \subsection{Kịch bản demo}\label{sec:demo}
@@ -266,7 +266,7 @@ Nếu đèn không sáng sau 40 giây hoặc web mất kết nối, nhóm chuy�
 \textbf{Rủi ro chính.} Chỉ có một mạch mẫu và chưa có ESP32 dự phòng; demo từ nhà phụ thuộc mạng, nên có video dự phòng. Sổ rủi ro đầy đủ: \code{docs/risk-register.md}.
 
 \section{Kết luận và hướng phát triển}
-Nhóm đã làm được một hệ thống chạy trọn luồng với mạch và dữ liệu thật: đo tại chỗ, gửi qua HTTPS, lưu, hiển thị, cảnh báo và báo cáo đêm. Hai đêm đầu lưu đủ 5104/5104 gói.
+Nhóm đã làm được một hệ thống chạy trọn luồng với mạch và dữ liệu thật: đo tại chỗ, gửi qua HTTPS, lưu, hiển thị, cảnh báo và báo cáo đêm. Ba đêm chạy thử lưu đủ 7984/7984 gói.
 
 Các bước tiếp theo:
 \begin{enumerate}

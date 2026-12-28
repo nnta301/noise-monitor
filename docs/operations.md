@@ -73,11 +73,11 @@ Every morning, copy the values from the nightly report:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 (2026-12-25, 02:22–08:43) | 100% | 10 s | 0 | 0 | 26 | 36 | 0 | The first packet carried a wrong time, which shows as the gap |
 | 2 (2026-12-27, 00:11–08:00) | 100% | 0 s | 0 | 0 | 30 | 61 | 3 (275 s) | Source of the events unknown |
-| 3 | | | | | | | | To be filled on 2026-12-28 |
+| 3 (2026-12-27, 23:00–07:00) | 100% | 0 s | 0 | 0 | 54 | 64 | 5 (231 s) | Automatic threshold, 60 to 65 during the night. Source of the events unknown |
 
-Nights 1 and 2 use the fixed threshold 55. Night 3 uses the automatic threshold; also report its
-events at 55, with **Match device** cleared. Gain or placement differed between nights 1 and 2, so their
-levels and events must not be compared.
+Nights 1 and 2 use the fixed threshold 55. Night 3 uses the automatic threshold; at the
+fixed threshold 55 the same data gives 22 events, because the typical level was already 54.
+Gain or placement differed between the nights, so their levels and events must not be compared.
 
 Nights are evaluated separately, then summarized. A night with less than
 90% measured time is reported but left out of comparisons between nights; missing time is
