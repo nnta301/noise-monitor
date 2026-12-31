@@ -104,13 +104,17 @@ Hồ sơ bàn giao nằm tại \code{docs/handover.md} (Mục~5.7.5~\cite{course
 bash deploy/setup.sh <server-ip> <device-id>
 docker compose up -d --build
 # 2. Sao luu nong CSDL SQLite khi dich vu dang chay
-docker compose exec api python -c \
-  "import sqlite3; sqlite3.connect('noise-monitor.sqlite3').execute(\"VACUUM INTO 'backup.sqlite3'\")"
+docker compose exec api python -c "import sqlite3
+sqlite3.connect('noise-monitor.sqlite3').execute(\"VACUUM INTO 'backup.sqlite3'\")"
 docker compose cp api:/data/backup.sqlite3 ./backup.sqlite3
 docker compose exec api rm backup.sqlite3
 # 3. Cau hinh va bien dich firmware ESP32 (PlatformIO)
 cp firmware/include/config.example.h firmware/include/config.local.h
 cp deploy/secrets/noise_ca.h firmware/include/noise_ca.local.h
+# Sua config.local.h: Wi-Fi, NOISE_ENDPOINT, NOISE_DEVICE_KEY, bo chu thich dong
+# #include "noise_ca.local.h", dat NOISE_HARDWARE_CONFIRMED thanh true
+python -m venv .venv
+.venv/bin/python -m pip install -r scripts/requirements-dev.txt -e "backend[dev]"
 .venv/bin/pio run -d firmware -e esp32dev_example
 # 4. Chay kiem thu tu dong backend, schema va simulator
 .venv/bin/python scripts/validate_schema.py

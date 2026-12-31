@@ -18,7 +18,7 @@ Nhóm gồm ba thành viên (Nhóm 14 -- PAN), phân công phụ trách chính t
 \bottomrule
 \endfoot
 Nguyễn Ngọc Tuấn Anh\newline (202400029, \code{nnta301}) & Lớp máy chủ, điều phối tích hợp và hoàn thiện phần cứng & Quy trình repo và CI; API FastAPI và SQLite; lắp mạch thật, đo thử; NTP, gửi lại, bộ đệm RAM/flash, LED, ngưỡng $L_{90}$, báo cáo đêm; HTTPS, Caddy, Docker Compose. & Mã nguồn backend, bộ test API, Postman, tệp \code{compose.yaml} và \code{deploy/}, tài liệu phần cứng, vận hành, báo cáo. \\ \rowgap
-Nguyễn Hải Yến Nhi\newline (202400064, \code{nhiyen26}) & Quy ước dữ liệu và Lớp ứng dụng & Đặc tả \emph{Telemetry Contract v1} và bộ 29 dữ liệu mẫu; giao diện web dashboard theo dõi trực tiếp và lịch sử 15~phút; tích hợp CI cho dashboard. & Tệp schema và fixtures trong \code{shared/}, mã nguồn giao diện React/TypeScript trong \code{dashboard/}. \\ \rowgap
+Nguyễn Hải Yến Nhi\newline (202400064, \code{nhiyen26}) & Quy ước dữ liệu và Lớp ứng dụng & Đặc tả \emph{Telemetry Contract v1} và bộ dữ liệu mẫu ban đầu; giao diện web dashboard theo dõi trực tiếp và lịch sử 15~phút; tích hợp CI cho dashboard. & Tệp schema và fixtures trong \code{shared/}, mã nguồn giao diện React/TypeScript trong \code{dashboard/}. \\ \rowgap
 Nguyễn Phong\newline (202400066, \code{nguyenphongg233}) & Lớp thiết bị (nền tảng firmware và kiểm thử nguồn phát) & Firmware ESP32 ban đầu: lấy mẫu ADC, cửa sổ 50~ms, tính P2P, đóng gói gửi gói; bộ giả lập 5 kịch bản; kiểm thử C++ host và tích hợp với API thật. & Nền tảng \code{firmware/}, công cụ \code{scripts/\allowbreak simulate\_\allowbreak telemetry.py}, test C++ và test tích hợp ban đầu. \\
 \end{longtable}
 }
@@ -40,14 +40,14 @@ Nguyễn Phong\newline (202400066, \code{nguyenphongg233}) & Lớp thiết bị 
 \bottomrule
 \endfoot
 \#8, \#10, \#13 & 16--20/10/2026 & \code{nnta301} & Khởi tạo cấu trúc kho mã, quy trình làm việc, mẫu issue/PR, kiểm tra CI nền tảng (\code{actionlint}, khoảng trắng). \\ \rowgap
-\#14 & 21/10/2026 & \code{nhiyen26} & Xây dựng \emph{Telemetry Contract v1}, lược đồ JSON Schema Draft-07 và 29 bộ dữ liệu mẫu hợp lệ/không hợp lệ. \\ \rowgap
+\#14 & 21/10/2026 & \code{nhiyen26}, \code{nnta301} & Xây dựng \emph{Telemetry Contract v1}, lược đồ JSON Schema Draft-07 và 29 dữ liệu mẫu (\code{nhiyen26}: 4 commit, bản đầu từ PR \#11; \code{nnta301}: mở PR \#14, 2 commit siết ràng buộc và bổ sung dữ liệu mẫu). \\ \rowgap
 \#15 & 23/10/2026 & \code{nguyenphongg233} & Xây dựng firmware ESP32 ban đầu (lấy mẫu, tính P2P, gửi gói), bộ giả lập dữ liệu và test C++ trên máy tính. \\ \rowgap
 \#16 & 23/10/2026 & \code{nnta301} & Triển khai backend FastAPI, lưu trữ SQLite chống trùng, xác thực khóa và 45 test tự động ban đầu. \\ \rowgap
 \#17 & 24/10/2026 & \code{nguyenphongg233} & Kiểm thử tích hợp cả simulator và gói do mã C++ sinh ra gửi vào ứng dụng FastAPI thật cùng SQLite tạm. \\ \rowgap
 \#18 & 29/10/2026 & \code{nhiyen26} & Xây dựng giao diện web React/TypeScript hiển thị mức mới nhất, biểu đồ 15~phút, trạng thái STALE và CI dashboard. \\ \rowgap
 \#21 & 19/12/2026 & \code{nnta301} & Sửa hiển thị chế độ sáng/tối trên dashboard, co giãn trục Y theo dữ liệu thực và bổ sung nút \emph{Detail / Full range}. \\ \rowgap
-\#19, \#20 & 24/12/2026 & \code{nnta301} & Bổ sung slide báo cáo tiến độ lần~1 (Checkpoint~1) và cập nhật tài liệu trạng thái dự án. \\ \rowgap
-\#24 & 24/12/2026 & \code{nnta301} & Bổ sung cảnh báo LED 24/30~s, bộ đệm RAM/flash, đồng bộ NTP, API sự kiện và báo cáo đêm, HTTPS Caddy và Docker Compose. \\ \rowgap
+\#19, \#20 & 25/12/2026 & \code{nnta301} & Bổ sung slide báo cáo tiến độ lần~1 (Checkpoint~1) và cập nhật tài liệu trạng thái dự án. \\ \rowgap
+\#24 & 25/12/2026 & \code{nnta301} & Bổ sung cảnh báo LED 24/30~s, bộ đệm RAM/flash, đồng bộ NTP, API sự kiện và báo cáo đêm, HTTPS Caddy và Docker Compose. \\ \rowgap
 \#25 & 27/12/2026 & \code{nnta301} & Thêm báo cáo cuối kỳ, slide thuyết trình và sửa dashboard tự tải lại \code{/history} mỗi 20~s để hiển thị gói về muộn. \\ \rowgap
 \#26 & 28/12/2026 & \code{nnta301} & Triển khai ngưỡng tự động theo mức nền $L_{90}$, gửi kèm trường \code{alert\_threshold} và tùy chọn \code{match\_device} trên API/web. \\
 \end{longtable}
@@ -73,8 +73,8 @@ Khác với kế hoạch ba sprint đều đặn dự kiến ở Checkpoint~1, t
 \endfoot
 16--21/10/2026 & Khởi tạo và chốt quy ước & Lập kho mã chung, CI nền tảng (\#8, \#10, \#13) và chốt \emph{Telemetry Contract v1} (\#14). \\ \rowgap
 22--29/10/2026 & Luồng dữ liệu phần mềm đầu--cuối & Hoàn tất firmware ban đầu, simulator (\#15), API SQLite (\#16), kiểm thử tích hợp (\#17) và web dashboard (\#18). Đã chạy thông toàn luồng bằng dữ liệu giả lập. \\ \rowgap
-Tháng 11 -- đầu 12/2026 & Chuẩn bị Checkpoint~1 và chờ linh kiện & Trình bày Checkpoint~1 trên dữ liệu giả lập; đặt mua toàn bộ linh kiện trên Shopee ngày \textbf{17/12/2026}. \\ \rowgap
-19--24/12/2026 & Lắp mạch thật và bổ sung tính năng lõi & Nhận linh kiện, kiểm tra điện áp và lắp mạch thật (21--22/12); sửa biểu đồ (\#21); hoàn thiện NTP, gửi lại, bộ đệm RAM/flash, LED, báo cáo đêm và HTTPS/Docker (\#24). \\ \rowgap
+Tháng 11 -- 17/12/2026 & Chuẩn bị Checkpoint~1 và chờ linh kiện & Trình bày Checkpoint~1 trên dữ liệu giả lập; đặt mua toàn bộ linh kiện trên Shopee ngày \textbf{17/12/2026}. \\ \rowgap
+19--25/12/2026 & Lắp mạch thật và bổ sung tính năng lõi & Nhận linh kiện, kiểm tra điện áp và lắp mạch thật (21--22/12); sửa biểu đồ (\#21); hoàn thiện NTP, gửi lại, bộ đệm RAM/flash, LED, báo cáo đêm và HTTPS/Docker (\#24). \\ \rowgap
 25--28/12/2026 & Kiểm thử bất lợi và chạy thử ba đêm & Đo độ trễ 30~phút và Đêm~1 (25/12); thử tắt server 17~phút và Đêm~2 (26--27/12); thử ngắt router, chứng chỉ HTTPS sai, nạp ngưỡng tự động $L_{90}$ (\#26) và chạy Đêm~3 cùng đợt liên tục 19~giờ 37~phút (27--28/12). \\ \rowgap
 28--31/12/2026 & Hoàn thiện báo cáo và hồ sơ & Tổng hợp số liệu, hoàn thiện tài liệu bàn giao, sổ rủi ro và biên soạn lại báo cáo theo mẫu đồ án. \\
 \end{longtable}
@@ -113,5 +113,5 @@ R9 & Lưu lượng HTTP làm lộ khóa nếu dịch vụ ra ngoài mạng thử
 \end{longtable}
 }
 
-Tại thời điểm kết thúc báo cáo, ba rủi ro \textbf{R3}, \textbf{R5} và \textbf{R7} vẫn được giữ trạng thái mở cho tới khi hoàn thành các kiểm thử mất điện/mất mạng dài và kiểm chứng ngưỡng trên nhiều phòng khác nhau.
+Tại thời điểm kết thúc báo cáo, \textbf{R5} đã khép lại vì ba đêm chạy thử hoàn tất, không bị gián đoạn; \textbf{R3} và \textbf{R7} vẫn mở cho tới khi hoàn thành các kiểm thử mất điện/mất mạng dài và kiểm chứng ngưỡng trên nhiều phòng khác nhau.
 \clearpage

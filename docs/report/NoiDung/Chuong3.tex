@@ -127,7 +127,7 @@ Bảng~\ref{tab:tech} tổng hợp toàn bộ các lựa chọn công nghệ c�
 \endfoot
 Vi điều khiển & ESP32-D0WD-V3 (DevKit 30 chân) & Wi-Fi 2,4~GHz, ADC1 12~bit hoạt động cùng Wi-Fi, 2 lõi tách đo và gửi, có DAC cho LED. & ESP8266 (1 lõi, 1 chân ADC 10~bit 0--1~V); Arduino Uno (không có Wi-Fi, RAM nhỏ). \\ \rowgap
 Cảm biến âm thanh & GY-MAX4466 & Có tiền khuếch đại cố định, chạy 3,3~V, chỉnh độ nhạy bằng chiết áp, không làm méo tỷ lệ mức ồn. & MAX9814 (AGC tự nén độ lợi làm sai mức tương đối); KY-038 (đầu ra số LM393, độ nhạy kém); INMP441 (I2S phức tạp hơn phạm vi; so sánh theo datasheet). \\ \rowgap
-Firmware và build & C++17, Arduino, PlatformIO & Ghim phiên bản thư viện trong \code{platformio.ini}, build tái lập được và chạy tự động trong CI~\cite{platformio}. & Arduino IDE: cài thư viện và cấu hình thủ công, khó tái lập giữa các máy và không chạy CI. \\ \rowgap
+Firmware và build & C++, Arduino, PlatformIO & Ghim phiên bản thư viện trong \code{platformio.ini}, build tái lập được và chạy tự động trong CI~\cite{platformio}. & Arduino IDE: cài thư viện và cấu hình thủ công, khó tái lập giữa các máy và không chạy CI. \\ \rowgap
 Giao thức truyền thông & HTTPS + JSON (REST) & 1 gói/10~giây, cần xác nhận 202 từng gói để xóa bộ đệm an toàn; tái dùng chung cổng HTTPS với web. & MQTT: phải dựng và bảo mật thêm broker riêng; không cần cơ chế đẩy lệnh hai chiều ở bài toán này. \\ \rowgap
 Backend API & Python 3.10+, FastAPI & Kiểm tra gói tin chặt bằng JSON Schema Draft-07~\cite{jsonschema_draft7}, tự sinh tài liệu OpenAPI, mã gọn nhẹ~\cite{fastapi}. & Node.js / Express: cần tự ghép nhiều thư viện cho kiểm tra schema, kiểu dữ liệu và tài liệu API. \\ \rowgap
 Cơ sở dữ liệu & SQLite (1 tệp) & Không cần tiến trình CSDL riêng, hỗ trợ khóa chính chống trùng và chỉ mục phức hợp, đủ nhẹ cho vài thiết bị~\cite{sqlite}. & PostgreSQL / InfluxDB: cần cài đặt, quản trị dịch vụ riêng; dư thừa cho quy mô 1--5 thiết bị. \\ \rowgap
@@ -147,7 +147,7 @@ Lựa chọn \textbf{HTTPS + JSON (REST)} thay cho MQTT được lập luận th
     \item \textbf{Bảo mật:} dùng chung TLS 1.2/1.3 trên cổng 443 của Caddy cho cả thiết bị và web, không cần quản trị thêm cổng MQTT-TLS.
 \end{enumerate}
 
-Về lưu trữ, mỗi gói chiếm trung bình \textbf{0,84~KB} trong SQLite (gồm bảng và chỉ mục), tương đương \textbf{7,3~MB/ngày/thiết bị} ($\sim$2,66~GB/năm), phù hợp hoàn toàn với lưu trữ cục bộ. Về \textbf{phụ thuộc nhà cung cấp}, toàn bộ phần mềm đều là mã nguồn mở tự triển khai (PlatformIO, FastAPI, SQLite, Caddy, React, Docker), không dùng đám mây thương mại hay gói miễn phí có hạn mức. Điểm phụ thuộc duy nhất là API phần cứng Espressif trong \code{main.cpp}, đã được cô lập bằng cách tách toàn bộ logic xử lý sang các tệp C++17 thuần \code{firmware/include/noise\_*.h}.
+Về lưu trữ, mỗi gói chiếm trung bình \textbf{0,84~KB} trong SQLite (gồm bảng và chỉ mục), tương đương \textbf{7,3~MB/ngày/thiết bị} ($\sim$2,66~GB/năm), phù hợp hoàn toàn với lưu trữ cục bộ. Về \textbf{phụ thuộc nhà cung cấp}, toàn bộ phần mềm đều là mã nguồn mở tự triển khai (PlatformIO, FastAPI, SQLite, Caddy, React, Docker), không dùng đám mây thương mại hay gói miễn phí có hạn mức. Điểm phụ thuộc duy nhất là API phần cứng Espressif trong \code{main.cpp}, đã được cô lập bằng cách tách toàn bộ logic xử lý sang các tệp C++ thuần \code{firmware/include/noise\_*.h}.
 
 \subsection{Danh mục vật tư (BOM)}\label{sec:bom}
 Toàn bộ linh kiện được đặt mua trực tuyến trên Shopee vào ngày 17/12/2026 và bàn giao lắp mạch thật từ ngày 21--22/12/2026. Bảng~\ref{tab:bom} liệt kê đầy đủ thông số quyết định, số lượng, đơn giá, thành tiền, nhà cung cấp và lý do chọn.
@@ -353,5 +353,5 @@ Thiết kế bảo mật gồm bốn lớp phòng thủ (chi tiết trạng thá
     \item \textbf{Bí mật ngoài Git:} \code{config.local.h}, \code{.env} và \code{deploy/secrets/} đều nằm trong \code{.gitignore}; nhật ký không in khóa hay mật khẩu.
 \end{enumerate}
 
-Hai khoảng trống bảo mật chưa hoàn thiện trong phạm vi đồ án: (1) khóa trên ESP32 nằm dạng rõ trong flash (chưa mã hóa flash); và (2) API chưa có giới hạn tần suất gọi (\emph{rate limiting}).
+Năm mục bảo mật còn mở (Bảng~\ref{tab:a3_sec}): khóa trên ESP32 nằm dạng rõ trong flash; API chưa giới hạn tần suất gọi (\emph{rate limiting}); cổng 8000 còn mở trong mạng LAN khi phát triển; chưa có bản sao lưu CSDL trên đĩa khác; và chưa vận hành quy trình thay khóa.
 \clearpage
