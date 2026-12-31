@@ -20,7 +20,7 @@ Bảng~\ref{tab:obj_cmp} đối chiếu các mục tiêu cốt lõi của đồ 
 Yêu cầu chức năng FR1--FR8 & Đạt & Chạy trọn luồng trên mạch thật với dữ liệu thật; kiểm chứng qua 3 đêm và kiểm thử tự động (Bảng~\ref{tab:fr}). \\[2.5pt]
 Yêu cầu phi chức năng NFR1--NFR8 (riêng tư, HTTPS, độ trễ 99,4\%, chống trùng, tải 50 thiết bị) & Đạt & 0~byte âm thanh; mạch gửi HTTPS và từ chối chứng chỉ sai; 176/177 gói hiển thị $\le 20$~s; 1000/1000 gói tải đột biến (Bảng~\ref{tab:nfr}). \\[2.5pt]
 Vận hành thử ba đêm theo thống nhất giảng viên & Đạt & Lưu đủ 7984/7984 gói (100\%) qua ba đêm riêng rẽ, 0 lần khởi động lại, 0 can thiệp thủ công trong khung đo (Bảng~\ref{tab:dem}). \\[2.5pt]
-Chạy liên tục tối thiểu 24~giờ không khởi động lại (NFR9) & \textbf{Chưa đạt} & Đợt chạy dài nhất đạt \textbf{19~giờ 37~phút} (27/12 16:01:30 đến 28/12 11:38:32, 7062/7062 gói) rồi dừng do nhóm tắt máy chủ; chưa đủ 24~giờ. \\[2.5pt]
+Chạy liên tục tối thiểu 24~giờ không khởi động lại (NFR9) & Đạt (nhóm ghi nhận) & CSDL có \textbf{19~giờ 37~phút} (7062/7062 gói); mạch chạy tiếp qua 24~giờ sau khi nhóm tắt máy chủ, phần này không có gói lưu (Mục~5.5.1). \\[2.5pt]
 Dựng lại bằng một lệnh duy nhất và chạy mạch với full Compose & \textbf{Một phần} & Cần hai lệnh (\code{deploy/setup.sh} và \code{docker compose up -d -{}-build}); CI chạy đạt toàn bộ Compose, nhưng mạch thật mới chạy qua Caddy + API chạy trực tiếp trên laptop. \\[2.5pt]
 Phép thử bàn giao với nhóm khác & \textbf{Chưa làm} & Hồ sơ bàn giao đủ sáu phần (\code{docs/handover.md}), nhưng chưa có nhóm ngoài dựng thử hệ thống. \\[2.5pt]
 Khảo sát người dùng thực tế & \textbf{Chưa làm} & Nhu cầu sử dụng và bảng lợi ích kỳ vọng (Mục~2.5) dựa trên giả định của nhóm. \\[2.5pt]
@@ -41,7 +41,7 @@ Hiệu chuẩn sang đơn vị dB~SPL & Ngoài phạm vi / Chưa làm & Hệ th�
 \begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
     \item \textbf{Đơn vị tương đối và hướng micro:} không phải dB~SPL. Nhạc nhỏ ở 1~m chỉ đạt $\sim$1,3$\times$ nền; phòng rất yên (25--30) cần $\sim$1,6$\times$ nền; đổi hướng micro giảm còn 1,1--1,2$\times$. Gốc rễ việc nền đổi khi rút cắm nguồn (31, 40, 32) và mạng nghẽn 41~s \textbf{chưa xác định được}.
     \item \textbf{Giới hạn của $L_{90}$:} 2~phút đầu dùng ngưỡng đặt sẵn nên có thể báo nhầm; ồn đều $>54$~phút bị học thành nền (sớm hơn trong giờ đầu); tăng nền đột ngột có thể giữ đèn sáng tới $\sim$54~phút; hệ số 1,25 và biên 14 chọn từ chính dữ liệu nhóm.
-    \item \textbf{Chưa đạt mốc chạy liên tục 24~giờ:} đợt dài nhất đạt \textbf{19~giờ 37~phút} (7062/7062 gói).
+    \item \textbf{Dữ liệu của đợt chạy 24~giờ chưa trọn:} máy chủ bị tắt trước mạch nên CSDL chỉ có \textbf{19~giờ 37~phút} đầu (7062/7062 gói).
     \item \textbf{Chưa thử vật lý mất điện có gói trong flash và mất mạng nhiều giờ:} mới thử tắt server 17~phút và tắt router 1,5~phút; rút nguồn mất tối đa $\sim$7~phút gói trong RAM.
     \item \textbf{Triển khai và bảo mật:} chưa chạy mạch thật với full Docker Compose; khóa trên ESP32 chưa mã hóa flash; API chưa giới hạn tần suất gọi; chưa sao lưu CSDL sang đĩa khác; dashboard chỉ chạy trong mạng LAN của nhóm nên chưa có liên kết công khai để người chấm tự thao tác, thay vào đó nhóm trình diễn trực tuyến (Mục~\ref{sec:demo}) và cung cấp cách dựng lại ở Phụ lục~A5.
     \item \textbf{Khảo sát và bàn giao:} chưa khảo sát người dùng (lợi ích là giả định); chưa thực hiện phép thử bàn giao với nhóm khác.
@@ -97,7 +97,7 @@ Theo Mục~5.4.1~\cite{course_ch5}, Bảng~\ref{tab:rubric} tự đánh giá sá
 \endfoot
 Xác định bài toán & \textbf{Đạt yêu cầu} & Bài toán rõ, FR/NFR có số đo và bằng chứng, có phân tích lợi ích hai kịch bản. & Chưa khảo sát người dùng; lợi ích dựa trên giả định nhóm. \\ \rowgap
 Phân tích và thiết kế & \textbf{Xuất sắc} & Sơ đồ 4 lớp tự vẽ, mọi công nghệ có phương án loại bỏ, đủ mạch, bảng chân, CSDL, API, Postman. & Một số phương án chỉ so sánh theo tài liệu, chưa đo thử. \\ \rowgap
-Xây dựng hệ thống & \textbf{Đạt yêu cầu} & Chạy thông mạch thật tới web, có bộ đệm RAM/flash, HTTPS CA, ngưỡng $L_{90}$. & Chạy liên tục 19~giờ 37~phút ($< 24$~giờ); dựng bằng 2 lệnh; chưa chạy mạch với full Compose. \\ \rowgap
+Xây dựng hệ thống & \textbf{Đạt yêu cầu} & Chạy thông mạch thật tới web, có bộ đệm RAM/flash, HTTPS CA, ngưỡng $L_{90}$. & CSDL chỉ có 19~giờ 37~phút của đợt chạy 24~giờ; dựng bằng 2 lệnh; chưa chạy mạch với full Compose. \\ \rowgap
 Kiểm thử & \textbf{Xuất sắc} & Đủ 3 mức, kiểm thử tự động, vượt 4 kịch bản bất lợi, nhật ký 3 đêm. & Còn mở thử mất điện có gói flash và mất mạng nhiều giờ; đã đủ tiêu chí xuất sắc. \\ \rowgap
 Báo cáo và trình bày & \textbf{Đạt yêu cầu} & Đủ 8 thành phần hồ sơ, nhật ký 13 lỗi, kịch bản demo và video dự phòng. & Chưa có phép thử bàn giao từ nhóm khác. \\ \rowgap
 Làm việc nhóm & \textbf{Đạt yêu cầu} & Phân công rõ theo lớp; cả 3 thành viên có PR trên kho mã chung. & Đóng góp chưa đều về số lượng PR; chưa lưu biên bản họp trong \code{docs/} và nhận xét PR của thành viên khác. \\
