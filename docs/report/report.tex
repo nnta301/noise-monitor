@@ -1,298 +1,101 @@
-\documentclass[12pt,a4paper]{article}
-\usepackage{fontspec}
-\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
-\setmonofont{texgyrecursor}[Scale=0.95,Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
-\usepackage[a4paper,left=2.8cm,right=2.2cm,top=2.2cm,bottom=2.2cm]{geometry}
-\usepackage{graphicx,booktabs,array,longtable,tikz,xcolor,enumitem,caption,fancyvrb,float}
+% Inspired by Bùi Vân Anh
+% Begin rewrite by ledangquangdangquang on 2024-09-30
+\documentclass{thesis-config}
+
+%----- EXTRA PACKAGES & LAYOUT -----
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{pgfplots}
 \usepackage{needspace}
-\usepackage[hidelinks]{hyperref}
-\usetikzlibrary{arrows.meta,positioning}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,fit,shapes.geometric}
+
+\graphicspath{{./}{../presentations/final/figures/}}
+
+\definecolor{accentblue}{HTML}{005A8C}
+\definecolor{softblue}{HTML}{E6F0F6}
+\definecolor{accentorange}{HTML}{C86D1F}
+\definecolor{softorange}{HTML}{FDF2E9}
+\definecolor{accentgray}{HTML}{4A4A4A}
+
 \newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
-\graphicspath{{../presentations/final/figures/}}
-\renewcommand{\contentsname}{Mục lục}\renewcommand{\figurename}{Hình}\renewcommand{\tablename}{Bảng}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\setlist{itemsep=2pt,topsep=2pt}
-\renewcommand{\arraystretch}{1.2}\setlength{\LTcapwidth}{\textwidth}
-\captionsetup{font=small,labelfont=bf}
-\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[#1]}}}
-\newcommand{\code}[1]{\texttt{\small #1}}
-\emergencystretch=2em\setlength{\tabcolsep}{4pt}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{N}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\LTcapwidth}{\textwidth}
+\setlength{\LTpre}{3pt}
+\setlength{\LTpost}{3pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength{\parskip}{3pt}
+\setcounter{tocdepth}{2}
+\setlist[enumerate]{leftmargin=2em, itemsep=1pt, topsep=1pt}
+\setlist[itemize,1]{leftmargin=2.0em, labelsep=0.5em, itemsep=1pt, topsep=1pt}
+
+\newcommand{\code}[1]{\texttt{\footnotesize #1}}
+\renewcommand{\lstlistingname}{Mã nguồn}
+\def\UrlBreaks{\do\/\do-\do_\do.\do:\do=}
+
+% Redefine \groupTitle to print "Học phần:" instead of "Bộ môn:"
+\makeatletter
+\renewcommand{\groupTitle}{
+    \@coverhead
+        \vspace{1em}
+        \textbf{\fontsize{14pt}{0pt}\selectfont \@specialization\\}
+        \vspace{1ex}
+        \vspace{4em}
+        \begin{tabular}{ l l r }
+            \textbf{Sinh viên thực hiện:}&\multicolumn{2}{l}{\begin{tabular}[t]{@{}l@{}}\@members\end{tabular}}\\[1ex]
+            \textbf{Giảng viên hướng dẫn:}&\@advisor  \\ [1ex]
+            \textbf{Học phần:} & \multicolumn{2}{l}{\@department}\\ [1ex]
+            \textbf{Mã lớp học:}&\multicolumn{2}{l}{\@classcode}\\ [1ex]
+            \textbf{Trường:}&\multicolumn{2}{l}{\@school}\\
+        \end{tabular}
+    \@coverfoot
+}
+\makeatother
+
+%----- REPORT INFORMATION -----
+\title{Noise Monitor:\\[4pt] Hệ thống giám sát tiếng ồn\\[4pt] trong phòng ngủ}
+\specialization{Nhóm 14 -- PAN}
+\universitycity{HÀ NỘI}
+\university{ĐẠI HỌC BÁCH KHOA HÀ NỘI}
+\school{Công nghệ Thông tin và Truyền thông}
+\department{IoT và ứng dụng (IT4735)}
+\advisor{Đặng Tuấn Linh}
+\degree{Báo cáo đồ án môn học}
+\degreemonth{12}
+\degreeyear{2026}
+\members{Nguyễn Ngọc Tuấn Anh -- 202400029 \\ Nguyễn Hải Yến Nhi -- 202400064 \\ Nguyễn Phong -- 202400066}
+\classcode{175680}
+
+%----- MAIN DOCUMENT -----
 \begin{document}
-\begin{titlepage}\centering
-{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI\par}\vspace{3cm}
-{\LARGE\bfseries BÁO CÁO ĐỒ ÁN\par}\vspace{4mm}{\large Học phần: IoT và ứng dụng (IT4735) -- Mã lớp 175680\par}\vspace{2cm}
-{\Huge\bfseries Noise Monitor\par}\vspace{4mm}{\Large Hệ thống giám sát tiếng ồn trong phòng ngủ\par}\vspace{2.5cm}
-\begin{tabular}{ll}
-\textbf{Giảng viên:} & Đặng Tuấn Linh\\[2mm]
-\textbf{Nhóm 14 -- PAN:} & Nguyễn Ngọc Tuấn Anh -- 202400029\\ & Nguyễn Hải Yến Nhi -- 202400064\\ & Nguyễn Phong -- 202400066\\[2mm]
-\textbf{Kho mã nguồn:} & \url{https://github.com/nnta301/noise-monitor}
-\end{tabular}\vfill{Hà Nội, tháng 12 năm 2026\par}
-\end{titlepage}
-\tableofcontents
-\bigskip
-\textbf{Vị trí của tám thành phần hồ sơ kỹ thuật}
-
-{\small\begin{tabular}{@{}R{7.6cm}R{7.6cm}@{}}\toprule
-(1) Bảng yêu cầu: mục \ref{sec:yc} & (5) Lược đồ cơ sở dữ liệu: mục \ref{sec:db}\\
-(2) Danh mục vật tư: mục \ref{sec:bom} & (6) Danh sách điểm cuối API: mục \ref{sec:api}\\
-(3) Sơ đồ kiến trúc: mục \ref{sec:kt} & (7) Ảnh giao diện, kịch bản demo: mục \ref{sec:ui}, \ref{sec:demo}\\
-(4) Đấu nối và bảng chân: mục \ref{sec:pin} & (8) Nhật ký lỗi và bài học: mục \ref{sec:loi}\\\bottomrule
-\end{tabular}}
-\newpage
-
-\section{Mở đầu}
-\textbf{Vấn đề.} Tiếng ồn ban đêm làm gián đoạn giấc ngủ, nhưng sinh viên ở ký túc xá hoặc phòng trọ thường không biết ồn lúc nào, kéo dài bao lâu và có lặp lại không. Ứng dụng ghi âm trên điện thoại làm lộ riêng tư của người cùng phòng; máy đo cầm tay chỉ cho giá trị tức thời.
-
-\textbf{Mục tiêu.} Làm một thiết bị đặt cố định, đo liên tục cả đêm, xử lý ngay trên ESP32 và chỉ gửi số liệu. Người dùng xem được mức ồn hiện tại, được cảnh báo khi ồn kéo dài và có báo cáo sau mỗi đêm.
-
-\textbf{Phạm vi.} Giá trị đo là biên độ đỉnh--đỉnh (P2P) theo đơn vị ADC, tức mức \emph{tương đối}, \textbf{không phải dB}. Hệ thống không ghi âm, không nhận dạng loại âm thanh và không đánh giá chất lượng giấc ngủ.
-
-\section{Phân tích yêu cầu}\label{sec:yc}
-Người dùng là sinh viên ở ký túc xá, phòng trọ và người sống gần đường lớn. Nhóm chưa khảo sát người dùng, nên đây là nhu cầu nhóm giả định.
-
-\begin{longtable}{@{}R{1.3cm}R{6.0cm}R{8.0cm}@{}}
-\caption{Yêu cầu và cách kiểm chứng}\\\toprule\textbf{Mã}&\textbf{Yêu cầu}&\textbf{Kiểm chứng và kết quả}\\\midrule\endfirsthead
-\toprule\textbf{Mã}&\textbf{Yêu cầu}&\textbf{Kiểm chứng và kết quả}\\\midrule\endhead\bottomrule\endfoot
-FR1&Đo liên tục, mỗi giây tính trung vị và đỉnh P2P trên ESP32&Chạy 30 phút: 1800/1800 giây có số liệu, 484--500 mẫu/giây. Đạt\\
-FR2&Đóng gói 10 giây, gửi qua Wi-Fi&Gói từ mạch thật được API nhận (mã 202). Đạt\\
-FR3&Xác thực, kiểm tra, lưu, chống trùng&Test tự động cho mã 400, 401, 403, 409, 413. Đạt\\
-FR4&Web hiển thị mức hiện tại và 15 phút gần nhất&Chạy với dữ liệu thật. Đạt\\
-FR5&Báo khi quá 30 giây không có dữ liệu&Web chuyển sang STALE / OFFLINE. Đạt\\
-FR6&Phát hiện ồn kéo dài từ 30 giây, báo bằng LED&Giờ đèn sáng, tắt lệch 2--3 giây so với tính từ dữ liệu. Đạt\\
-FR7&Ghi nhận sự kiện ồn, báo cáo mỗi đêm&Tính lại từ gói đã lưu mỗi khi xem. Đạt\\
-FR8&Tự nối lại và gửi bù khi mất mạng&Tắt router 1,5 phút và tắt server 17 phút: không mất gói. Đạt\\\midrule
-NFR1&Riêng tư: không lưu, không truyền âm thanh&Schema chỉ có trường số liệu; trường lạ bị từ chối. Đạt\\
-NFR2&Bảo mật: khóa riêng từng thiết bị và phía đọc, không đưa khóa lên repo, HTTPS khi ra Internet&Mạch gửi qua HTTPS và từ chối chứng chỉ sai. Đạt\\
-NFR3&Ít nhất 95\% gói hiển thị trong 20 giây&Đo 30 phút: 176/177 gói (99,4\%). Đạt\\
-NFR4&Không trùng; dữ liệu còn sau khi server khởi động lại; thiếu dữ liệu không bị hiểu là yên tĩnh&Test tự động; lần tắt server thật ngày 26/12; giây thiếu lưu \code{null}. Đạt\\
-\end{longtable}
-
-\section{Thiết kế hệ thống}
-\subsection{Kiến trúc bốn lớp}\label{sec:kt}
-\begin{figure}[H]\centering
-\begin{tikzpicture}[b/.style={draw,rounded corners=2pt,align=center,text width=2.5cm,minimum height=2.1cm,font=\small},a/.style={-{Stealth},thick},l/.style={font=\scriptsize,align=center,above}]
-\node[b](d){\textbf{1. Thiết bị}\\MAX4466,\\ESP32, LED};\node[b,right=1.55cm of d](g){\textbf{2. Gateway}\\Router Wi-Fi};\node[b,right=1.55cm of g](s){\textbf{3. Server}\\Caddy, FastAPI,\\SQLite};\node[b,right=1.55cm of s](u){\textbf{4. Ứng dụng}\\Web React};
-\draw[a](d)--node[l]{Wi-Fi\\2,4 GHz\\802.11\\b/g/n}(g);\draw[a](g)--node[l]{HTTPS\\POST\\JSON\\10 s/gói}(s);\draw[a](s)--node[l]{HTTP(S)\\GET\\JSON\\$\sim$5 s}(u);
-\end{tikzpicture}
-\caption{Kiến trúc tổng thể. Trong mạch, micro nối với ESP32 bằng tín hiệu tương tự (ADC 12 bit).}
-\end{figure}
-ESP32 có Wi-Fi nên router làm gateway, không cần gateway riêng. Tín hiệu được xử lý tại biên: server không bao giờ nhận được dạng sóng âm thanh. Quyết định bật đèn cũng nằm trên mạch, nên mất mạng vẫn cảnh báo được.
-
-\subsection{Lựa chọn công nghệ}
-{\small\begin{longtable}{@{}R{2.3cm}R{3.2cm}R{4.9cm}R{4.7cm}@{}}
-\caption{Phương án đã chọn và phương án bị loại}\\\toprule\textbf{Thành phần}&\textbf{Lựa chọn}&\textbf{Lý do}&\textbf{Đã cân nhắc nhưng loại}\\\midrule\endfirsthead\toprule\textbf{Thành phần}&\textbf{Lựa chọn}&\textbf{Lý do}&\textbf{Đã cân nhắc nhưng loại}\\\midrule\endhead\bottomrule\endfoot
-Vi điều khiển&ESP32&Có Wi-Fi, ADC 12 bit, hai lõi để tách việc đo và việc gửi&ESP8266: một lõi, một chân ADC. Arduino Uno: không có Wi-Fi\\
-Firmware&C++, Arduino, PlatformIO&Build tái lập được, chạy trong CI&Arduino IDE: cấu hình thủ công\\
-Truyền thông&HTTPS + JSON&Mỗi 10 giây một gói, cần phản hồi từng gói&MQTT: phải vận hành broker, chưa cần ở tần suất này\\
-Backend&Python, FastAPI&Kiểm tra bằng JSON Schema, tự sinh tài liệu API&Node.js/Express: phải tự ghép hai phần đó\\
-Cơ sở dữ liệu&SQLite&Một file, đủ cho vài thiết bị&PostgreSQL: phải vận hành server riêng\\
-Micro&GY-MAX4466&Có sẵn mạch khuếch đại, chạy 3,3 V, chỉnh được độ nhạy&--\\
-Giao diện&React, TypeScript&Kiểu dữ liệu chặt, mở được trên điện thoại&Ứng dụng di động riêng: tốn thêm công sức\\
-\end{longtable}}
-
-\needspace{8cm}\subsection{Danh mục vật tư}\label{sec:bom}
-{\small\begin{longtable}{@{}R{4.3cm}R{1.1cm}R{1.9cm}R{1.9cm}R{5.7cm}@{}}
-\caption{Vật tư và chi phí thực tế, chưa gồm phí vận chuyển}\\\toprule\textbf{Vật tư}&\textbf{SL}&\textbf{Đơn giá (đ)}&\textbf{Tiền (đ)}&\textbf{Thông số quyết định, lý do}\\\midrule\endfirsthead\toprule\textbf{Vật tư}&\textbf{SL}&\textbf{Đơn giá (đ)}&\textbf{Tiền (đ)}&\textbf{Thông số quyết định, lý do}\\\midrule\endhead\bottomrule\endfoot
-ESP32 DevKit 30 chân, USB-C&1&156.293&156.293&Hai lõi, Wi-Fi 2,4 GHz, ADC1 dùng được khi bật Wi-Fi\\
-Module micro GY-MAX4466&2&45.000&90.000&2,4--5,5 V, có núm chỉnh độ nhạy; một chiếc dự phòng\\
-Breadboard 830 lỗ&1&35.944&35.944&Lắp thử không cần hàn\\
-Dây nối đực--đực, đực--cái&2 bộ&hai loại&67.306&Để micro tách khỏi mạch\\
-LED đỏ, điện trở 330 $\Omega$&2 gói&hai loại&$\sim$36.500&LED đỏ sáng được với mức $\sim$2,2 V mà GPIO25 cấp\\
-Củ sạc 5 V 2 A, cáp USB-C&1 bộ&$\sim$79.400&$\sim$79.400&Cấp nguồn liên tục, tách khỏi laptop\\
-Hộp nhựa 200$\times$120$\times$75 mm&1&65.000&65.000&Đựng mạch; bản mẫu dùng khi mở nắp\\
-Đồng hồ vạn năng&1&$\sim$95.000&$\sim$95.000&Đo điện áp trước khi nối; dụng cụ dùng lại được\\\midrule
-\textbf{Tổng}&&&\textbf{$\sim$625.000}&Không tính đồng hồ, micro dự phòng và hộp: $\sim$420.000đ\\
-\end{longtable}}
-
-\subsection{Đấu nối và bảng chân kết nối}\label{sec:pin}
-{\small\begin{longtable}{@{}R{5.2cm}R{4.8cm}R{5.0cm}@{}}
-\caption{Bảng chân kết nối}\\\toprule\textbf{Từ}&\textbf{Đến}&\textbf{Ghi chú}\\\midrule\endfirsthead\bottomrule\endfoot
-ESP32 \code{3V3}&Thanh + (hàng 5)&Không dùng \code{VIN} 5 V cho micro\\
-ESP32 \code{GND}&Thanh -- (hàng 5)&\\
-Thanh +, hàng 12&\code{A12}&Cấp \code{VCC} micro\\
-Thanh --, hàng 11&\code{A11}&\code{GND} micro\\
-Micro \code{VCC} / \code{GND} / \code{OUT}&\code{C12} / \code{C11} / \code{C10}&Micro để rời khỏi breadboard\\
-\code{E10}&ESP32 \code{D34} (GPIO34, ADC1)&Tín hiệu; để xa dây USB\\
-ESP32 \code{D25} (GPIO25)&\code{A18}&Điều khiển LED\\
-\code{C18}&\code{C22}&Điện trở 330 $\Omega$\\
-\code{D22} / \code{D23}&Chân dài / chân ngắn của LED&\\
-\code{A23}&Thanh --, hàng 23&\\
-\end{longtable}}
-Trước khi nối \code{OUT} vào GPIO34, nhóm đo được nguồn khoảng 3,3 V và \code{OUT} khoảng 1,65 V lúc yên tĩnh, nằm trong dải đo của ADC.
-\begin{figure}[H]\centering\includegraphics[width=0.72\textwidth]{wiring.jpg}\caption{Mạch thật trong hộp mở nắp: ESP32 bên trái, micro bên phải, LED ở giữa breadboard.}\end{figure}
-
-\subsection{Lược đồ cơ sở dữ liệu}\label{sec:db}
-Hệ thống có một bảng \code{packets}. Vì chỉ có một bảng nên không có khóa ngoại. Sự kiện ồn không lưu thành bảng riêng: gói có thể về muộn sau khi mất mạng, nên tính lại từ gói đã lưu mới luôn đúng.
-{\small\begin{longtable}{@{}R{5.4cm}R{1.8cm}R{7.8cm}@{}}
-\caption{Bảng \code{packets}. Mọi cột đều bắt buộc có giá trị}\\\toprule\textbf{Cột}&\textbf{Kiểu}&\textbf{Ý nghĩa}\\\midrule\endfirsthead\bottomrule\endfoot
-\code{device\_id}&TEXT&Mã thiết bị; khóa chính\\
-\code{boot\_id}&TEXT&UUID của mỗi lần khởi động; khóa chính\\
-\code{sequence}&INTEGER&Số thứ tự gói trong lần khởi động; khóa chính\\
-\code{time\_sync\_status}&TEXT&\code{synced}, \code{unsynced} hoặc \code{monotonic}\\
-\code{measured\_at\_json}&TEXT&Thời điểm bắt đầu đo, đúng như thiết bị gửi\\
-\code{measurement\_sort\_value}&TEXT&Giá trị đã chuẩn hóa để sắp xếp theo thời gian\\
-\code{payload\_json}&TEXT&Gói gốc\\
-\code{received\_at}&TEXT&Giờ server nhận\\
-\end{longtable}}
-\textbf{Khóa chính} (\code{device\_id, boot\_id, sequence}) chống lưu trùng khi gửi lại. \textbf{Chỉ mục} \code{idx\_packets\_device\_time} gồm thiết bị, trạng thái giờ, thời điểm đo giảm dần, \code{boot\_id} và \code{sequence}, phục vụ cả bốn điểm cuối đọc: gói mới nhất, lịch sử, sự kiện và báo cáo đêm.
-
-\needspace{8cm}\subsection{Danh sách điểm cuối API}\label{sec:api}
-{\small\begin{longtable}{@{}R{6.1cm}R{5.6cm}R{3.3cm}@{}}
-\caption{Các điểm cuối, tiền tố \code{/api/v1}}\\\toprule\textbf{Phương thức, đường dẫn}&\textbf{Tham số}&\textbf{Quyền}\\\midrule\endfirsthead\bottomrule\endfoot
-\code{POST /telemetry}&Thân JSON theo telemetry v1&\code{X-Device-Key}\\
-\code{GET /devices/\{id\}/latest}&\code{time\_sync\_status, boot\_id}&\code{X-Read-Key}\\
-\code{GET /devices/\{id\}/history}&\code{time\_sync\_status, boot\_id,} \code{from\_at, to\_at, page\_size, cursor}&\code{X-Read-Key}\\
-\code{GET /devices/\{id\}/events}&\code{from\_at, to\_at, threshold,} \code{match\_device}&\code{X-Read-Key}\\
-\code{GET /devices/\{id\}/} \code{reports/nightly}&\code{night, start, end, tz, threshold,} \code{match\_device}&\code{X-Read-Key}\\
-\end{longtable}}
-\textbf{Mã trạng thái:} 200 đọc thành công; 202 đã nhận hoặc gói trùng giống hệt; 400 sai schema; 401 sai khóa; 403 không có quyền với thiết bị; 404 chưa có dữ liệu; 409 trùng khóa nhưng khác nội dung; 413 gói quá 64 KB. Bộ sưu tập Postman: thư mục \code{backend/postman/}.
-
-\section{Triển khai}
-\subsection{Firmware}
-Lõi 1 đọc ADC khoảng 500 mẫu/giây. Mỗi cửa sổ 50 ms cho một giá trị P2P bằng hiệu của mẫu lớn nhất và nhỏ nhất. Mỗi giây có 20 cửa sổ, lấy trung vị và đỉnh. Lõi 0 gửi gói qua mạng; hai lõi nối với nhau bằng hàng đợi, nên mạng chậm không làm dừng việc đo.
-
-Trung vị được dùng để so mức ồn, vì đỉnh có những xung lẻ khoảng 2000 ngay cả khi phòng yên. Gói chưa gửi được giữ trong RAM (khoảng 7 phút), sau đó ghi vào flash, theo thiết kế giữ được khoảng 26 giờ.
-
-Đèn sáng khi ít nhất 24 trong 30 giây gần nhất có trung vị từ ngưỡng trở lên, và chỉ tắt khi còn dưới 12 giây. Hai mức khác nhau để đèn không nhấp nháy:
-\begin{Verbatim}[fontsize=\small,frame=single]
-// firmware/include/noise_alert.h
-active_ = active_ ? count_ >= kAlertOffSeconds   // 12
-                  : count_ >= kAlertOnSeconds;   // 24
-\end{Verbatim}
-
-Mạch tự tính ngưỡng theo mức nền. Mức nền là L90, tức mức bị vượt trong 90\% của 60 phút gần nhất, một đại lượng quen dùng khi đo tiếng ồn môi trường. Ngưỡng bằng 1,25 lần mức nền và cao hơn nền ít nhất 14 đơn vị. Trong 2 phút đầu sau khi cắm điện, mạch dùng ngưỡng đặt sẵn. Mỗi gói gửi kèm ngưỡng đang dùng, nên web (khi chọn \emph{Match device}) và API (khi gọi với \code{match\_device=true}) đánh giá theo đúng ngưỡng của mạch. Hai đêm đầu chạy với ngưỡng cố định, trước khi có phần này.
-
-\subsection{Backend và bảo mật}
-API kiểm tra mỗi gói theo JSON Schema rồi mới lưu. Mỗi thiết bị có khóa riêng gắn với mã thiết bị; khóa đọc chỉ xem được thiết bị cho phép. Caddy đứng trước API để cung cấp HTTPS và đăng nhập web. Firmware chỉ tin chứng chỉ do CA riêng của nhóm ký. Mật khẩu Wi-Fi và các khóa nằm ngoài Git.
-
-Trên máy mới, hệ thống dựng bằng hai lệnh: \code{deploy/setup.sh} (tạo khóa, chứng chỉ) và \code{docker compose up -d --build}. Các lần chạy với mạch dùng API chạy trực tiếp trên laptop, Caddy chạy trong container; nhóm \textbf{chưa} chạy mạch với toàn bộ hệ thống trong Docker Compose.
-
-\subsection{Giao diện}\label{sec:ui}
-\begin{figure}[H]\centering\includegraphics[width=0.86\textwidth]{dashboard-music.png}\caption{Theo dõi trực tiếp, dữ liệu thật ngày 27/12. Đường xanh là trung vị, đường đỏ là đỉnh, nét đứt là ngưỡng 55. Vùng cam là đợt nhạc thử lúc 11:30. Web tách thành hai đợt vì có đoạn mức đo xuống dưới ngưỡng; web không dùng mức tắt 12 giây như đèn.}\end{figure}
-\begin{figure}[H]\centering\includegraphics[width=0.86\textwidth]{dashboard-night.png}\caption{Báo cáo đêm 26--27/12 với ngưỡng 55. Web đếm 2815 gói vì tính cả gói bắt đầu ngay trước 00:11; bảng \ref{tab:dem} đếm 2814 gói bắt đầu trong khung.}\end{figure}
-
-\section{Kiểm thử và kết quả}
-\subsection{Kế hoạch ba mức}
-{\small\begin{tabular}{@{}R{3.0cm}R{8.0cm}R{4.0cm}@{}}\toprule
-\textbf{Mức}&\textbf{Nội dung}&\textbf{Quy mô}\\\midrule
-Đơn vị&API, lưu trữ, sự kiện, báo cáo đêm; simulator; tính đặc trưng, cảnh báo và bộ đệm của firmware&72 test backend, 13 simulator, test C++\\
-Tích hợp&Simulator và gói do mã C++ tạo ra gửi vào API thật&5 test\\
-Hệ thống&Mạch thật, Wi-Fi thật, âm thanh thật, chạy qua đêm&Các mục dưới đây\\\bottomrule
-\end{tabular}}
-
-\subsection{Phản ứng với âm thanh}
-{\small\begin{longtable}{@{}R{6.8cm}R{1.8cm}R{1.8cm}R{4.6cm}@{}}
-\caption{Trung vị P2P khi yên và khi có âm thanh}\\\toprule\textbf{Điều kiện}&\textbf{Yên}&\textbf{Có âm}&\textbf{Nhận xét}\\\midrule\endfirsthead\bottomrule\endfoot
-25/12, loa cách 10 cm, lần 1&46,7&81,3&Phân biệt rõ\\
-25/12, loa cách 10 cm, lần 2&43,1&80,4&Lặp lại được\\
-26/12, nhạc cách 1 m, trước khi tăng độ nhạy&19&24&Chưa đủ để đặt ngưỡng\\
-27/12 11:30, nhạc nhỏ cách 1 m, độ nhạy đang dùng&46&61&Chọn ngưỡng cố định 55\\
-27/12 16:31, nhạc, không ghi khoảng cách và âm lượng&53&71&Ngưỡng tự động 63\\
-\end{longtable}}
-Bài thử ngày 27/12 dùng nhạc vừa đủ nghe, coi như mức nhỏ nhất có thể làm phiền giấc ngủ. Nhạc bật lúc 11:30:00, tắt lúc 11:32:00. Đèn sáng lúc 11:30:30 và tắt lúc 11:32:17; tính từ dữ liệu là 11:30:27 và 11:32:15. Bài này mới thử một lượt, với độ nhạy đang dùng và ngưỡng cố định 55.
-
-Ngưỡng tự động được thử trên mạch thật cùng ngày. Bản đầu dùng hệ số 1,5: nhạc có trung vị 72 trên nền 56 mà đèn không sáng, vì ngưỡng là 77. Nhóm coi mức nhạc đó là ồn nên hạ hệ số xuống 1,25 và đặt khoảng cách tối thiểu 14 đơn vị. Với bản mới, mạch cắm điện lúc 16:01:30 và tự đổi ngưỡng từ 70 xuống 64 sau 2 phút. Trong đợt nhạc lúc 16:31, tính từ dữ liệu thì đèn sáng từ 16:31:21 đến 16:33:26; người theo dõi xác nhận đèn thật sáng và tắt gần đúng các giờ này, không ghi giờ tới giây. Video quay lúc 17:00 cho phép so chính xác hơn: đèn sáng lúc 17:00:56 và tắt lúc 17:01:32, khớp với kết quả tính từ dữ liệu trong khoảng 1 giây. Trong video, lời nói trước khi bật nhạc cũng được tính là ồn, nên không dùng video để đo thời gian từ lúc bật nhạc tới lúc đèn sáng.
-
-\subsection{Tình huống bất lợi}
-{\small\begin{longtable}{@{}R{3.0cm}R{5.8cm}R{6.2cm}@{}}
-\caption{Kết quả các tình huống bất lợi}\\\toprule\textbf{Tình huống}&\textbf{Cách thử}&\textbf{Kết quả}\\\midrule\endfirsthead\toprule\textbf{Tình huống}&\textbf{Cách thử}&\textbf{Kết quả}\\\midrule\endhead\bottomrule\endfoot
-Mất Wi-Fi&Tắt router 1,5 phút (27/12)&Không mất, không trùng; bù xong 5,5 phút sau khi bật lại\\
-Dừng server&Tắt 17 phút (26/12)&Bù đủ 101/101 gói trong khoảng 36 giây\\
-Chứng chỉ sai&Dùng chứng chỉ giả gần 2 phút (27/12)&Mạch không gửi; sau đó bù đủ 12/12 gói\\
-Dữ liệu sai&Test tự động&Trả mã 400 và chỉ rõ trường sai\\
-Tải đột biến&50 thiết bị giả lập, mỗi thiết bị 20 gói&Lưu 1000/1000 gói; p95 dưới 450 ms\\
-Mất điện&Rút củ sạc rồi cắm lại&Tự chạy tiếp. Nếu đang mất mạng, các gói còn trong RAM (đến khoảng 7 phút) sẽ mất\\
-\end{longtable}}
-
-\subsection{Chạy thử ba đêm}
-Theo thống nhất với giảng viên, nhóm chạy thử ba đêm. Ba đêm rời nhau, không phải chạy liên tục.
-{\small\begin{longtable}{@{}R{4.6cm}R{3.4cm}R{3.4cm}R{3.4cm}@{}}
-\caption{Nhật ký vận hành}\label{tab:dem}\\\toprule&\textbf{Đêm 1 (25/12)}&\textbf{Đêm 2 (26--27/12)}&\textbf{Đêm 3 (27--28/12)}\\\midrule\endfirsthead\bottomrule\endfoot
-Khoảng đo&02:22--08:43&00:11--08:00&23:00--07:00\\
-Gói lưu / gói tạo&2290/2290&2814/2814&2880/2880\\
-Khoảng trống dài nhất&0 giây (*)&0 giây&0 giây\\
-Khởi động lại&0&0&0\\
-Trung vị từng giờ&24--34&28--39&51--57\\
-Số đợt ồn&0 (ngưỡng 55)&3 (ngưỡng 55)&5 (tự động, 60--65)\\
-\end{longtable}}
-(*) Báo cáo của đêm 1 hiện khoảng trống 51 giây ngay sau khi khởi động. Đó là do gói đầu mang giờ sớm hơn thực tế 51 giây (mục \ref{sec:loi}, lỗi 6); giờ server nhận cho thấy hai gói đầu đến cách nhau 10 giây. Các đêm khác nhau về chỗ đặt hoặc độ nhạy nên không so mức ồn và số đợt ồn với nhau. Nguồn của các đợt ồn đêm 2 và đêm 3 không rõ vì không có người theo dõi. Đêm 3 là đêm đầu tiên dùng ngưỡng tự động; 5 đợt ồn dài tổng cộng 3 phút 51 giây. Cũng dữ liệu đêm đó, nếu tính với ngưỡng cố định 55 thì có 22 đợt, vì mức nền đêm 3 (trung vị 54) đã sát 55.
-
-\textbf{Ba chỉ tiêu độ tin cậy, tính cho ba đêm:}
-\begin{enumerate}
-\item Tỉ lệ gói tới đích: 7984/7984 (100\%).
-\item Chạy liên tục dài nhất không khởi động lại: 14 giờ 58 phút (16:01 ngày 27/12 đến 07:00 ngày 28/12, lúc lấy số liệu mạch vẫn đang chạy).
-\item Can thiệp thủ công trong ba khoảng đo: không ghi nhận lần nào. Ngoài ba khoảng đó, nhóm có nhiều lần dời chỗ, chỉnh độ nhạy và nạp lại.
-\end{enumerate}
-
-\subsection{Kịch bản demo}\label{sec:demo}
-{\small\begin{longtable}{@{}R{0.8cm}R{6.3cm}R{7.9cm}@{}}
-\caption{Kịch bản demo trực tuyến, khoảng 2 phút 30 giây}\\\toprule&\textbf{Thao tác}&\textbf{Kết quả mong đợi}\\\midrule\endfirsthead\bottomrule\endfoot
-0&Mạch đã chạy ít nhất một giờ, phòng yên; ô \emph{Match device} trên web được chọn&Web dùng đúng ngưỡng mạch đang dùng\\
-1&Quay camera vào mạch, mở web&Web ghi LIVE; đèn tắt\\
-2&Bật nhạc cách micro 1 m, đúng âm lượng đã tập&Đường xanh vượt đường ngưỡng, đèn chưa sáng ngay\\
-3&Chờ khoảng 30 giây&Đèn sáng; web hiện \emph{Sustained noise detected} chậm hơn một chút\\
-4&Tắt nhạc&Đèn tắt sau khoảng 20 giây\\
-5&Mở \emph{Nightly Report} của đêm trước&Có thời gian đo, số gói thiếu và các đợt ồn\\
-\end{longtable}}
-Nếu đèn không sáng sau 40 giây hoặc web mất kết nối, nhóm chuyển sang video quay sẵn trên mạch thật và nói rõ đó là video.
-
-\section{Nhật ký lỗi và bài học}\label{sec:loi}
-{\small\begin{longtable}{@{}R{0.5cm}R{4.3cm}R{5.5cm}R{4.6cm}@{}}
-\caption{Lỗi đã gặp. Bản đầy đủ: \code{docs/error-log.md}}\\\toprule&\textbf{Hiện tượng}&\textbf{Nguyên nhân và khắc phục}&\textbf{Bài học}\\\midrule\endfirsthead\toprule&\textbf{Hiện tượng}&\textbf{Nguyên nhân và khắc phục}&\textbf{Bài học}\\\midrule\endhead\bottomrule\endfoot
-1&API nhận dữ liệu thật nhưng web báo 404 và STALE&Gói chưa có giờ thật vì ESP32 không có đồng hồ thời gian thực. Thêm NTP&Simulator luôn có giờ chuẩn nên che mất lỗi\\
-2&Nhạc cách 1 m không khác lúc yên&Có thể do độ nhạy thấp; đã tăng và đo lại&Ghi lại khoảng cách, âm lượng và lặp lại phép thử\\
-3&Mất 13/267 gói (khoảng 5\%)&Mạng nghẽn tới 41 giây, mỗi gói chỉ gửi một lần. Đã thêm gửi lại. \textbf{Chưa rõ vì sao mạng nghẽn}&Gửi lại chỉ an toàn khi server chống trùng\\
-4&Điểm trên biểu đồ sớm khoảng 9 giây&Web hiểu sai \code{measured\_at} là cuối gói. Đã sửa&Hai phía phải đọc cùng một bản quy ước\\
-5&Gói về muộn không hiện trên web&Web chỉ hỏi gói mới nhất. Nay tải lại lịch sử mỗi 20 giây&Gửi bù thì phía hiển thị cũng phải chờ dữ liệu cũ\\
-6&Gói đầu sau khởi động lại mang giờ sai khoảng 51 giây&Có thể do đồng hồ giữ giá trị cũ. Nay chỉ tin giờ sau khi NTP trả lời&Giờ trông hợp lý chưa chắc đã đúng\\
-7&Rút ra cắm lại là mức nền đổi: 31, 40, 32&\textbf{Chưa rõ nguyên nhân}; nghi dây nối hoặc nguồn. Giữ nguyên điện sau khi chỉnh&Ngưỡng cố định dễ lệch, nên mạch tự đo nền\\
-8&Mở cổng serial làm mạch khởi động lại, mất khoảng 15 gói&Mở cổng làm mạch bị reset. Không mở cổng khi đang đo&Việc quan sát cũng có thể làm hỏng phép đo\\
-\end{longtable}}
-
-\section{Đánh giá}
-\textbf{So với mục tiêu.} Các yêu cầu FR1--FR8 và NFR1--NFR4 đều đã đạt với bằng chứng ở mục \ref{sec:yc}. Đợt chạy thử gồm ba đêm rời, chưa phải chạy liên tục nhiều ngày.
-
-\textbf{Ưu điểm.} Không truyền âm thanh; mất mạng vẫn đo và cảnh báo; dữ liệu thiếu được thể hiện là thiếu; đã theo dõi một gói thật từ mạch tới web.
-
-\textbf{Hạn chế.}
-\begin{itemize}
-\item Mức đo là tương đối. Nhạc nhỏ ở 1 m chỉ gấp khoảng 1,3 lần mức nền, gần giới hạn phát hiện. Khi phòng rất yên, tiếng ồn phải gấp khoảng 1,6 lần mức nền thì đèn mới sáng ổn định. Đổi hướng micro thì chỉ còn 1,1--1,2 lần.
-\item Trong 2 phút đầu sau khi cắm điện, mạch dùng ngưỡng đặt sẵn nên có thể báo nhầm. Ngưỡng tự động coi tiếng ồn đều kéo dài hơn khoảng 54 phút là nền; trong giờ đầu sau khi cắm điện thì sớm hơn. Khi nền tăng hẳn, ví dụ do chỉnh độ nhạy, đèn có thể sáng tới khoảng 54 phút. Các hệ số được chọn từ chính dữ liệu của nhóm.
-\item Chưa chạy liên tục nhiều ngày; chưa thử ngắt mạng nhiều giờ; chưa thử gói trong flash có còn sau khi mất điện.
-\item Khóa trong ESP32 chưa mã hóa; API chưa giới hạn tần suất gọi.
-\item Nhóm chưa lượng hóa lợi ích và chưa phân tích độ nhạy hai kịch bản.
-\item Chưa có nhóm khác dựng lại hệ thống từ tài liệu.
-\end{itemize}
-
-\textbf{Rủi ro chính.} Chỉ có một mạch mẫu và chưa có ESP32 dự phòng; demo từ nhà phụ thuộc mạng, nên có video dự phòng. Sổ rủi ro đầy đủ: \code{docs/risk-register.md}.
-
-\section{Kết luận và hướng phát triển}
-Nhóm đã làm được một hệ thống chạy trọn luồng với mạch và dữ liệu thật: đo tại chỗ, gửi qua HTTPS, lưu, hiển thị, cảnh báo và báo cáo đêm. Ba đêm chạy thử lưu đủ 7984/7984 gói.
-
-Các bước tiếp theo:
-\begin{enumerate}
-\item Kiểm tra ngưỡng tự động trên dữ liệu mới, ở nhiều phòng và nhiều loại tiếng ồn.
-\item Ghi flash sớm hơn để giảm phần mất khi mất điện; thử ngắt mạng nhiều giờ.
-\item Nhờ nhóm khác dựng lại theo hồ sơ bàn giao (\code{docs/handover.md}).
-\item Chốt mã nguồn rồi chạy liên tục nhiều ngày.
-\end{enumerate}
-
-\section{Phân công công việc}
-{\small\begin{tabular}{@{}R{4.4cm}R{10.6cm}@{}}\toprule
-\textbf{Thành viên}&\textbf{Phần đã làm}\\\midrule
-Nguyễn Ngọc Tuấn Anh (\code{nnta301})&API và cơ sở dữ liệu; quy trình repo, CI; lắp mạch, đo thử; đồng bộ giờ, gửi lại và gửi bù; cảnh báo, báo cáo đêm; HTTPS và Docker\\
-Nguyễn Hải Yến Nhi (\code{nhiyen26})&Quy ước dữ liệu telemetry và dữ liệu mẫu; dashboard theo dõi trực tiếp; CI cho dashboard\\
-Nguyễn Phong (\code{nguyenphongg233})&Firmware ban đầu: lấy mẫu, tính đặc trưng, gửi gói; bộ giả lập thiết bị; test tích hợp với API\\\bottomrule
-\end{tabular}}
-
-Bảng lập theo lịch sử commit và pull request của kho mã nguồn.
-
-\section{Tài liệu tham khảo}
-\begin{enumerate}[label={[\arabic*]}]
-\item Bài giảng IoT và ứng dụng (IT4735), Chương 5, Đại học Bách khoa Hà Nội, 2026.
-\item Espressif Systems, \emph{ESP32 Series Datasheet}.
-\item Analog Devices (Maxim Integrated), \emph{MAX4465--MAX4469 Datasheet}.
-\item Tài liệu FastAPI: \url{https://fastapi.tiangolo.com}
-\item Tài liệu SQLite: \url{https://www.sqlite.org/docs.html}
-\item Tài liệu Caddy: \url{https://caddyserver.com/docs}
-\end{enumerate}
+    % MỞ ĐẦU
+    \hypersetup{pageanchor=false}
+    \input{MoDau/Bia}
+    \input{MoDau/CamOnvaTomTat}
+    \input{MoDau/MucLuc}
+    \thesispagenumbering{roman}
+    \hypersetup{pageanchor=true}
+    \input{MoDau/DanhMucKyHieuVaChuVietTat}
+    \input{MoDau/DanhMucHinhVe}
+    \input{MoDau/DanhMucBangBieu}
+    \thesispagenumbering{arabic}
+    % NỘI DUNG
+    \input{NoiDung/Chuong1}
+    \input{NoiDung/Chuong2}
+    \input{NoiDung/Chuong3}
+    \input{NoiDung/Chuong4}
+    \input{NoiDung/Chuong5}
+    \input{NoiDung/Chuong6}
+    \input{NoiDung/Chuong7}
+    % KẾT THÚC
+    \input{KetThuc/KetLuan}
+    \input{KetThuc/TaiLieuThamKhao}
+    \input{KetThuc/PhuLuc}
 \end{document}

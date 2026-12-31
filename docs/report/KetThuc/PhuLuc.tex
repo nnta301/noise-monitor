@@ -1,0 +1,144 @@
+\phantomsection\section*{\centering PHỤ LỤC}
+\addcontentsline{toc}{section}{\numberline{}PHỤ LỤC}
+\setcounter{table}{0}
+\renewcommand{\thetable}{A.\arabic{table}}
+
+Phụ lục tổng hợp bảng tra cứu tám thành phần hồ sơ kỹ thuật (Bảng~\ref{tab:a1_dossier}), đối chiếu sáu phần hồ sơ bàn giao (Bảng~\ref{tab:a2_handover}), trạng thái danh mục kiểm tra an toàn thông tin (Bảng~\ref{tab:a3_sec}), ví dụ gói tin mẫu, các lệnh dựng lại hệ thống và bảng xử lý sự cố (Bảng~\ref{tab:a6_trouble}).
+
+\subsection*{A1. Vị trí của tám thành phần hồ sơ kỹ thuật bắt buộc}
+{\small\renewcommand{\arraystretch}{0.92}
+\begin{longtable}{@{}C{0.9cm}R{5.4cm}R{7.4cm}@{}}
+\caption[Tra cứu tám thành phần hồ sơ kỹ thuật]{Tra cứu tám thành phần hồ sơ kỹ thuật trong báo cáo (theo Mục~5.3.1~\cite{course_ch5})}\label{tab:a1_dossier}\\
+\toprule
+\textbf{STT} & \textbf{Thành phần hồ sơ kỹ thuật} & \textbf{Vị trí trong báo cáo} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{STT} & \textbf{Thành phần hồ sơ kỹ thuật} & \textbf{Vị trí trong báo cáo} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+(1) & Bảng yêu cầu chức năng và phi chức năng & Chương~2: Bảng~\ref{tab:fr} (FR1--FR8) và Bảng~\ref{tab:nfr} (NFR1--NFR9) \\
+(2) & Danh mục vật tư (BOM) & Chương~3, Mục~\ref{sec:bom}: Bảng~\ref{tab:bom} \\
+(3) & Sơ đồ kiến trúc tổng thể bốn lớp & Chương~3, Mục~\ref{sec:kt}: Hình~\ref{fig:arch4} \\
+(4) & Sơ đồ đấu nối và bảng chân kết nối & Chương~3, Mục~\ref{sec:pin}: Hình~\ref{fig:wiring_schematic}, Bảng~\ref{tab:pinout} và Hình~\ref{wiring.jpg} \\
+(5) & Lược đồ cơ sở dữ liệu và chỉ mục & Chương~3, Mục~\ref{sec:db}: Bảng~\ref{tab:db_schema} \\
+(6) & Danh sách điểm cuối API và Postman & Chương~3, Mục~\ref{sec:api}: Bảng~\ref{tab:api} và thư mục \code{backend/postman/} \\
+(7) & Ảnh chụp giao diện và kịch bản demo & Chương~4, Mục~\ref{sec:ui} (Hình~\ref{dashboard-real.png}--\ref{dashboard-night3.png}) và Chương~5, Mục~\ref{sec:demo} (Bảng~\ref{tab:demo}) \\
+(8) & Nhật ký lỗi và bài học kinh nghiệm & Chương~6, Mục~\ref{sec:loi}: Bảng~\ref{tab:error_log} (13 mục lỗi) \\
+\end{longtable}
+}
+
+\subsection*{A2. Vị trí sáu phần của hồ sơ bàn giao}
+Hồ sơ bàn giao nằm tại \code{docs/handover.md} (Mục~5.7.5~\cite{course_ch5}); phép thử bàn giao với nhóm khác \textbf{chưa được thực hiện}.
+
+{\small\renewcommand{\arraystretch}{0.92}
+\begin{longtable}{@{}C{1.0cm}R{4.3cm}R{8.4cm}@{}}
+\caption[Đối chiếu sáu phần hồ sơ bàn giao]{Đối chiếu sáu phần của hồ sơ bàn giao trong kho mã và báo cáo}\label{tab:a2_handover}\\
+\toprule
+\textbf{Phần} & \textbf{Nội dung bàn giao} & \textbf{Vị trí tài liệu trong kho mã và báo cáo} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Phần} & \textbf{Nội dung bàn giao} & \textbf{Vị trí tài liệu trong kho mã và báo cáo} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+(1) & Hướng dẫn dựng lại hệ thống & \code{deploy/README.md} (máy chủ), \code{firmware/README.md} (thiết bị), và Phụ lục~A5. \\
+(2) & Sơ đồ kiến trúc và đấu nối đúng thực tế & \code{docs/architecture.md}, \code{docs/hardware.md}, cùng Hình~\ref{fig:arch4}, Hình~\ref{fig:wiring_schematic} và Bảng~\ref{tab:pinout}. \\
+(3) & Danh sách tài sản & Mục \emph{Assets} (\code{docs/handover.md}): 1 ESP32 (\code{20:9B:A9:xx:xx:xx}, không dự phòng), 2 GY-MAX4466 (1 dùng, 1 dự phòng), LED + trở 330~$\Omega$, breadboard, củ sạc 5~V 2~A, laptop server; firmware 27/12 16:00 (\code{esp32dev\_example}, HTTPS, \code{NOISE\_ALERT\_AUTO=true}). \\
+(4) & Hướng dẫn sử dụng hằng ngày & Mục \emph{Daily use} (\code{docs/handover.md}): thiết lập tối, đọc dashboard, xem báo cáo sáng, lưu ý an toàn. \\
+(5) & Xử lý sự cố thường gặp & \code{docs/handover.md}, \code{docs/operations.md} và Phụ lục~A6 (Bảng~\ref{tab:a6_trouble}). \\
+(6) & Hồ sơ an toàn thông tin & \code{docs/operations.md}, \code{docs/handover.md} và Phụ lục~A3 (Bảng~\ref{tab:a3_sec}). \\
+\end{longtable}
+}
+
+\subsection*{A3. Trạng thái danh mục kiểm tra an toàn thông tin}
+{\small\renewcommand{\arraystretch}{0.90}
+\begin{longtable}{@{}C{2.3cm}R{11.7cm}@{}}
+\caption[Danh mục kiểm tra an toàn thông tin]{Danh mục kiểm tra an toàn thông tin ngày 27/12/2026 (\code{docs/operations.md}; 5 mục mở giữ nguyên)}\label{tab:a3_sec}\\
+\toprule
+\textbf{Trạng thái} & \textbf{Nội dung kiểm tra} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Trạng thái} & \textbf{Nội dung kiểm tra} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Đã xong & Các tệp bí mật (\code{.env}, \code{deploy/secrets/}, \code{config.local.h}) không nằm trong Git. \\
+Đã xong & Mỗi thiết bị có khóa riêng gắn với \code{device\_id}; truy vấn đọc dùng khóa khác tách biệt. \\
+Đã xong & Thiết bị gửi dữ liệu qua HTTPS và từ chối chứng chỉ không hợp lệ (đã thử trên mạch thật). \\
+Đã xong & Dữ liệu đầu vào được kiểm tra chặt theo JSON Schema và giới hạn tối đa 64~KB. \\
+Đã xong & Không lưu trữ và không truyền âm thanh thô ở mọi lớp. \\
+\textbf{Chưa xong} & Chỉ mở cổng HTTPS với máy khác (trong lúc phát triển, API vẫn lắng nghe cổng 8000 trong mạng LAN). \\
+\textbf{Chưa xong} & Mã hóa khóa trên ESP32 (hiện khóa nằm dạng rõ trong flash, người cầm trực tiếp mạch có thể đọc). \\
+\textbf{Chưa xong} & Giới hạn tần suất yêu cầu (\emph{rate limiting}) trên API. \\
+\textbf{Chưa xong} & Có bản sao lưu CSDL định kỳ lưu trên ổ đĩa khác. \\
+\textbf{Chưa xong} & Quy trình thay toàn bộ khóa khi mất thiết bị/laptop hoặc chuyển giao chủ sở hữu (mới ghi quy ước, chưa vận hành). \\
+\end{longtable}
+}
+
+\subsection*{A4. Ví dụ gói tin Telemetry v1 mẫu}
+\begin{lstlisting}[basicstyle=\ttfamily\fontsize{8}{9.4}\selectfont, caption={Gói tin Telemetry v1 giả lập (\texttt{docs/contracts/telemetry.md}, không phải đo thật)}]
+{
+  "schema_version": "v1", "device_id": "20:9B:A9:xx:xx:xx",
+  "boot_id": "550e8400-e29b-41d4-a716-446655440000", "sequence": 42,
+  "measured_at": "2026-10-19T22:00:00Z", "timezone": "Asia/Ho_Chi_Minh",
+  "time_sync_status": "synced", "alert_threshold": 63,
+  "median_p2p": [120, 132, 118, 125, 140, 121, 130, 128, 119, null],
+  "peak_p2p": [145, 160, 142, 150, 4095, 145, 155, 150, 140, null],
+  "quality_flags": ["ok", "ok", "ok", "ok", "clipping",
+                    "ok", "ok", "ok", "ok", "missing"]
+}
+\end{lstlisting}
+
+\needspace{4cm}
+\subsection*{A5. Các lệnh dựng lại hệ thống, sao lưu và kiểm thử}
+\begin{lstlisting}[basicstyle=\ttfamily\fontsize{8}{9.4}\selectfont, caption={Các lệnh dựng máy chủ, biên dịch firmware, sao lưu CSDL và kiểm thử cục bộ}]
+# 1. Dung may chu (Docker Compose + Caddy HTTPS, 2 lenh)
+bash deploy/setup.sh <server-ip> <device-id>
+docker compose up -d --build
+# 2. Sao luu nong CSDL SQLite khi dich vu dang chay
+docker compose exec api python -c \
+  "import sqlite3; sqlite3.connect('noise-monitor.sqlite3').execute(\"VACUUM INTO 'backup.sqlite3'\")"
+docker compose cp api:/data/backup.sqlite3 ./backup.sqlite3
+docker compose exec api rm backup.sqlite3
+# 3. Cau hinh va bien dich firmware ESP32 (PlatformIO)
+cp firmware/include/config.example.h firmware/include/config.local.h
+cp deploy/secrets/noise_ca.h firmware/include/noise_ca.local.h
+.venv/bin/pio run -d firmware -e esp32dev_example
+# 4. Chay kiem thu tu dong backend, schema va simulator
+.venv/bin/python scripts/validate_schema.py
+.venv/bin/python -m pytest backend/tests
+.venv/bin/python -m unittest discover -s scripts/tests -v
+\end{lstlisting}
+
+\subsection*{A6. Bảng hướng dẫn xử lý sự cố thường gặp}
+{\small\renewcommand{\arraystretch}{0.90}
+\begin{longtable}{@{}R{4.4cm}R{9.6cm}@{}}
+\caption[Bảng xử lý sự cố thường gặp]{Bảng xử lý sự cố thường gặp khi vận hành hệ thống (\code{docs/operations.md})}\label{tab:a6_trouble}\\
+\toprule
+\textbf{Triệu chứng} & \textbf{Cách kiểm tra và xử lý} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Triệu chứng} & \textbf{Cách kiểm tra và xử lý} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Dashboard hiển thị \textbf{STALE / OFFLINE} & Kiểm tra nguồn điện thiết bị, kết nối Wi-Fi, sau đó chạy \code{docker compose ps}. Thiết bị tự lưu đệm tới $\sim$26~giờ và sẽ gửi bù khi kết nối lại. \\
+Dashboard hiện thông báo không kết nối API & Máy chủ API không truy cập được; các số liệu hiển thị lúc này chỉ là dữ liệu mẫu, không phải đo thật. Kiểm tra máy chủ và proxy. \\
+Nhật ký thiết bị báo \code{http\_status=401} & Khóa \code{NOISE\_DEVICE\_KEY} trên ESP32 không khớp khóa cấu hình trên máy chủ. \\
+Nhật ký thiết bị báo \code{http\_status=-1} & Sai địa chỉ máy chủ, bị tường lửa chặn, hoặc chứng chỉ máy chủ không do CA trong \code{NOISE\_CA\_CERT} ký. \\
+Gói tin duy trì \code{sync=monotonic} lâu & Mạng Wi-Fi đang chặn lưu lượng NTP ra ngoài; kiểm tra kết nối Internet của router. \\
+Mức đo luôn bằng 0 hoặc \code{missing} & Kiểm tra lại đấu nối chân \code{VCC}, \code{GND}, \code{OUT} của micro GY-MAX4466 theo Bảng~\ref{tab:pinout}. \\
+Biểu đồ nhiễu cao dù phòng yên tĩnh & Đưa dây tín hiệu micro (\code{E10}--GPIO34) ra xa dây USB; thử đổi sang củ sạc 5~V khác thay vì cổng USB laptop. \\
+Đèn LED không bao giờ sáng & Kiểm tra cực tính chân dài/ngắn của LED (D22/D23), kết nối GPIO25, và kiểm tra ngưỡng thực tế trên web khi bật \emph{Match device} (âm thanh có thể chưa đủ lớn vượt ngưỡng). \\
+\end{longtable}
+}
+\clearpage

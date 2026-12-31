@@ -1,0 +1,165 @@
+\chaptercustom{4}{TRIỂN KHAI HỆ THỐNG}
+Chương này trình bày chi tiết quá trình hiện thực hóa các thành phần chính của hệ thống Noise Monitor gồm firmware ESP32 hai lõi, máy chủ FastAPI và quy ước dữ liệu, bảng điều khiển web React, đóng gói triển khai qua Caddy và Docker Compose, cùng quy trình tích hợp liên tục (CI).
+
+\subsection{Triển khai firmware ESP32}
+Firmware được viết bằng C++17 trên khung Arduino và quản lý bằng PlatformIO (\code{firmware/platformio.ini}, ghim \code{espressif32@6.12.0} và \code{ArduinoJson@6.21.5})~\cite{platformio}. Toàn bộ logic xử lý tín hiệu, cảnh báo, tính ngưỡng $L_{90}$, đóng gói và lưu đệm được tách vào các tệp tiêu đề độc lập với phần cứng trong \code{firmware/include/} để kiểm thử trực tiếp trên máy tính trước khi nạp xuống mạch.
+
+\subsubsection{Kiến trúc hai lõi FreeRTOS, hàng đợi và bộ đệm}
+Một lỗi phổ biến của firmware IoT là đặt việc đọc cảm biến và gửi mạng trong cùng một vòng lặp; khi Wi-Fi hoặc bắt tay TLS chậm vài giây, thiết bị bỏ sót mẫu đo~\cite{course_ch5}. Để tách hoàn toàn hai miền thời gian này, hàm \code{setup()} trong \code{firmware/src/main.cpp} tạo hai tác vụ FreeRTOS ghim cố định trên hai lõi của ESP32:
+\begin{itemize}
+    \item \textbf{Tác vụ \code{sample} (lõi~1, độ ưu tiên~2, ngăn xếp 6144~byte):} đọc ADC1 ở GPIO34 với độ phân giải 12~bit và suy hao \code{ADC\_11db}, tính đặc trưng từng giây, cập nhật mức nền $L_{90}$, điều khiển đèn LED trên GPIO25 và đẩy gói 10~giây vào hàng đợi FreeRTOS \code{batches} (sức chứa 6~gói = 60~giây) bằng lệnh không chặn (\code{timeout = 0}).
+    \item \textbf{Tác vụ \code{upload} (lõi~0, độ ưu tiên~1, ngăn xếp 12288~byte):} quản lý kết nối Wi-Fi (tắt chế độ ngủ modem \code{WiFi.setSleep(false)} vì mạch dùng nguồn lưới), đồng bộ NTP không chặn, ưu tiên gửi gói mới từ hàng đợi \code{batches} trước để dashboard luôn cập nhật, chuyển gói lỗi vào bộ đệm RAM/flash (\code{noise::Backlog}) và tự động xả bù khi kết nối hồi phục.
+\end{itemize}
+
+Luồng tương tác giữa hai lõi, hàng đợi và bộ đệm hai tầng được minh họa trong Hình~\ref{fig:fw_tasks}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.80, transform shape,
+    blk/.style={draw=accentblue, fill=softblue, rounded corners=2pt, thick, align=center, font=\scriptsize, minimum height=1.15cm, inner sep=3pt},
+    st/.style={draw=accentorange, fill=softorange, rounded corners=2pt, thick, align=center, font=\scriptsize, minimum height=1.0cm, inner sep=3pt},
+    grp/.style={draw=accentblue!75, dashed, rounded corners=3pt, thick},
+    arr/.style={-{Stealth[length=2mm]}, thick, accentblue}
+]
+% Core 1 pipeline
+\node[blk, text width=2.2cm] (adc) at (0, 0) {Đọc ADC1\\GPIO34\\$\sim$500~mẫu/s};
+\node[blk, text width=2.35cm] (win) at (2.85, 0) {20 cửa sổ 50~ms\\P2P = max$-$min\\trung vị, đỉnh};
+\node[blk, text width=2.55cm] (alg) at (5.9, 0) {$L_{90}$ \texttt{Baseline}\\(60~phút) \&\\LED \texttt{SustainedAlert}};
+\node[st, text width=2.2cm] (led) at (5.9, -2.25) {DAC GPIO25\\LED cảnh báo};
+\draw[arr] (adc) -- (win);
+\draw[arr] (win) -- (alg);
+\draw[arr] (alg) -- (led);
+
+% Queue in middle
+\node[st, text width=2.15cm] (q) at (8.95, 0) {Hàng đợi RTOS\\\texttt{batches}\\(6~gói $\times$ 10~s)};
+\draw[arr] (alg) -- (q);
+
+% Core 0 pipeline (generous vertical spacing)
+\node[blk, text width=3.05cm] (up) at (12.4, 0) {Tác vụ \texttt{upload}\\NTP + HTTPS POST\\(ưu tiên gói mới)};
+\node[st, text width=3.05cm] (ram) at (12.4, -2.25) {Đệm RAM (\texttt{Backlog})\\40~gói ($\sim$7~phút)\\bản ghi 96~B + CRC-32};
+\node[st, text width=3.05cm] (fl) at (12.4, -4.5) {LittleFS Flash\\240~khối $\times$ 40~gói\\(9600~gói $\approx$ 26~giờ)};
+
+\draw[arr] (q) -- (up);
+\draw[arr] ([xshift=-0.55cm]up.south) -- node[left=1pt, font=\tiny]{lỗi mạng/5xx} ([xshift=-0.55cm]ram.north);
+\draw[arr] ([xshift=0.55cm]ram.north) -- node[right=1pt, font=\tiny]{gửi bù} ([xshift=0.55cm]up.south);
+\draw[arr] ([xshift=-0.55cm]ram.south) -- node[left=1pt, font=\tiny]{đủ 40~gói} ([xshift=-0.55cm]fl.north);
+\draw[arr] ([xshift=0.55cm]fl.north) -- node[right=1pt, font=\tiny]{đọc khối cũ} ([xshift=0.55cm]ram.south);
+
+% Core bounding boxes
+\node[grp, fit=(adc)(win)(alg)(led), inner sep=7pt, label={[font=\scriptsize\bfseries, text=accentblue]above:Lõi 1 -- Tác vụ \texttt{sample} (ưu tiên 2, không chặn mạng)}] {};
+\node[grp, fit=(up)(ram)(fl), inner sep=7pt, label={[font=\scriptsize\bfseries, text=accentblue]above:Lõi 0 -- Tác vụ \texttt{upload} (ưu tiên 1)}] {};
+\end{tikzpicture}
+\caption[Kiến trúc hai lõi, hàng đợi và bộ đệm của firmware ESP32]{Kiến trúc hai lõi, hàng đợi gói tin và bộ đệm RAM/flash của firmware ESP32.}\label{fig:fw_tasks}
+\end{figure}
+
+\subsubsection{Cửa sổ 50~ms, trung vị so với đỉnh và cờ chất lượng}
+Lõi~1 đặt chu kỳ lấy mẫu mục tiêu 2000~$\mu$s ($\sim$500~mẫu/giây theo cơ chế tốt nhất có thể dưới bộ lập lịch RTOS). Mỗi giây chia thành 20 cửa sổ liên tiếp dài 50~ms; trong từng cửa sổ, lớp \code{noise::Second} chỉ giữ hai biến nguyên \code{low\_} và \code{high\_}, không lưu bất kỳ mảng dạng sóng nào. Kết thúc mỗi cửa sổ, hiệu $\text{P2P} = \text{high\_} - \text{low\_}$ được lưu lại. Sau đủ 20 cửa sổ, hàm \code{finish()} sắp xếp 20 giá trị P2P để tính trung vị (phần nguyên trung bình của phần tử thứ 10 và 11) và đỉnh (phần tử thứ 20). Nếu bất kỳ cửa sổ nào không có mẫu, cả giây đó được đánh dấu cờ \code{missing} và gửi giá trị \code{null} thay vì 0.
+
+\textbf{Vì sao dùng trung vị thay vì đỉnh để so sánh mức ồn:} trong phép thử thực tế, ngay cả khi phòng hoàn toàn yên tĩnh vẫn xuất hiện các xung nhiễu đơn lẻ đạt đỉnh P2P gần 2000 đơn vị ADC. Do đó, đường đỉnh không tách được trạng thái yên tĩnh và trạng thái có tiếng ồn, trong khi trung vị của 20 cửa sổ loại bỏ tự nhiên các xung ngắn dưới 0,5~giây. Đoạn mã thực tế trích từ \code{firmware/include/noise\_features.h} được nêu trong Mã nguồn~1.
+
+\begin{lstlisting}[language=C++, caption={Trích đoạn tính trung vị, đỉnh và cờ chất lượng mỗi giây (\texttt{firmware/include/noise\_features.h})}]
+Feature finish() const {
+  Feature result;
+  result.samples = count_;
+  result.invalid = invalid_;
+  result.clipped = clipped_;
+  result.windows = windows_;
+  if (windows_ != kWindows || missingWindows_) return result;
+  auto sorted = values_;
+  std::sort(sorted.begin(), sorted.begin() + windows_);
+  result.median = (sorted[9] + sorted[10]) / 2;
+  result.peak = sorted[19];
+  result.flag = invalid_ ? "out_of_range" : clipped_ ? "clipping" : "ok";
+  return result;
+}
+\end{lstlisting}
+
+\subsubsection{Cảnh báo ồn kéo dài có độ trễ nhả (hysteresis) và LED DAC}
+Để bỏ qua các âm thanh thoáng qua như tiếng đóng cửa hay ho, quy tắc cảnh báo yêu cầu \textbf{ít nhất 24 trong 30~giây gần nhất} có trung vị lớn hơn hoặc bằng ngưỡng; các giây \code{missing} không bao giờ được tính là ồn. Nếu chỉ dùng một ngưỡng bật/tắt duy nhất, đèn LED sẽ nhấp nháy liên tục khi mức ồn dao động quanh ranh giới. Do đó, lớp \code{noise::SustainedAlert} áp dụng độ trễ nhả (\emph{hysteresis}): đèn chỉ tắt khi số giây ồn trong 30~giây gần nhất giảm xuống dưới~12 (Mã nguồn~2).
+
+\begin{lstlisting}[language=C++, caption={Quy tắc cảnh báo 24/30 giây có độ trễ nhả (\texttt{firmware/include/noise\_alert.h})}]
+bool update(const Feature& feature) {
+  const bool loud = std::strcmp(feature.flag, "missing") != 0 &&
+                    feature.median >= threshold_;
+  count_ += static_cast<unsigned>(loud);
+  count_ -= static_cast<unsigned>(history_[next_]);
+  history_[next_] = loud;
+  next_ = (next_ + 1) % kAlertWindowSeconds;
+  active_ = active_ ? count_ >= kAlertOffSeconds   // 12
+                    : count_ >= kAlertOnSeconds;   // 24
+  return active_;
+}
+\end{lstlisting}
+
+Về phần cứng, đèn LED đỏ được làm mờ bằng chân DAC GPIO25 (\code{dacWrite(25, 170)}, tạo điện áp tĩnh khoảng 2,2~V) thay vì điều chế độ rộng xung PWM. Xung cạnh dốc của PWM có thể ghép nhiễu vào dây tín hiệu tương tự của micro, làm tăng giá trị đọc và gây vòng lặp tự giữ đèn sáng.
+
+\subsubsection{Ngưỡng tự động theo mức nền \texorpdfstring{$L_{90}$}{L90}}
+Thực nghiệm cho thấy mức nền ADC thay đổi khi rút cắm nguồn, đổi vị trí đặt hoặc trôi chậm trong đêm (Chương~6, lỗi 8, 11 và 12). Thay vì giữ một ngưỡng cố định dễ lệch, lớp \code{noise::Baseline} (\code{firmware/include/noise\_baseline.h}) liên tục ước lượng mức nền bằng đại lượng thống kê $L_{90}$ --- mức bị vượt trong 90\% thời gian của 60~phút hợp lệ gần nhất (tương đương phân vị thứ~10 của phân bố mức ồn), là đại lượng chuẩn quen dùng trong đánh giá tiếng ồn môi trường theo ISO~1996-1:2016~\cite{iso1996_1}.
+
+Lớp \code{Baseline} duy trì một bộ đệm vòng 3600~giây kết hợp mảng tần suất 4096 ô (chiếm $\sim$15~KB, khai báo \code{static} để không tràn ngăn xếp tác vụ). Từ giá trị $L_{90}$ cập nhật mỗi giây, ngưỡng cảnh báo $T$ (làm tròn số nguyên) được tính theo công thức~\eqref{eq:threshold}:
+\begin{equation}
+T = \min\Big(4095,\; \max\Big(\Big\lfloor \frac{125 \cdot L_{90} + 50}{100} \Big\rfloor,\; L_{90} + 14\Big)\Big)
+\label{eq:threshold}
+\end{equation}
+
+Hệ số 1,25 giúp ngưỡng tỷ lệ theo mức nền khi phòng ồn hơn, còn biên cộng tối thiểu 14 đơn vị giữ ngưỡng đủ cách biệt khi phòng rất yên ($L_{90} < 58$). Trong 120~giây hợp lệ đầu tiên sau khi cắm điện (2~phút), mạch dùng ngưỡng khởi đầu đặt sẵn (\code{NOISE\_ALERT\_MEDIAN}, ví dụ 70). Ngưỡng chỉ được cập nhật giữa các gói 10~giây và gắn kèm vào trường \code{alert\_threshold} của từng gói, nhờ vậy API (\code{match\_device=true}) và web (\emph{Match device}) áp dụng đúng ngưỡng mà mạch đã dùng. Mã nguồn~3 trích phần tính phân vị và ngưỡng của \code{Baseline}.
+
+\begin{lstlisting}[language=C++, caption={Cập nhật mức nền $L_{90}$ và tính ngưỡng (\texttt{firmware/include/noise\_baseline.h})}]
+const unsigned rank = stored_ * kBackgroundQuietPercent / 100; // 10%
+unsigned seen = 0;
+int level = 0;
+while ((seen += counts_[level]) <= rank) ++level;
+level_ = level;
+// Trong ham threshold():
+return std::min(kAdcMax, std::max((level_ * kThresholdPercent + 50) / 100,
+                                  level_ + kThresholdMinMargin));
+\end{lstlisting}
+
+Nhược điểm cố hữu của $L_{90}$ trên cửa sổ 60~phút là một nguồn ồn đều đặn kéo dài hơn $\sim$54~phút (90\% của 60~phút) sẽ dần chiếm quá 90\% lịch sử và bị coi là mức nền mới; trong giờ đầu sau khi cắm điện, quá trình này xảy ra sớm hơn. Ngược lại, khi nền giảm xuống, ngưỡng bắt đầu hạ sau khoảng 6~phút.
+
+\subsubsection{Đồng bộ thời gian NTP và bộ đệm RAM/flash}
+ESP32 không có pin đồng hồ thời gian thực (RTC), nhưng giá trị đồng hồ phần mềm có thể còn sót lại sau khi reset mềm mà không mất nguồn. Do đó, firmware cài đặt hàm gọi lại \code{sntp\_set\_time\_sync\_notification\_cb(onTimeSync)} với các máy chủ \code{pool.ntp.org}, \code{time.google.com}, \code{time.nist.gov}: chỉ các gói sau khi nhận được phản hồi NTP trong \emph{chính phiên khởi động hiện tại} mới được đánh dấu \code{synced}. Các gói đo trước khi có NTP mang bộ đếm đơn điệu \code{measuredMs}; nếu trước lúc gửi mà NTP đã đồng bộ xong trong cùng phiên khởi động, hàm \code{resolveEpochSec()} quy đổi ngược chính xác thời điểm đo thực của gói đó dựa trên hiệu đồng hồ đơn điệu.
+
+Khi gửi gói thất bại do lỗi mạng, thiếu xác nhận 202 hợp lệ hoặc mã HTTP 408/429/5xx, gói được mã hóa thành bản ghi nhị phân 96~byte kèm mã kiểm tra CRC-32 và đưa vào \code{noise::Backlog}:
+\begin{itemize}
+    \item \textbf{Tầng~1 (RAM):} chứa tối đa 40~gói ($\sim$7~phút); khi đầy, ghi một khối 3840~byte (vừa 1 trang xóa flash 4~KiB) xuống LittleFS để tránh dừng hai lõi thường xuyên.
+    \item \textbf{Tầng~2 (Flash LittleFS):} lưu tới 240 khối = 9600~gói ($\approx$ 26,7~giờ), xóa khối cũ nhất khi đầy; khối chỉ xóa khỏi flash sau khi tất cả 40~gói được xác nhận (nếu khởi động lại giữa chừng sẽ gửi lại và server tự chống trùng).
+\end{itemize}
+
+\subsection{Triển khai backend và công cụ hỗ trợ}
+Backend được tổ chức trong gói Python \code{backend/noise\_monitor/} sử dụng FastAPI~\cite{fastapi} và SQLite~\cite{sqlite}:
+\begin{itemize}
+    \item \textbf{Kiểm tra quy ước dữ liệu (\code{app.py}):} nạp tệp lược đồ \code{telemetry\_v1.json} (JSON Schema Draft-07~\cite{jsonschema_draft7}) kèm \code{FormatChecker}, sau đó kiểm tra thêm các ràng buộc ngữ nghĩa mà JSON Schema thuần không diễn đạt gọn: múi giờ IANA hợp lệ qua \code{zoneinfo.ZoneInfo}, mỗi vị trí \code{missing} bắt buộc đi cùng \code{median = peak = null}, và \code{median <= peak}.
+    \item \textbf{Tính sự kiện và báo cáo đêm (\code{noise\_events.py}):} hàm \code{to\_timeline()} trải các gói \code{synced} thành trục từng giây, giữ nguyên các giây thiếu là vắng mặt (không điền 0). Hàm \code{find\_events()} tìm các cửa sổ 30~giây có $\ge 24$~giây vượt ngưỡng (dùng \code{alert\_threshold} từng gói khi \code{match\_device=true}) và gộp các cửa sổ chồng lấn thành sự kiện liên tục. Hàm \code{summarize()} tính thêm mức trung vị, phân vị 95\%, phân bố theo từng giờ, khoảng trống dài nhất và số gói thiếu dựa trên độ liên tục của \code{sequence} trong mỗi \code{boot\_id}.
+    \item \textbf{Công cụ hỗ trợ kiểm chứng và hiệu chỉnh:} \code{calibration.py} hỗ trợ tìm ngưỡng cố định tối ưu đối chiếu nhật ký tiếng ồn CSV; \code{latency.py} tính phân bố độ trễ truyền từ CSDL; \code{scripts/simulate\_telemetry.py} giả lập 5 kịch bản (yên tĩnh, tăng dần, xung đỉnh, mất mẫu, ngừng gửi) phục vụ phát triển và kiểm thử tích hợp.
+\end{itemize}
+
+\subsection{Triển khai giao diện web (Dashboard)}\label{sec:ui}
+Giao diện web (\code{dashboard/}) xây dựng bằng React~19, TypeScript, Recharts và Vite. Trang chính hiển thị ba thẻ chỉ số (mã thiết bị, mức trung vị mới nhất, mức đỉnh mới nhất), nhãn trạng thái kết nối (\textbf{LIVE} hoặc \textbf{STALE / OFFLINE} khi quá 30~giây), biểu đồ chuỗi thời gian 15~phút gần nhất với nút chuyển dải \emph{Detail} / \emph{Full range}, ô chọn \emph{Match device} để theo đúng ngưỡng thiết bị báo cáo và khu vực \emph{Nightly Report} tổng hợp từng đêm.
+
+Để xử lý đúng gói về muộn sau mất mạng (lỗi~7 trong Chương~6), trình duyệt gọi \code{/latest} mỗi $\sim$5~giây và tự động tải lại \code{/history} mỗi 20~giây. Khi không liên lạc được với API, giao diện hiển thị rõ thông báo \textbf{Backend API disconnected} để người dùng biết số liệu trên màn hình chỉ là mẫu minh họa chứ không phải phép đo thật.
+
+Các màn hình thực tế của giao diện được trình bày từ Hình~\ref{dashboard-real.png} đến Hình~\ref{dashboard-night3.png}:
+\begin{itemize}
+    \item Hình~\ref{dashboard-real.png} ghi nhận dữ liệu phòng ngủ thực tế ở chế độ \textbf{LIVE}: đường xanh dương (trung vị) ổn định quanh 35--55, còn đường đỏ (đỉnh) có các xung ngắn chạm mép trên mà không gây báo động giả.
+    \item Hình~\ref{dashboard-music.png} minh họa phép thử nhạc nhỏ cách 1~m lúc 11:30 ngày 27/12 ở ngưỡng cố định 55. Vùng tô cam tách làm hai đoạn vì trung vị có đoạn ngắn tụt dưới ngưỡng, trong khi LED trên mạch giữ sáng nhờ độ trễ nhả 12~giây.
+    \item Hình~\ref{dashboard-night.png} và Hình~\ref{dashboard-night3.png} trình bày báo cáo tổng hợp Đêm~2 (ngưỡng cố định 55, 3 đợt ồn) và Đêm~3 (ngưỡng tự động $L_{90}$ 60--65, 2880/2880 gói, 5 đợt ồn). Ở Hình~\ref{dashboard-night.png}, web đếm 2815 gói vì tính cả gói bắt đầu ngay trước 00:11 chồng lấn khung đo, còn Bảng~\ref{tab:dem} đếm 2814 gói bắt đầu trong khung 00:11--08:00.
+\end{itemize}
+
+\figurecustom{0.54}{dashboard-real.png}{Giao diện trực tiếp với dữ liệu thật (Detail): trung vị xanh, đỉnh đỏ.}
+
+\figurecustom{0.54}{dashboard-music.png}{Nhạc thử 11:30 ngày 27/12 (dữ liệu thật, ngưỡng 55): vùng cam tách hai đoạn do web không dùng độ trễ nhả 12~s.}
+
+\figurecustom{0.54}{dashboard-night.png}{Báo cáo Đêm 2, 26--27/12 (dữ liệu thật, ngưỡng 55): độ phủ 100\%, 3 đợt ồn.}
+
+\figurecustom{0.52}{dashboard-night3.png}{Báo cáo Đêm 3, 27--28/12 (dữ liệu thật, ngưỡng $L_{90}$ 60--65): 2880/2880 gói, 5 đợt ồn.}
+
+\subsection{Triển khai và đóng gói hệ thống}
+Tệp \code{compose.yaml} đóng gói hai dịch vụ có \code{healthcheck}: \code{api} (\code{deploy/\allowbreak api.Dockerfile}, lưu SQLite trong volume \code{/data}) và \code{web} (\code{deploy/\allowbreak web.Dockerfile}, React tĩnh sau Caddy~\cite{caddy} ở cổng HTTPS 443). Tệp \code{deploy/Caddyfile} chuyển \code{POST /api/v1/telemetry} thẳng tới \code{api:8000} (\code{X-Device-Key}), còn truy cập người dùng đi qua \code{basic\_auth} và được Caddy tự chèn \code{X-Read-Key}. Trên máy mới có Docker Compose và OpenSSL, dựng hệ thống bằng \textbf{hai lệnh} (Phụ lục~A5): (1)~\code{bash deploy/\allowbreak setup.sh <server-ip> <device-id>} sinh CA riêng, chứng chỉ 397~ngày, \code{noise\_ca.h} và \code{.env}; (2)~\code{docker compose up -d --build} khởi chạy toàn bộ ngăn xếp.
+
+\textbf{Trạng thái triển khai:} toàn bộ \code{compose.yaml} đạt trong \code{deployment-checks} trên GitHub Actions. Trên laptop (25/12), ảnh \code{api} và Caddy đã kiểm tra TLS 1.2/1.3, khởi động lại không mất dữ liệu và sao lưu \code{VACUUM INTO}, còn ảnh \code{web} dừng do đầy đĩa. Khi chạy mạch thật từ 27/12, ESP32 gửi HTTPS qua Caddy container tới FastAPI chạy trực tiếp trên máy chủ; \textbf{mạch thật chưa chạy với toàn bộ Docker Compose đầy đủ}.
+
+\subsection{Quy trình kho mã nguồn và tích hợp liên tục (CI)}
+Kho mã tổ chức theo lớp (\code{firmware/}, \code{backend/}, \code{dashboard/}, \code{shared/}, \code{scripts/}, \code{deploy/}, \code{docs/}). Tệp \code{.github/workflows/ci.yml} chạy bốn công việc trên mọi PR vào \code{main}: (1)~\code{repository-checks} (\code{actionlint 1.7.12} xác minh SHA-256, khoảng trắng, 29 fixture); (2)~\code{backend-checks} (\code{ruff}, \code{pytest}); (3)~\code{producer-checks} (simulator, 5 test C++17 host, PlatformIO \code{esp32dev\_example} và \code{esp32dev\_\allowbreak sampling\_\allowbreak compile}, kiểm tra gói C++ qua FastAPI + SQLite tạm, dashboard \code{npm ci}/\code{tsc}/\code{eslint}/\code{vite build}); (4)~\code{deployment-checks} (\code{setup.sh}, \code{docker compose}, \code{curl --cacert} kiểm tra 401/200/202). CI xanh chứng minh tương thích phần mềm, không thay thế kiểm chứng phần cứng.
+\clearpage

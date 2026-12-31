@@ -1,0 +1,50 @@
+\chaptercustom{1}{MỞ ĐẦU}
+Chương này trình bày bối cảnh thực tế và lý do xây dựng hệ thống \textbf{Noise Monitor}, xác định nhóm người dùng mục tiêu, phân tích hạn chế của các cách đo hiện có, đồng thời nêu rõ mục tiêu, phạm vi kỹ thuật, hướng tiếp cận và bố cục của báo cáo.
+
+\subsection{Đặt vấn đề và động lực}
+Giấc ngủ yên tĩnh có ảnh hưởng trực tiếp đến sức khỏe và khả năng học tập. Theo hướng dẫn của Tổ chức Y tế Thế giới (WHO) về tiếng ồn ban đêm, tiếp xúc kéo dài với tiếng ồn trong lúc ngủ làm tăng tần suất thức giấc, suy giảm chất lượng nghỉ ngơi và gây mệt mỏi kéo dài vào ban ngày~\cite{who2009night}. Trong bối cảnh thực tế của sinh viên sống tại ký túc xá, phòng trọ hoặc nhà gần trục đường lớn, tiếng ồn ban đêm thường xuất phát từ xe cộ, hàng xóm hoặc sinh hoạt chung phòng.
+
+Vấn đề thực tế là người bị ảnh hưởng thường chỉ có cảm giác mơ hồ rằng ``đêm qua rất ồn'', nhưng không biết cụ thể tiếng ồn xuất hiện vào khung giờ nào, kéo dài bao lâu hay có lặp lại theo quy luật giữa các đêm hay không. Thiếu số liệu khách quan khiến người ở khó đưa ra điều chỉnh phù hợp (như thay đổi vị trí giường, đóng kín cửa sổ theo khung giờ, dùng nút tai hoặc trao đổi có căn cứ với hàng xóm và chủ trọ). Một thiết bị IoT đặt cố định trong phòng ngủ có thể tự động ghi nhận diễn biến tiếng ồn suốt đêm mà không cần thao tác thủ công.
+
+\subsection{Đối tượng người dùng mục tiêu}
+Hệ thống hướng tới hai nhóm người dùng chính:
+\begin{itemize}
+    \item Sinh viên ở ký túc xá hoặc phòng trọ muốn theo dõi tiếng ồn ban đêm tại phòng mình mà vẫn tôn trọng quyền riêng tư của người ở cùng.
+    \item Cá nhân sống gần đường lớn, khu dân cư đông đúc hoặc công trình cần số liệu khách quan theo từng giờ và từng đêm để theo dõi mức độ lặp lại của tiếng ồn.
+\end{itemize}
+
+Nhóm nêu rõ giới hạn ở khâu khởi tạo bài toán: \textbf{nhóm chưa thực hiện khảo sát người dùng thực tế}. Vì vậy, các kịch bản sử dụng và tiêu chí ưu tiên trong báo cáo này xuất phát từ trải nghiệm thực tế và giả định của nhóm thực hiện, chưa được kiểm chứng trên mẫu người dùng bên ngoài.
+
+\subsection{Các giải pháp hiện có và hạn chế}
+Trước khi thiết kế hệ thống riêng, nhóm đối chiếu các công cụ thường được người dùng sử dụng để theo dõi tiếng ồn ban đêm:
+\begin{itemize}
+    \item \textbf{Ứng dụng ghi âm hoặc đo tiếng ồn trên điện thoại:} dễ cài đặt nhưng có ba hạn chế lớn. Thứ nhất, việc ghi âm cả đêm làm lộ hội thoại và âm thanh sinh hoạt riêng tư của người cùng phòng. Thứ hai, điện thoại phải cắm sạc đặt cố định cạnh giường, gây bất tiện và hao pin. Thứ ba, nhiều ứng dụng miễn phí phụ thuộc dịch vụ đám mây bên thứ ba hoặc hiển thị quảng cáo.
+    \item \textbf{Máy đo mức âm thanh cầm tay (SPL meter):} có ưu điểm là đã hiệu chuẩn sang đơn vị dB~SPL, nhưng các mẫu giá thấp chỉ hiển thị giá trị tức thời trên màn hình, không tự động lưu lịch sử suốt đêm và không có giao diện xem lại biểu đồ theo từng giờ. Các máy có chức năng ghi log dài hạn có giá thành cao hơn nhiều so với nhu cầu sinh viên.
+    \item \textbf{Thiết bị giám sát tiếng ồn thương mại cho nhà thông minh:} cung cấp bảng điều khiển từ xa nhưng thường đi kèm chi phí mua thiết bị cao, phụ thuộc hoàn toàn vào hạ tầng đám mây của nhà sản xuất, khó kiểm chứng cơ chế xử lý âm thanh và không phù hợp với yêu cầu tự vận hành nội bộ.
+\end{itemize}
+
+Từ các hạn chế trên, khoảng trống cần giải quyết là một thiết bị chi phí thấp, đặt cố định, xử lý hoàn toàn tại biên để không lưu hay truyền âm thanh, có khả năng chống mất dữ liệu khi mạng chập chờn và cung cấp báo cáo ngắn gọn vào mỗi buổi sáng.
+
+\subsection{Mục tiêu của đồ án}
+Đồ án đặt ra năm mục tiêu kỹ thuật cụ thể:
+\begin{enumerate}[leftmargin=2em, itemsep=3pt]
+    \item Xây dựng thiết bị đặt cố định sử dụng ESP32 và micro tương tự, đo liên tục cả đêm, trích xuất đặc trưng mức ồn ngay trên vi điều khiển và tuyệt đối không lưu hay truyền âm thanh thô.
+    \item Phát hiện tiếng ồn kéo dài từ 30~giây trở lên và cảnh báo tại chỗ bằng đèn LED mờ trên thiết bị, hoạt động độc lập cả khi mất mạng Wi-Fi; đồng thời tự điều chỉnh ngưỡng theo mức nền của phòng.
+    \item Thiết kế cơ chế truyền thông an toàn (HTTPS có xác thực thiết bị), chống trùng bản ghi và lưu đệm cục bộ trên thiết bị để gửi bù khi mất kết nối mạng hoặc máy chủ tạm dừng.
+    \item Xây dựng máy chủ lưu trữ và giao diện web hiển thị mức ồn hiện tại, lịch sử 15~phút gần nhất, trạng thái mất dữ liệu và báo cáo tổng hợp sau mỗi đêm.
+    \item Kiểm thử đầy đủ ba mức (đơn vị, tích hợp, hệ thống), thực hiện các kịch bản điều kiện bất lợi và vận hành thử trên thiết bị thật để đánh giá độ tin cậy bằng số liệu thực đo.
+\end{enumerate}
+
+\subsection{Phạm vi và những nội dung ngoài phạm vi}
+Để đảm bảo hệ thống chạy thông trọn luồng trên phần cứng thật trong thời gian học phần, nhóm xác định rõ ranh giới phạm vi ngay từ đầu:
+\begin{itemize}
+    \item \textbf{Đơn vị đo tương đối:} hệ thống đo biên độ đỉnh--đỉnh (P2P) của tín hiệu micro sau bộ chuyển đổi ADC 12~bit, tính theo đơn vị ADC tương đối (từ 0 đến 4095). Đại lượng này \textbf{không phải là dB~SPL} và không được diễn giải thành dB nếu không có quá trình hiệu chuẩn âm học với thiết bị chuẩn.
+    \item \textbf{Không ghi âm và không truyền dạng sóng:} trên ESP32 chỉ lưu giá trị cực tiểu và cực đại trong từng cửa sổ 50~ms, sau đó tổng hợp thành trung vị và đỉnh theo từng giây. Không có bộ đệm âm thanh hay tệp âm thanh nào được tạo ra ở bất kỳ lớp nào.
+    \item \textbf{Ngoài phạm vi:} hệ thống không nhận dạng loại nguồn âm (tiếng nói, xe cộ, chó sủa hay nhạc), không đánh giá chất lượng giấc ngủ và không thay thế thiết bị đo âm thanh công nghiệp.
+\end{itemize}
+
+\subsection{Hướng tiếp cận và bố cục báo cáo}
+Nhóm thực hiện đồ án theo quy trình mười bước của học phần~\cite{course_ch5}, kết hợp ba nguyên tắc kỹ thuật: (1) chốt sớm quy ước dữ liệu chung (\emph{Telemetry Contract v1}) kèm bộ dữ liệu mẫu để các thành viên phát triển song song firmware, backend và dashboard mà không lệch định dạng; (2) sử dụng bộ giả lập thiết bị cùng CI tự động ở giai đoạn đầu trong khi chờ linh kiện, nhưng chỉ nghiệm thu hệ thống sau khi có số liệu từ mạch thật; và (3) ghi nhận trung thực mọi lỗi phát sinh và giới hạn chưa đạt được.
+
+Báo cáo gồm bảy chương, kết luận, tài liệu tham khảo và phụ lục: \textbf{Chương~1} đặt vấn đề, mục tiêu và phạm vi; \textbf{Chương~2} phân tích yêu cầu định lượng, bảng cảm biến và độ nhạy lợi ích; \textbf{Chương~3} thiết kế kiến trúc bốn lớp, phần cứng, công nghệ, BOM, mạch điện, CSDL, API và bảo mật; \textbf{Chương~4} triển khai firmware, backend, dashboard, triển khai Docker/Caddy và CI; \textbf{Chương~5} kiểm thử ba mức, tình huống bất lợi, vận hành ba đêm và kịch bản demo; \textbf{Chương~6} đánh giá, nhật ký lỗi và tự chấm rubric; \textbf{Chương~7} tổ chức nhóm, đóng góp PR, tiến độ thực tế và sổ rủi ro.
+\clearpage

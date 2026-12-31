@@ -1,0 +1,124 @@
+\chaptercustom{2}{PHÂN TÍCH YÊU CẦU}
+Chương này cụ thể hóa bài toán thành các tình huống sử dụng, bảng yêu cầu chức năng và yêu cầu phi chức năng có chỉ tiêu định lượng kèm cách kiểm chứng, bảng đối chiếu đại lượng cần đo với cảm biến, cùng phân tích lợi ích kỳ vọng và độ nhạy theo hai kịch bản giả định.
+
+\subsection{Người dùng và các tình huống sử dụng}
+Từ bài toán đặt ra ở Chương~1, hệ thống phục vụ người dùng cá nhân trong bốn tình huống sử dụng chính:
+\begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
+    \item \textbf{Thiết lập buổi tối:} giữ thiết bị cố định, kiểm tra nguồn (LED nháy 0,5~giây lúc khởi động), giữ máy chủ bật và kiểm tra trạng thái \textbf{LIVE} trên web.
+    \item \textbf{Giám sát và cảnh báo trong đêm:} mạch đo liên tục không cần can thiệp; khi $\ge 24/30$~giây vượt ngưỡng, LED đỏ mờ tự sáng để báo tại chỗ mà không phụ thuộc Wi-Fi.
+    \item \textbf{Theo dõi trực tiếp:} xem mức trung vị, đỉnh, biểu đồ 15~phút, vùng ồn kéo dài và trạng thái \textbf{LIVE} / \textbf{STALE} (quá 30~giây mất dữ liệu).
+    \item \textbf{Xem báo cáo buổi sáng:} mở \emph{Nightly Report} để xem tỷ lệ thời gian đo, khoảng trống dài nhất, trung vị, phân vị 95\%, phân bố theo giờ và các đợt ồn.
+\end{enumerate}
+
+\subsection{Yêu cầu chức năng}
+Các yêu cầu chức năng (FR1--FR8) được tổng hợp trong Bảng~\ref{tab:fr}, mô tả rõ hệ thống cần làm gì, cách kiểm chứng và kết quả thực tế đã ghi nhận trên thiết bị thật và bộ kiểm thử tự động.
+
+{\small
+\begin{longtable}{@{}R{1.0cm}R{5.6cm}R{7.4cm}@{}}
+\caption[Bảng yêu cầu chức năng và kết quả kiểm chứng]{Bảng yêu cầu chức năng và kết quả kiểm chứng}\label{tab:fr}\\
+\toprule
+\textbf{Mã} & \textbf{Yêu cầu chức năng} & \textbf{Cách kiểm chứng và kết quả thực tế} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Yêu cầu chức năng} & \textbf{Cách kiểm chứng và kết quả thực tế} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+FR1 & Đo âm thanh liên tục trên ESP32; mỗi giây tính trung vị và đỉnh P2P (đơn vị ADC) kèm cờ chất lượng. & Chạy mạch thật 30~phút (25/12): 1800/1800~giây có số liệu, 484--500~mẫu/s, không mất giây. \textbf{Đạt.} \\
+FR2 & Đóng gói 10~giây số liệu thành gói JSON kèm \code{device\_id}, \code{boot\_id}, \code{sequence} và gửi qua Wi-Fi. & Gói từ mạch thật gửi về API nhận HTTP~202 kèm xác nhận khớp khóa gói qua 3 đêm. \textbf{Đạt.} \\
+FR3 & Server xác thực, kiểm tra schema, lưu trữ bền vững và chống lưu trùng khi gửi lại. & 72 test backend và 29 fixture kiểm chứng mã 202 (\code{accepted}/\code{duplicate}), 400, 401, 403, 409, 413. \textbf{Đạt.} \\
+FR4 & Web hiển thị mức ồn hiện tại và biểu đồ lịch sử 15~phút với đơn vị tương đối rõ ràng. & Chạy dashboard với dữ liệu thật ngày 25--28/12 (Hình~\ref{dashboard-real.png}, Hình~\ref{dashboard-music.png}). \textbf{Đạt.} \\
+FR5 & Báo rõ trạng thái mất dữ liệu khi quá 30~giây không nhận được gói mới. & Dừng gửi quá 30~s: API trả \code{stale}, web chuyển \textbf{STALE / OFFLINE}; giây thiếu lưu \code{null}. \textbf{Đạt.} \\
+FR6 & Phát hiện ồn kéo dài ($\ge$ 24/30~giây đạt ngưỡng), cảnh báo tại chỗ bằng LED mờ trên mạch. & Thử nhạc thật 27/12 (ngưỡng 55 và tự động $L_{90}$): giờ bật/tắt LED khớp dữ liệu trong 1--3~s. \textbf{Đạt.} \\
+FR7 & Ghi nhận sự kiện ồn và lập báo cáo tổng hợp từng đêm (mức nền, p95, tỷ lệ đo, từng giờ). & API tính lại từ gói đã lưu mỗi khi xem; đối chiếu khớp 3 đêm (Hình~\ref{dashboard-night.png}, Hình~\ref{dashboard-night3.png}). \textbf{Đạt.} \\
+FR8 & Tự nối lại Wi-Fi, lưu đệm gói chưa gửi được và gửi bù khi mạng hoặc server phục hồi. & Tắt router 1,5~phút (27/12) và tắt server 17~phút (26/12): bù đủ 100\% gói, không trùng. \textbf{Đạt.} \\
+\end{longtable}
+}
+
+\subsection{Yêu cầu phi chức năng}
+Để tránh các yêu cầu mơ hồ không đo được~\cite{course_ch5}, mỗi yêu cầu phi chức năng trong Bảng~\ref{tab:nfr} đều gắn với một con số cụ thể, phương pháp kiểm chứng rõ ràng và kết quả đo được.
+
+{\small
+\begin{longtable}{@{}R{1.1cm}R{3.2cm}R{4.5cm}R{4.9cm}@{}}
+\caption[Bảng yêu cầu phi chức năng có chỉ tiêu định lượng]{Bảng yêu cầu phi chức năng có chỉ tiêu định lượng và kết quả đo}\label{tab:nfr}\\
+\toprule
+\textbf{Mã} & \textbf{Hạng mục và chỉ tiêu} & \textbf{Cách kiểm chứng} & \textbf{Kết quả đo được} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Hạng mục và chỉ tiêu} & \textbf{Cách kiểm chứng} & \textbf{Kết quả đo được} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+NFR1 & \textbf{Riêng tư:} 0~byte âm thanh thô được lưu hoặc truyền. & Kiểm tra mã nguồn firmware, JSON Schema (cấm trường lạ) và nội dung bảng \code{packets}. & Schema chỉ chấp nhận mảng số liệu 10 phần tử; trường lạ bị trả HTTP~400. \textbf{Đạt.} \\
+NFR2 & \textbf{Bảo mật:} xác thực hai chiều khóa riêng; kích thước gói $\le 64$~KB; mã hóa HTTPS khi ra ngoài mạng thử nghiệm. & Test tự động 401/403/413; chạy mạch thật gửi qua Caddy HTTPS và thử chứng chỉ giả. & Mạch gửi qua HTTPS thành công (27/12), từ chối gửi khi gặp chứng chỉ sai trong gần 2~phút. \textbf{Đạt.} \\
+NFR3 & \textbf{Chu kỳ báo cáo:} đúng 10~giây/gói (8.640 gói/ngày/thiết bị). & Kiểm tra hiệu dấu thời gian \code{measured\_at} giữa các gói \code{synced} liên tiếp trong CSDL. & Trong đợt chạy cuối 7062/7062 gói: mọi cặp gói \code{synced} cách nhau đúng 10~giây. \textbf{Đạt.} \\
+NFR4 & \textbf{Độ trễ hiển thị:} $\ge 95\%$ gói hiển thị trên web trong $\le 20$~giây; làm mới web $\sim$5~giây. & Chạy mạch thật, API và trình duyệt 30~phút (25/12), đo từ cuối gói 10~giây tới lúc web hiển thị. & 176/177 gói (\textbf{99,4\%}) $\le 20$~giây; trung vị 1,2~giây, p95 5,4~giây, lớn nhất 5,9~giây. \textbf{Đạt.} \\
+NFR5 & \textbf{Độ trễ cảnh báo tại chỗ:} đèn LED bật trong $\sim$30~giây kể từ khi tiếng ồn ổn định vượt ngưỡng. & So sánh thời điểm bật/tắt đèn quan sát trực tiếp (và video quay) với dữ liệu lưu trong CSDL. & Thử nhạc 11:30 (27/12): đèn bật sau 30~giây (tính từ dữ liệu: 27~giây); video 17:00 khớp trong $\sim$1~giây. \textbf{Đạt.} \\
+NFR6 & \textbf{Phát hiện mất dữ liệu:} báo \textbf{STALE / OFFLINE} sau quá 30~giây không có gói \code{synced} mới. & Dừng thiết bị/simulator và kiểm tra trường \code{freshness} từ API cùng hiển thị trên web. & Cấu hình \code{FRESH\_AFTER\_\allowbreak SECONDS = 30}; web đổi nhãn đúng sau 30~giây. \textbf{Đạt.} \\
+NFR7 & \textbf{Dung lượng bộ đệm:} giữ được $\sim$7~phút trong RAM (40 gói) và $\sim$26~giờ trong flash (9600 gói). & Test đơn vị C++ \code{test\_backlog.cpp}; thử vật lý tắt router 1,5~phút và tắt server 17~phút. & Phục hồi 101/101 gói sau 17~phút tắt server. \textbf{Đạt thiết kế;} mất điện và mất mạng nhiều giờ \textbf{chưa thử vật lý}. \\
+NFR8 & \textbf{Toàn vẹn dữ liệu và tải:} 0 bản ghi trùng; còn dữ liệu sau khi server khởi động lại; xử lý 50 thiết bị gửi đồng thời. & Test tự động 409/202, test khởi động lại server, test tải đột biến 50$\times$20 gói. & Lưu 1000/1000 gói không trùng trong 2,3--3,4~giây (p95 $<$ 450~ms); 7984/7984 gói qua 3 đêm. \textbf{Đạt.} \\
+NFR9 & \textbf{Độ bền chạy liên tục:} mục tiêu học phần $\ge 24$~giờ không khởi động lại thủ công. & Ghi nhật ký số \code{boot\_id}, \code{sequence} liên tục từ lúc cắm nguồn đến khi dừng máy chủ. & Đợt chạy dài nhất: \textbf{19~giờ 37~phút} (7062/7062 gói), chưa đạt mốc 24~giờ. \textbf{Chưa đạt mốc 24~giờ.} \\
+\end{longtable}
+}
+
+Ngoài các yêu cầu trên, thiết bị được thiết kế cho điều kiện môi trường trong nhà (phòng ngủ khô ráo, cấp nguồn liên tục từ ổ cắm tường qua củ sạc 5~V~2~A, không chạy pin), nên không đặt chỉ tiêu tuổi thọ pin hay chống nước ngoài trời.
+
+\subsection{Đối chiếu đại lượng cần đo và cảm biến}
+Bảng~\ref{tab:sensor_map} trình bày sự chuyển đổi từ các đại lượng cần giám sát và tín hiệu đầu ra của bài toán sang phần cứng cụ thể đã chọn. Lý do kỹ thuật chi tiết cho từng linh kiện và các phương án đã loại bỏ được lập luận ở Chương~3.
+
+{\small
+\begin{longtable}{@{}R{2.8cm}R{3.2cm}R{3.1cm}R{4.6cm}@{}}
+\caption[Đối chiếu đại lượng cần đo, cơ cấu báo hiệu và linh kiện]{Bảng đối chiếu đại lượng cần đo, cơ cấu báo hiệu và linh kiện tương ứng}\label{tab:sensor_map}\\
+\toprule
+\textbf{Đại lượng / Tác vụ} & \textbf{Tín hiệu vật lý} & \textbf{Linh kiện chọn} & \textbf{Dải đo, giao tiếp và ghi chú} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Đại lượng / Tác vụ} & \textbf{Tín hiệu vật lý} & \textbf{Linh kiện chọn} & \textbf{Dải đo, giao tiếp và ghi chú} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Mức tiếng ồn tương đối trong phòng ngủ & Áp suất âm thanh $\rightarrow$ điện áp tương tự dao động quanh $\sim$1,65~V & Module micro GY-MAX4466 & Nguồn 2,4--5,5~V (dùng 3,3~V), có chiết áp chỉnh độ lợi; nối vào ADC1 12~bit (GPIO34, 0--4095); chỉ đo P2P tương đối, không phải dB~SPL. \\
+Cảnh báo trực quan khi ồn kéo dài & Ánh sáng đỏ dịu (không gây chói trong phòng tối) & LED đỏ 5~mm + điện trở 330~$\Omega$ & Điều khiển bằng chân DAC GPIO25 (mức 170/255 $\approx$ 2,2~V) để tránh nhiễu chuyển mạch PWM ghép vào dây micro. \\
+Thời gian thực của gói đo & Dấu thời gian UTC chuẩn & Giao thức NTP qua Wi-Fi tích hợp trên ESP32 & Không cần thêm module RTC ngoài khi có Wi-Fi; nếu chưa đồng bộ được giờ thì ghi nhận bằng bộ đếm \code{monotonic} 64~bit. \\
+\end{longtable}
+}
+
+\subsection{Lợi ích kỳ vọng và phân tích độ nhạy}
+Theo yêu cầu lượng hóa lợi ích của học phần~\cite{course_ch5}, nhóm xây dựng ước lượng chi phí--lợi ích và phân tích độ nhạy với hai kịch bản. \textbf{Toàn bộ các thông số về số đêm sử dụng, thời gian tiết kiệm và giá trị thời gian dưới đây là giả định của nhóm, chưa đo đạc trên người dùng thực tế.}
+
+\subsubsection{Các thông số đầu vào và so sánh hai kịch bản}
+Các thông số đầu vào gồm: chi phí đầu tư một thiết bị hoàn chỉnh là \textbf{420.000~đ} (ESP32, 1 micro GY-MAX4466, breadboard, dây nối, LED, điện trở, củ sạc 5~V~2~A và cáp USB-C; không tính đồng hồ vạn năng, micro dự phòng, hộp nhựa; máy chủ tận dụng laptop có sẵn tính 0~đ); chi phí điện năng (\emph{giả định của nhóm, chưa đo}) ở mức 1~W liên tục = 8,76~kWh/năm $\times$ 3.000~đ/kWh $\approx$ \textbf{26.000~đ/năm}; và lợi ích tài chính (\emph{giả định của nhóm, chưa đo}) quy đổi theo thời gian tiết kiệm so với việc tự tua nghe lại tệp ghi âm điện thoại ở đơn giá \textbf{25.000~đ/giờ}. Bảng~\ref{tab:benefit} so sánh kịch bản thận trọng và kịch bản thuận lợi.
+
+{\small
+\begin{longtable}{@{}R{5.2cm}R{4.3cm}R{4.5cm}@{}}
+\caption[Ước lượng lợi ích kỳ vọng và phân tích độ nhạy]{Ước lượng lợi ích kỳ vọng và phân tích độ nhạy (giả định của nhóm, chưa đo)}\label{tab:benefit}\\
+\toprule
+\textbf{Chỉ tiêu} & \textbf{Kịch bản thận trọng (giả định, chưa đo)} & \textbf{Kịch bản thuận lợi (giả định, chưa đo)} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Chỉ tiêu} & \textbf{Kịch bản thận trọng (giả định, chưa đo)} & \textbf{Kịch bản thuận lợi (giả định, chưa đo)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Chi phí đầu tư thiết bị & 420.000~đ & 420.000~đ \\
+Chi phí điện vận hành (1~W, 8,76~kWh/năm) & $\sim$26.000~đ/năm & $\sim$26.000~đ/năm \\
+Tần suất sử dụng (giả định) & 100~đêm/năm & 300~đêm/năm \\
+Thời gian tiết kiệm mỗi đêm (giả định) & 5~phút/đêm & 10~phút/đêm \\
+Tổng thời gian tiết kiệm mỗi năm & 8,3~giờ/năm & 50,0~giờ/năm \\
+Giá trị thời gian tiết kiệm (25.000~đ/giờ) & $\sim$208.000~đ/năm & 1.250.000~đ/năm \\
+Lợi ích ròng hằng năm (trừ tiền điện) & $\sim$182.000~đ/năm & $\sim$1.224.000~đ/năm \\
+\textbf{Thời gian hoàn vốn ước tính} & \textbf{$\sim$2,3~năm} & \textbf{$\sim$0,34~năm ($\sim$4~tháng)} \\
+\end{longtable}
+}
+
+\subsubsection{Nhận xét về độ nhạy}
+Bảng~\ref{tab:benefit} cho thấy thời gian hoàn vốn biến thiên gần bảy lần giữa hai kịch bản (từ 4~tháng đến 2,3~năm), trong khi tiền điện rất nhỏ ($\sim$26.000~đ/năm). \textbf{Giả định quyết định kết quả là tích số đêm sử dụng và số phút tiết kiệm mỗi đêm} (tổng giờ tiết kiệm hằng năm), tiếp đến là đơn giá quy đổi thời gian. Tuy vậy, trong bài toán này \textbf{lợi ích tiền tệ không phải giá trị chính}: hai giá trị cốt lõi là \textbf{bảo vệ quyền riêng tư} nhờ không ghi âm và \textbf{bằng chứng khách quan theo thời gian} thay cho cảm tính. Mức đầu tư 420.000~đ/thiết bị phù hợp khả năng chi trả của sinh viên khi cần theo dõi lặp lại.
+\clearpage

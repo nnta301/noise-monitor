@@ -1,0 +1,24 @@
+\thispagestyle{empty}
+
+\subsection*{\centering Lời cảm ơn}
+Nhóm thực hiện xin trân trọng cảm ơn thầy Đặng Tuấn Linh, giảng viên học phần IoT và ứng dụng (IT4735), đã hướng dẫn phương pháp thiết kế hệ thống, góp ý thu hẹp phạm vi hợp lý và đồng ý cho nhóm vận hành thử theo lịch ba đêm phù hợp với điều kiện phần cứng. Nhóm cũng cảm ơn các bạn trong lớp đã trao đổi góp ý ở buổi báo cáo tiến độ giữa kỳ, giúp nhóm hoàn thiện quy trình kiểm thử và hồ sơ kỹ thuật.
+
+\vspace{0.5cm}
+
+\subsection*{\centering Tóm tắt nội dung đồ án}
+Tiếng ồn ban đêm làm gián đoạn giấc ngủ ở ký túc xá và phòng trọ, nhưng người ở thường không biết tiếng ồn xảy ra lúc nào, kéo dài bao lâu hay có lặp lại hay không. Ghi âm bằng điện thoại gây lo ngại về quyền riêng tư, còn máy đo cầm tay chỉ cho giá trị tức thời và không lưu lịch sử cả đêm.
+
+Nhóm xây dựng hệ thống \textbf{Noise Monitor} gồm thiết bị đặt cố định sử dụng vi điều khiển ESP32-D0WD-V3 và module micro GY-MAX4466, máy chủ cục bộ chạy Caddy (HTTPS), FastAPI và SQLite, cùng bảng điều khiển web viết bằng React và TypeScript. Tín hiệu tương tự được lấy mẫu khoảng 500~mẫu/giây và xử lý ngay tại biên: mỗi giây tính trung vị và đỉnh biên độ đỉnh--đỉnh (P2P) theo đơn vị ADC tương đối, đóng gói 10~giây thành bản tin JSON gửi qua HTTPS. Mạch tự tính ngưỡng theo mức nền $L_{90}$ của 60~phút gần nhất, bật đèn LED khi ồn kéo dài và lưu đệm trong RAM cùng bộ nhớ flash khi mất mạng. Không có âm thanh thô nào được lưu trữ hay truyền đi.
+
+Hệ thống đã chạy trọn luồng trên mạch thật với dữ liệu thật. Trong ba đêm thử nghiệm rời nhau, hệ thống lưu đủ 7984/7984 gói (100\%); đợt chạy liên tục dài nhất đạt khoảng 19~giờ 37~phút (7062/7062 gói) không khởi động lại; 99,4\% gói hiển thị trong vòng 20~giây; các kịch bản mất Wi-Fi, dừng server 17~phút, chứng chỉ sai và tải đột biến 50 thiết bị giả lập đều được kiểm chứng.
+
+Hạn chế chính gồm: giá trị đo chỉ là đơn vị tương đối chưa hiệu chuẩn sang dB~SPL; đợt chạy liên tục chưa đạt mốc 24~giờ; chưa kiểm thử mất điện khi có gói chờ trong flash; chưa khảo sát người dùng và chưa thực hiện phép thử bàn giao với nhóm khác.
+
+\vfill
+\noindent
+\begin{tabularx}{\textwidth}{>{\centering\arraybackslash}X>{\centering\arraybackslash}X}
+    & \textbf{Nhóm sinh viên thực hiện} \\
+    & \fontsize{10pt}{12pt}\selectfont Nguyễn Ngọc Tuấn Anh -- Nguyễn Hải Yến Nhi -- Nguyễn Phong \\
+\end{tabularx}
+
+\thesisbreak

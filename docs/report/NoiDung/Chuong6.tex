@@ -1,0 +1,106 @@
+\chaptercustom{6}{ĐÁNH GIÁ}
+Chương này đối chiếu kết quả thực tế với các mục tiêu đặt ra ban đầu, tổng kết ưu điểm và nêu thẳng thắn các hạn chế cũng như phần việc chưa hoàn thành, trình bày đầy đủ nhật ký lỗi cùng bài học rút ra, và tự đánh giá hệ thống theo khung rubric của học phần.
+
+\subsection{So sánh với mục tiêu ban đầu}
+Bảng~\ref{tab:obj_cmp} đối chiếu các mục tiêu cốt lõi của đồ án và tiêu chí nghiệm thu của học phần~\cite{course_ch5} với bằng chứng thực tế mà nhóm đã đạt được.
+
+{\small
+\begin{longtable}{@{}R{4.0cm}C{2.4cm}R{7.3cm}@{}}
+\caption[Đối chiếu kết quả thực tế với mục tiêu ban đầu]{Đối chiếu kết quả thực tế với mục tiêu ban đầu và tiêu chí học phần}\label{tab:obj_cmp}\\
+\toprule
+\textbf{Mục tiêu / Tiêu chí} & \textbf{Mức đạt} & \textbf{Bằng chứng hoặc phần còn thiếu} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mục tiêu / Tiêu chí} & \textbf{Mức đạt} & \textbf{Bằng chứng hoặc phần còn thiếu} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Yêu cầu chức năng FR1--FR8 & Đạt & Chạy trọn luồng trên mạch thật với dữ liệu thật; kiểm chứng qua 3 đêm và kiểm thử tự động (Bảng~\ref{tab:fr}). \\
+Yêu cầu phi chức năng NFR1--NFR8 (riêng tư, HTTPS, độ trễ 99,4\%, chống trùng, tải 50 thiết bị) & Đạt & 0~byte âm thanh; mạch gửi HTTPS và từ chối chứng chỉ sai; 176/177 gói hiển thị $\le 20$~s; 1000/1000 gói tải đột biến (Bảng~\ref{tab:nfr}). \\
+Vận hành thử ba đêm theo thống nhất giảng viên & Đạt & Lưu đủ 7984/7984 gói (100\%) qua ba đêm riêng rẽ, 0 lần khởi động lại, 0 can thiệp thủ công trong khung đo (Bảng~\ref{tab:dem}). \\
+Chạy liên tục tối thiểu 24~giờ không khởi động lại (NFR9) & \textbf{Chưa đạt} & Đợt chạy dài nhất đạt \textbf{19~giờ 37~phút} (27/12 16:01:30 đến 28/12 11:38:32, 7062/7062 gói) rồi dừng do nhóm tắt máy chủ; chưa đủ 24~giờ. \\
+Dựng lại bằng một lệnh duy nhất và chạy mạch với full Compose & \textbf{Một phần} & Cần hai lệnh (\code{deploy/setup.sh} và \code{docker compose up -d --build}); CI chạy đạt toàn bộ Compose, nhưng mạch thật mới chạy qua Caddy + API chạy trực tiếp trên laptop. \\
+Phép thử bàn giao với nhóm khác & \textbf{Chưa làm} & Hồ sơ bàn giao đủ sáu phần (\code{docs/handover.md}), nhưng chưa có nhóm ngoài dựng thử hệ thống. \\
+Khảo sát người dùng thực tế & \textbf{Chưa làm} & Nhu cầu sử dụng và bảng lợi ích kỳ vọng (Mục~2.5) dựa trên giả định của nhóm. \\
+Hiệu chuẩn sang đơn vị dB~SPL & Ngoài phạm vi / Chưa làm & Hệ thống đo biên độ P2P tương đối theo đơn vị ADC, được ghi chú nhất quán ở mọi lớp. \\
+\end{longtable}
+}
+
+\subsection{Ưu điểm của hệ thống}
+\begin{itemize}
+    \item \textbf{Riêng tư từ thiết kế:} tổng hợp ngay theo cửa sổ 50~ms trên ESP32; không lưu/truyền âm thanh; lược đồ JSON cấm trường lạ.
+    \item \textbf{Chống đứt mạng tại biên:} hai lõi và bộ đệm RAM/flash giúp LED vẫn báo khi mất Wi-Fi và gửi bù đủ gói đúng giờ đo (đã thử tắt server 17~phút, tắt router 1,5~phút).
+    \item \textbf{Trung thực dữ liệu thiếu:} giây thiếu lưu \code{null}/\code{missing}, thiếu gói tính từ \code{sequence}, không ngụy tạo số~0.
+    \item \textbf{Ngưỡng thích nghi $L_{90}$:} khắc phục nền lệch sau khi cắm lại điện hoặc trôi trong đêm (Đêm~3 giảm từ 22 đợt ở ngưỡng 55 xuống 5 đợt).
+    \item \textbf{Kỷ luật kiểm thử:} tách rạch ròi giả lập và mạch thật; CI kiểm tra tự động từ schema, C++ host, PlatformIO đến Docker Compose HTTPS.
+\end{itemize}
+
+\subsection{Hạn chế và những nội dung chưa hoàn thành}
+\begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
+    \item \textbf{Đơn vị tương đối và hướng micro:} không phải dB~SPL. Nhạc nhỏ ở 1~m chỉ đạt $\sim$1,3$\times$ nền; phòng rất yên (25--30) cần $\sim$1,6$\times$ nền; đổi hướng micro giảm còn 1,1--1,2$\times$. Gốc rễ việc nền đổi khi rút cắm nguồn (31, 40, 32) và mạng nghẽn 41~s \textbf{chưa xác định được}.
+    \item \textbf{Giới hạn của $L_{90}$:} 2~phút đầu dùng ngưỡng đặt sẵn nên có thể báo nhầm; ồn đều $>54$~phút bị học thành nền (sớm hơn trong giờ đầu); tăng nền đột ngột có thể giữ đèn sáng tới $\sim$54~phút; hệ số 1,25 và biên 14 chọn từ chính dữ liệu nhóm.
+    \item \textbf{Chưa đạt mốc chạy liên tục 24~giờ:} đợt dài nhất đạt \textbf{19~giờ 37~phút} (7062/7062 gói).
+    \item \textbf{Chưa thử vật lý mất điện có gói trong flash và mất mạng nhiều giờ:} mới thử tắt server 17~phút và tắt router 1,5~phút; rút nguồn mất tối đa $\sim$7~phút gói trong RAM.
+    \item \textbf{Triển khai và bảo mật:} chưa chạy mạch thật với full Docker Compose; khóa trên ESP32 chưa mã hóa flash; API chưa giới hạn tần suất gọi; chưa sao lưu CSDL sang đĩa khác.
+    \item \textbf{Khảo sát và bàn giao:} chưa khảo sát người dùng (lợi ích là giả định); chưa thực hiện phép thử bàn giao với nhóm khác.
+\end{enumerate}
+
+\subsection{Nhật ký lỗi và bài học kinh nghiệm}\label{sec:loi}
+Bảng~\ref{tab:error_log} tổng hợp đầy đủ 13 lỗi thực tế đã xảy ra trong quá trình phát triển và đo đạc trên mạch thật (nguồn: \code{docs/error-log.md}), gồm toàn bộ 8 lỗi cốt lõi và các lỗi phát sinh khi xây dựng ngưỡng tự động (mục 12 và 13).
+
+{\small
+\begin{longtable}{@{}C{0.6cm}R{3.2cm}R{4.9cm}R{4.9cm}@{}}
+\caption[Nhật ký lỗi thực tế, nguyên nhân, khắc phục và bài học]{Nhật ký lỗi thực tế đã gặp, nguyên nhân, cách khắc phục và bài học}\label{tab:error_log}\\
+\toprule
+\textbf{\#} & \textbf{Hiện tượng (ngày)} & \textbf{Nguyên nhân và cách khắc phục} & \textbf{Bài học rút ra} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Hiện tượng (ngày)} & \textbf{Nguyên nhân và cách khắc phục} & \textbf{Bài học rút ra} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & Tiêu đề dashboard mờ khó đọc; mức ồn thường bị bẹp sát đáy trục Y (19/12). & Chế độ tối trình duyệt làm chữ trắng trên nền sáng; trục Y cố định 0--5000 trong khi nền dưới 100. Đã cố định giao diện sáng, co giãn trục theo dữ liệu và thêm nút \emph{Detail / Full range} (PR~\#21). & Luôn kiểm tra giao diện với giá trị thực tế và ở cả hai chế độ màu sáng/tối. \\
+2 & API nhận dữ liệu mạch thật nhưng web báo 404 và STALE (22/12). & ESP32 không có RTC nên gói mang \code{monotonic}, còn truy vấn web mặc định lọc \code{synced}. Đã thêm NTP không chặn, giữ \code{monotonic} làm dự phòng. & Simulator luôn gửi giờ chuẩn nên che giấu lỗi đồng bộ thời gian; cần kiểm thử mọi trạng thái giờ. \\
+3 & Nhạc cách 1~m cho trung vị 58,1 gần bằng lúc yên 57,4 (22/12). & Độ lợi micro thấp so với khoảng cách. Đã lặp phép thử ở 10~cm (25/12), sau đó tăng độ lợi và đo lại ở 1~m (27/12: yên 46, nhạc 61). & Phải ghi rõ khoảng cách, âm lượng, lặp lại phép thử và không khẳng định độ nhạy chưa đo được. \\
+4 & Mất 13/267 gói ($\sim$5\%) ngoài bài thử ngắt router (22/12). & Mạng nghẽn tới 41~giây trong khi mỗi gói chỉ gửi 1 lần. Đã thêm gửi lại, tăng hàng đợi và tắt ngủ modem Wi-Fi (PR~\#24). \textbf{Nguyên nhân nghẽn vẫn chưa rõ.} & Mạng gia đình vẫn có thể nghẽn bất ngờ; gửi lại chỉ an toàn khi API chống trùng. \\
+5 & Điểm biểu đồ hiển thị sớm hơn giờ đo $\sim$9~giây (25/12). & Quy ước định nghĩa \code{measured\_at} là đầu gói 10~giây nhưng web hiểu nhầm là giây cuối. Đã sửa đặt mẫu $i$ tại \code{measured\_at} $+ i$ giây. & Mọi thành phần phải đọc và đối chiếu cùng một bản quy ước dữ liệu. \\
+6 & Gói \code{sequence=0} sau reset mang giờ \code{synced} sớm $\sim$51~giây (25/12). & Có thể đồng hồ phần mềm giữ giá trị cũ sau reset mềm. Đã sửa chỉ đánh dấu \code{synced} sau khi NTP trả lời trong chính phiên khởi động hiện tại. & Một dấu thời gian trông hợp lý chưa phải bằng chứng đồng hồ đã đồng bộ. \\
+7 & Gói về muộn sau mất mạng không hiện trên biểu đồ trực tiếp (25/12). & Web chỉ hỏi \code{/latest} định kỳ và chỉ nạp \code{/history} một lần. Đã sửa tải lại \code{/history} mỗi 20~giây (PR~\#25). & Khi thiết bị có bộ đệm gửi bù, phía hiển thị cũng phải chờ dữ liệu quá khứ về muộn. \\
+8 & Mức nền yên tĩnh dao động từ 17 tới $\sim$77; đèn sáng liên tục ở ngưỡng 42 (26/12). & Thay đổi theo vị trí đặt và nguồn điện (cổng USB laptop lên 77). Đã chuyển sang vị trí nền thấp và dùng củ sạc 5~V. \textbf{Chưa rõ gốc rễ nhiễu.} & Luôn đo mức nền tại đúng vị trí và nguồn điện thực tế trước khi tin cậy ngưỡng báo. \\
+9 & Mở cổng serial làm mạch khởi động lại, mất $\sim$15 gói trong RAM (26/12). & Mở cổng nối tiếp kích chân reset của chip cầu nối USB-UART. Khắc phục: không mở cổng serial trong khi đo. & Chính thao tác quan sát có thể phá hỏng phép đo; cần dựa vào dữ liệu đã lưu trên server. \\
+10 & Máy chủ API không dừng khi nhấn Ctrl+C, phải buộc tắt (26/12). & Có thể chờ các kết nối treo còn sót từ đợt Wi-Fi yếu. \textbf{Chưa khắc phục triệt để} (cần đặt thời hạn dừng); không mất gói đã lưu. & Cần kiểm thử dừng máy chủ trong điều kiện có kết nối lỗi, không chỉ khi mạng sạch. \\
+11 & Giữ nguyên vị trí và độ lợi nhưng rút cắm lại nguồn là nền đổi: 31, 40, 32 (27/12). & \textbf{Chưa rõ nguyên nhân} (nghi dây nối hoặc nguồn). Đã giữ nguyên nguồn và phát triển ngưỡng tự động theo nền. & Ngưỡng cố định rất mong manh; thiết bị cần tự đo lại mức nền sau khi cấp điện. \\
+12 & Bản tự động đầu tiên chỉ đo nền một lần sau 2~phút cắm điện; chạy lại trên dữ liệu cũ bị sai ngưỡng hàng giờ (27/12). & Mức nền tự trôi dù không chạm mạch (từ 43 xuống $\sim$25 trong 1~giờ ở Đêm~1; từ 44 lên 53 buổi trưa 27/12). Chuyển sang theo dõi nền liên tục. & Luôn chạy thử thuật toán mới trên dữ liệu đã lưu trước khi nạp xuống mạch. \\
+13 & Bản theo dõi liên tục đầu (trung vị 10 cửa sổ 2~phút) học nhầm tiếng ồn đều thành nền sau $\sim$10~phút (27/12). & Trung vị cửa sổ 20~phút chỉ cần tiếng ồn kéo dài nửa cửa sổ là kéo nền lên. Đổi cùng ngày sang mức nền $L_{90}$ của 60~phút gần nhất (PR~\#26). & Cần tham khảo chuẩn đo lường hiện có (ISO~1996-1) trước khi tự thiết kế luật thống kê. \\
+\end{longtable}
+}
+
+\subsection{Tự đánh giá theo rubric học phần}
+Theo Mục~5.4.1~\cite{course_ch5}, Bảng~\ref{tab:rubric} tự đánh giá sáu tiêu chí theo mức xếp loại (không ghi điểm số), kèm bằng chứng và phần còn thiếu.
+
+{\small\renewcommand{\arraystretch}{1.02}
+\begin{longtable}{@{}R{2.3cm}C{1.9cm}R{4.8cm}R{4.7cm}@{}}
+\caption[Tự đánh giá dự án theo khung rubric học phần]{Tự đánh giá dự án theo khung rubric học phần (mức xếp loại, không chấm điểm)}\label{tab:rubric}\\
+\toprule
+\textbf{Tiêu chí} & \textbf{Mức tự đánh giá} & \textbf{Bằng chứng hiện có} & \textbf{Phần còn thiếu} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tiêu chí} & \textbf{Mức tự đánh giá} & \textbf{Bằng chứng hiện có} & \textbf{Phần còn thiếu} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Xác định bài toán & \textbf{Đạt yêu cầu} & Bài toán rõ, FR/NFR có số đo và bằng chứng, có phân tích lợi ích hai kịch bản. & Chưa khảo sát người dùng; lợi ích dựa trên giả định nhóm. \\
+Phân tích và thiết kế & \textbf{Xuất sắc} & Sơ đồ 4 lớp tự vẽ, mọi công nghệ có phương án loại bỏ, đủ mạch, bảng chân, CSDL, API, Postman. & Đáp ứng đầy đủ tiêu chí mức xuất sắc. \\
+Xây dựng hệ thống & \textbf{Đạt yêu cầu} & Chạy thông mạch thật tới web, có bộ đệm RAM/flash, HTTPS CA, ngưỡng $L_{90}$. & Chạy liên tục 19~h 37~p ($< 24$~h); dựng bằng 2 lệnh; chưa chạy mạch với full Compose. \\
+Kiểm thử & \textbf{Xuất sắc} & Đủ 3 mức, kiểm thử tự động, vượt 4 kịch bản bất lợi, nhật ký 3 đêm. & Còn mở thử mất điện có gói flash và mất mạng nhiều giờ; đã đủ tiêu chí xuất sắc. \\
+Báo cáo và trình bày & \textbf{Đạt yêu cầu} & Đủ 8 thành phần hồ sơ, nhật ký 13 lỗi, kịch bản demo và video dự phòng. & Chưa có phép thử bàn giao từ nhóm khác. \\
+Làm việc nhóm & \textbf{Đạt yêu cầu} & Phân công rõ theo lớp; cả 3 thành viên có PR trên kho mã chung. & Đóng góp chưa đều về số lượng PR; chưa lưu biên bản họp trong \code{docs/}. \\
+\end{longtable}
+}
+\clearpage

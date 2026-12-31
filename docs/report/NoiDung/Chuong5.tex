@@ -1,0 +1,236 @@
+\chaptercustom{5}{KIỂM THỬ VÀ KẾT QUẢ}
+Chương này trình bày kế hoạch kiểm thử ba mức, kết quả đo phản ứng âm thanh và hiệu quả của ngưỡng tự động $L_{90}$, phép đo độ trễ hiển thị, bằng chứng kiểm thử các tình huống bất lợi (gồm bốn kịch bản bắt buộc cùng chứng chỉ HTTPS sai và mất điện), nhật ký vận hành ba đêm với ba chỉ tiêu độ tin cậy, và kịch bản demo trực tuyến.
+
+\subsection{Kế hoạch kiểm thử ba mức}
+Hệ thống được kiểm thử theo ba mức từ cô lập đến thực địa nhằm tách biệt lỗi logic phần mềm với lỗi phần cứng và mạng~\cite{course_ch5}. Bảng~\ref{tab:test_plan} tóm tắt phạm vi, công cụ và quy mô kiểm thử ở từng mức.
+
+{\small
+\begin{longtable}{@{}R{2.0cm}R{5.5cm}R{3.2cm}R{3.0cm}@{}}
+\caption{Kế hoạch và quy mô kiểm thử ba mức}\label{tab:test_plan}\\
+\toprule
+\textbf{Mức kiểm thử} & \textbf{Phạm vi và nội dung kiểm tra} & \textbf{Công cụ / Môi trường} & \textbf{Quy mô và kết quả} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mức kiểm thử} & \textbf{Phạm vi và nội dung kiểm tra} & \textbf{Công cụ / Môi trường} & \textbf{Quy mô và kết quả} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Mức 1: Đơn vị (Unit) & Kiểm tra schema và ràng buộc ngữ nghĩa; xác thực 401/403, chống trùng 202/409, giới hạn 413; thuật toán sự kiện, báo cáo đêm, hiệu chỉnh và độ trễ; simulator; logic C++ tính P2P, cảnh báo 24/30~s, nền $L_{90}$, bộ đệm CRC-32 và xác nhận gói. & \code{pytest}, \code{unittest}, \code{validate\_\allowbreak schema.py}, trình biên dịch C++17 trên máy tính, CI. & 72 test backend, 13 test simulator, 5 bộ test C++ host, 29 fixture schema. Toàn bộ đạt. \\
+Mức 2: Tích hợp (Integration) & Gửi 5 kịch bản simulator và các gói JSON do chính mã C++ của firmware sinh ra vào ứng dụng FastAPI thật kèm SQLite tạm; kiểm thử dừng server và tải đột biến 50 thiết bị. & \code{scripts/\allowbreak integration\_\allowbreak tests/} qua loopback HTTP và SQLite tạm, chạy trên CI. & 5 test tích hợp (3 luồng dữ liệu + 2 điều kiện bất lợi). Toàn bộ đạt. \\
+Mức 3: Hệ thống (System) & Mạch ESP32 + GY-MAX4466 + LED thật trên mạng Wi-Fi thật: đo phản ứng âm thanh, chạy 30~phút đo độ trễ, ngắt router, tắt server 17~phút, thử chứng chỉ sai, rút nguồn, vận hành thử 3 đêm và đợt chạy 19~giờ 37~phút. & Thiết bị thật, laptop máy chủ, Caddy HTTPS, trình duyệt, đồng hồ vạn năng. & Trình bày chi tiết tại Mục~5.2--5.5. \\
+\end{longtable}
+}
+
+\subsection{Kiểm thử phản ứng với âm thanh và ngưỡng cảnh báo}
+\subsubsection{Phản ứng biên độ P2P với nguồn âm thực tế}
+Vì P2P là đơn vị tương đối phụ thuộc vào chiết áp độ lợi, khoảng cách và môi trường phòng, nhóm thực hiện nhiều lượt thử đối chứng yên tĩnh / có âm / yên tĩnh. Bảng~\ref{tab:sound_resp} tổng hợp các lần đo tiêu biểu (chi tiết đầy đủ trong \code{docs/hardware.md}).
+
+{\small
+\begin{longtable}{@{}R{5.1cm}C{1.6cm}C{1.6cm}R{5.3cm}@{}}
+\caption[Trung vị P2P khi phòng yên và khi có âm thanh]{Trung vị P2P (đơn vị ADC) khi phòng yên và khi có âm thanh}\label{tab:sound_resp}\\
+\toprule
+\textbf{Điều kiện thử nghiệm} & \textbf{Lúc yên} & \textbf{Có âm} & \textbf{Nhận xét và kết luận} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Điều kiện thử nghiệm} & \textbf{Lúc yên} & \textbf{Có âm} & \textbf{Nhận xét và kết luận} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+22/12, nhạc điện thoại cách $\sim$1~m (độ lợi ban đầu) & 57,4 / 59,3 & 58,1 & Không phân biệt được với mức nền; kết quả chưa đạt. \\
+25/12, loa điện thoại cách $\sim$10~cm, lần~1 ($\sim$30~s) & 46,7 / 43,2 & 81,3 & Cao gấp $\ge 1,7$ lần lúc yên; phân biệt rõ. \\
+25/12, loa điện thoại cách $\sim$10~cm, lần~2 ($\sim$30~s) & 43,1 / 44,6 & 80,4 & Lặp lại ổn định (Hình~\ref{fig:sound_plot}). \\
+26/12, nhạc cách $\sim$1~m, trước khi tăng độ lợi & 19 & 24 & Chênh lệch nhỏ, chưa đủ để đặt ngưỡng. \\
+27/12 11:30, nhạc nhỏ cách $\sim$1~m, độ lợi đang dùng & 46 / 48 & 61 & Tỷ lệ $\sim$1,3 lần nền; chọn ngưỡng cố định 55. \\
+27/12 15:37, nhạc với bản $L_{90}$ đầu (hệ số 1,5; biên 10) & 56 & 72 & Ngưỡng 77 quá cao nên đèn không sáng; hạ xuống 1,25 và biên 14. \\
+27/12 16:31, nhạc với bản $L_{90}$ hiện tại (không ghi khoảng cách, âm lượng) & 53 & 71 & Ngưỡng tự động 63; đèn bật và tắt khớp khoảng 16:31:21--16:33:26. \\
+\end{longtable}
+}
+
+Hình~\ref{fig:sound_plot} vẽ lại chuỗi trung vị từng giây từ phép thử lặp hai lượt ngày 25/12 (loa cách $\sim$10~cm). Cả hai đợt phát âm thanh đều tách biệt rõ khỏi mức nền quanh 43--47 và vượt ngưỡng thử nghiệm 65 trong suốt thời gian phát, đồng thời nhanh chóng quay về nền ngay khi tắt loa. Ngoài ra, hai tiếng vỗ tay lớn sát micro tạo đỉnh 2330 và 2767 kèm cờ \code{clipping}, rồi trở về \code{ok} ngay ở các giây kế tiếp.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=13.4cm, height=4.5cm,
+    xmin=0, xmax=230, ymin=0, ymax=170,
+    xlabel={Thời gian (giây)},
+    ylabel={Trung vị P2P mỗi giây (đơn vị ADC)},
+    tick label style={font=\footnotesize},
+    label style={font=\small},
+    axis lines=left,
+    ymajorgrids, grid style={gray!30}
+]
+\addplot[accentblue, semithick] coordinates {
+(0,58) (1,44) (2,45) (3,42) (4,46) (5,40) (6,54) (7,39) (8,43) (9,37)
+(10,55) (11,40) (12,41) (13,49) (14,51) (15,54) (16,50) (17,49) (18,39) (19,43)
+(20,47) (21,43) (22,47) (23,50) (24,46) (25,54) (26,49) (27,47) (28,49) (29,41)
+(30,48) (31,54) (32,39) (33,60) (34,79) (35,84) (36,77) (37,56) (38,71) (39,66)
+(40,59) (41,75) (42,61) (43,109) (44,149) (45,108) (46,79) (47,87) (48,82) (49,83)
+(50,73) (51,92) (52,69) (53,92) (54,78) (55,87) (56,90) (57,89) (58,100) (59,88)
+(60,80) (61,75) (62,68) (63,53) (64,71) (65,69) (66,77) (67,84) (68,79) (69,82)
+(70,80) (71,43) (72,39) (73,46) (74,48) (75,43) (76,43) (77,46) (78,45) (79,39)
+(80,40) (81,49) (82,34) (83,49) (84,48) (85,47) (86,39) (87,49) (88,44) (89,54)
+(90,41) (91,43) (92,42) (93,35) (94,46) (95,39) (96,39) (97,43) (98,40) (99,44)
+(100,45) (101,49) (102,44) (103,39) (104,47) (105,33) (106,44) (107,46) (108,61) (109,54)
+(110,46) (111,42) (112,58) (113,65) (114,42) (115,41) (116,43) (117,58) (118,34) (119,40)
+(120,47) (121,44) (122,47) (123,42) (124,53) (125,37) (126,49) (127,43) (128,39) (129,39)
+(130,43) (131,38) (132,36) (133,47) (134,51) (135,35) (136,49) (137,41) (138,40) (139,40)
+(140,59) (141,38) (142,46) (143,40) (144,38) (145,38) (146,42) (147,48) (148,36) (149,126)
+(150,108) (151,75) (152,96) (153,77) (154,72) (155,71) (156,66) (157,80) (158,93) (159,85)
+(160,83) (161,101) (162,87) (163,93) (164,108) (165,88) (166,69) (167,79) (168,68) (169,74)
+(170,62) (171,70) (172,70) (173,100) (174,84) (175,77) (176,70) (177,73) (178,71) (179,98)
+(180,86) (181,94) (182,80) (183,72) (184,67) (185,68) (186,50) (187,64) (188,43) (189,48)
+(190,70) (191,51) (192,38) (193,48) (194,39) (195,37) (196,43) (197,43) (198,45) (199,51)
+(200,48) (201,43) (202,38) (203,44) (204,42) (205,51) (206,48) (207,45) (208,38) (209,44)
+(210,45) (211,46) (212,57) (213,37) (214,46) (215,39) (216,47) (217,50) (218,37) (219,43)
+(220,67) (221,46) (222,37) (223,39) (224,38) (225,36) (226,37) (227,36) (228,41) (229,39) (230,59)
+};
+\addplot[accentorange, dashed, thick] coordinates {(0,65) (230,65)};
+\node[font=\footnotesize\bfseries, text=accentorange, anchor=south east] at (axis cs:142,66) {Ngưỡng thử nghiệm 65};
+\node[font=\footnotesize\bfseries] at (axis cs:52,158) {Đợt âm thanh 1};
+\node[font=\footnotesize\bfseries] at (axis cs:168,158) {Đợt âm thanh 2};
+\end{axis}
+\end{tikzpicture}
+\caption[Diễn biến trung vị P2P trong phép thử lặp ngày 25/12]{Diễn biến trung vị P2P từng giây trong phép thử lặp hai lượt ngày 25/12 (loa điện thoại cách micro $\sim$10~cm, mỗi đoạn khoảng 30~giây).}\label{fig:sound_plot}
+\end{figure}
+
+\subsubsection{Kiểm chứng đèn LED, ngưỡng tự động và ảnh hưởng của vị trí}
+Trong bài thử nhạc nhỏ cách 1~m lúc 11:30--11:32 ngày 27/12 (ngưỡng cố định 55), đèn LED thực tế bật lúc 11:30:30 và tắt lúc 11:32:17, lệch 2--3~giây so với thời điểm tính lại từ dữ liệu (11:30:27 và 11:32:15). Sau khi nạp bản $L_{90}$ (hệ số 1,25, biên 14) lúc 16:00, mạch tự hạ ngưỡng từ mức khởi đầu 70 xuống 64 sau 2~phút. Trong video quay thực tế lúc 17:00 (ngưỡng tự động 64), đèn sáng lúc 17:00:56 và tắt lúc 17:01:32, khớp kết quả tính từ gói lưu trong vòng $\sim$1~giây (do có lời nói trước khi bật nhạc nên video không dùng để đo thời gian từ lúc bật nhạc tới lúc sáng đèn).
+
+Nhóm cũng phát hiện hai yếu tố vật lý ảnh hưởng mạnh đến phép đo:
+\begin{itemize}
+    \item \textbf{Vị trí và nguồn điện:} cùng một mức độ lợi tối 26/12, mức nền yên tĩnh thay đổi từ 17--20 (vị trí~3, củ sạc) lên 42--45 (vị trí~2, củ sạc) và tới $\sim$77 khi cắm vào cổng USB của laptop (hết ngay khi chuyển sang củ sạc).
+    \item \textbf{Hướng đặt micro:} thử ngày 27/12 với nhạc nhỏ cách 1~m cho trung vị 60 so với 47 khi yên ở hướng ban đầu, nhưng giảm xuống 51--53 so với 45--46 (tỷ lệ chỉ còn 1,1--1,2 lần) khi xoay mặt micro theo hướng khác.
+\end{itemize}
+
+Ngoài ra, nhóm chạy lại thuật toán ngưỡng trên dữ liệu đã lưu để so sánh ngưỡng cố định 55, bản tự động đầu tiên (trung vị của 10 cửa sổ 2~phút) và bản $L_{90}$ hiện tại (Bảng~\ref{tab:l90_replay}). Vì các hệ số của $L_{90}$ được chọn trên chính tập dữ liệu này, Bảng~\ref{tab:l90_replay} mang tính kiểm tra nội bộ chứ chưa phải kiểm thử độc lập.
+
+{\small
+\begin{longtable}{@{}R{4.5cm}R{2.7cm}R{3.0cm}R{3.5cm}@{}}
+\caption[So sánh ba quy tắc ngưỡng trên dữ liệu đã lưu]{So sánh ba quy tắc ngưỡng khi chạy lại trên dữ liệu đã lưu (\code{docs/error-log.md})}\label{tab:l90_replay}\\
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Cố định 55} & \textbf{Tự động cũ (trung vị 20~phút)} & \textbf{$L_{90}$ hiện tại (60~phút, 1,25 / +14)} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Cố định 55} & \textbf{Tự động cũ (trung vị 20~phút)} & \textbf{$L_{90}$ hiện tại (60~phút, 1,25 / +14)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Đêm 1 (25/12) & 0 sự kiện & 0 sự kiện & 0 sự kiện (ngưỡng 35--48) \\
+Đêm 2 mở rộng (27/12 00:11--10:00) & 3 sự kiện (289~s) & 4 sự kiện (560~s) & 8 sự kiện (783~s, ngưỡng 39--49) \\
+Nhạc nhỏ 1~m (27/12 11:30--11:32) & Bật sau 27~s, tắt sau 15~s & Bật sau 25~s, tắt sau 53~s & Bật sau 19~s (26--28~s khi đủ nền), tắt sau 62~s \\
+Ồn đều giả lập 45~phút (1,5$\times$ nền Đêm 1) & Không phát hiện & Đèn sáng 25\% thời gian & Đèn sáng 58\% thời gian \\
+Ồn đều giả lập 45~phút (2,0$\times$ nền Đêm 1) & Không phát hiện & Đèn sáng 30\% thời gian & Đèn sáng 99\% thời gian \\
+\end{longtable}
+}
+
+\subsection{Kiểm thử độ trễ hiển thị}
+Ngày 25/12, nhóm chạy mạch thật, API và trình duyệt dashboard trên máy chủ trong 30~phút liên tiếp để đo độ trễ từ cuối mỗi gói 10~giây đến khi giao diện hiển thị gói đó. Kết quả ghi nhận trong Bảng~\ref{tab:delay}: \textbf{176/177 gói (99,4\%)} hiển thị trong vòng 20~giây, vượt chỉ tiêu NFR4 ($\ge 95\%$). Một gói duy nhất đến API muộn 6,3~giây sau một gói mới hơn nên không trở thành bản ghi mới nhất và bị tính là không đạt trong lần đo này; sau đó nhóm đã bổ sung cơ chế tự tải lại \code{/history} mỗi 20~giây (lỗi~7), nhưng chưa lặp lại phép đo độ trễ 30~phút.
+
+{\small
+\begin{longtable}{@{}C{2.4cm}C{3.6cm}C{2.4cm}C{2.8cm}C{2.5cm}@{}}
+\caption[Kết quả đo độ trễ hiển thị trên thiết bị thật]{Kết quả đo độ trễ hiển thị từ thiết bị thật tới giao diện web (30~phút, 25/12)}\label{tab:delay}\\
+\toprule
+\textbf{Tổng số gói} & \textbf{Hiển thị $\le 20$~s} & \textbf{Trung vị} & \textbf{Phân vị 95\% (p95)} & \textbf{Lớn nhất hiển thị} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endfoot
+177 & 176 (99,4\%; mục tiêu $\ge 95\%$) & 1,2~s & 5,4~s & 5,9~s \\
+\end{longtable}
+}
+
+\subsection{Kiểm thử các tình huống bất lợi, chứng chỉ và mất điện}
+\textbf{Tình huống bất lợi:} Bảng~\ref{tab:adverse} tổng hợp bốn kịch bản bắt buộc~\cite{course_ch5} cùng chứng chỉ HTTPS sai và mất điện đột ngột.
+
+{\small\renewcommand{\arraystretch}{1.01}
+\begin{longtable}{@{}R{2.5cm}R{5.1cm}R{6.1cm}@{}}
+\caption[Kết quả kiểm thử các tình huống bất lợi, chứng chỉ và mất điện]{Kết quả kiểm thử bốn kịch bản bất lợi bắt buộc, chứng chỉ HTTPS và mất điện}\label{tab:adverse}\\
+\toprule
+\textbf{Tình huống} & \textbf{Cách thử nghiệm} & \textbf{Kết quả ghi nhận} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tình huống} & \textbf{Cách thử nghiệm} & \textbf{Kết quả ghi nhận} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1. Mất mạng Wi-Fi & Firmware cũ (22/12): tắt router; Firmware có bộ đệm (27/12 10:07:00--10:08:30): tắt router 1,5~phút. & Bản cũ tiếp tục đo (96/96~giây) nhưng mất 16 gói. Bản có bộ đệm: \textbf{0 gói mất, 0 trùng}, gói đầu tới lúc 10:11:41 và bù xong toàn bộ lúc 10:14:04 ($\sim$5,5~phút sau khi bật lại), không khởi động lại. \\
+2. Máy chủ dừng rồi chạy lại & (a) Test tích hợp dừng API $\sim$1~s; (b) Chặn cổng 3~phút (25/12); (c) Tắt server thật 17~phút (26/12 22:34--22:51). & (a) Lưu 20/20 gói; (b) Bù đủ 17/17 gói RAM trong $\sim$4~s; (c) Bù đủ \textbf{101/101 gói} trong $\sim$36~s sau khi bật lại, đúng giờ đo 10~s/gói (theo thiết kế $\sim$80 gói đi qua flash, chưa quan sát trực tiếp tệp flash). \\
+3. Dữ liệu sai định dạng & Bộ test tự động backend và 29 fixture hợp lệ/không hợp lệ (thiếu trường, kiểu sai, \code{missing} khác \code{null}, \code{median > peak}, gói $>64$~KB, trường lạ). & Trả đúng HTTP~400 kèm JSON Pointer chỉ rõ trường sai (hoặc 413 khi quá 64~KB); không ghi dữ liệu lỗi vào CSDL. \\
+4. Tải đột biến & Test tích hợp trên loopback: 50 thiết bị giả lập gửi đồng thời 20~gói/thiết bị (chạy lặp 3 lần). & Lưu đủ \textbf{1000/1000 gói}, 0 trùng, tổng thời gian 2,3--3,4~s; độ trễ p95 đạt 300--430~ms ($< 450$~ms), lớn nhất $< 470$~ms. (Lưu ý: chạy trên loopback, không gồm Wi-Fi/ESP32.) \\
+5. Chứng chỉ HTTPS sai & Ngày 27/12 (11:19:44--11:21:34): thay chứng chỉ không do CA của nhóm ký trong gần 2~phút. & Mạch từ chối gửi toàn bộ gói trong thời gian dùng chứng chỉ giả; khi khôi phục chứng chỉ đúng, bù đủ \textbf{12/12 gói} chờ vào lúc 11:22:33. \\
+6. Mất điện đột ngột & Rút củ sạc 5~V~2~A rồi cắm lại. & Mạch tự khởi động lại, sinh \code{boot\_id} mới và tiếp tục đo/gửi bình thường. \textbf{Giới hạn:} nếu đang mất mạng lúc rút điện, các gói còn nằm trong RAM (tối đa $\sim$7~phút) sẽ bị mất; khả năng giữ gói trong flash qua mất điện \textbf{chưa kiểm thử vật lý}. \\
+\end{longtable}
+}
+
+\subsection{Nhật ký vận hành thử ba đêm và ba chỉ tiêu độ tin cậy}
+Theo thống nhất với giảng viên, nhóm thực hiện đợt vận hành thử gồm \textbf{ba đêm riêng rẽ} (không phải chạy liên tục). Giữa các đêm có sự thay đổi vị trí đặt hoặc độ nhạy micro nên không so sánh trực tiếp trị số mức ồn hay số sự kiện giữa ba đêm. Bảng~\ref{tab:dem} ghi nhận nhật ký vận hành với đầy đủ bốn hạng mục (số gói, mất kết nối/khoảng trống, can thiệp thủ công và hiện tượng bất thường).
+
+{\small\renewcommand{\arraystretch}{1.01}
+\begin{longtable}{@{}R{3.9cm}R{3.2cm}R{3.3cm}R{3.3cm}@{}}
+\caption{Nhật ký vận hành thử ba đêm trên thiết bị thật}\label{tab:dem}\\
+\toprule
+\textbf{Hạng mục} & \textbf{Đêm 1 (25/12)} & \textbf{Đêm 2 (26--27/12)} & \textbf{Đêm 3 (27--28/12)} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Hạng mục} & \textbf{Đêm 1 (25/12)} & \textbf{Đêm 2 (26--27/12)} & \textbf{Đêm 3 (27--28/12)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Khung giờ đo & 02:22--08:43 (6~giờ 21~phút) & 00:11--08:00 (7~giờ 49~phút) & 23:00--07:00 (8~giờ 00~phút) \\
+Gói lưu / gói tạo & 2290 / 2290 (100\%) & 2814 / 2814 (100\%) & 2880 / 2880 (100\%) \\
+Khoảng trống dài nhất & 0~giây (*) & 0~giây & 0~giây \\
+Số lần khởi động lại & 0 & 0 & 0 \\
+Can thiệp thủ công trong khung đo & 0 lần ghi nhận & 0 lần ghi nhận & 0 lần ghi nhận \\
+Mức trung vị từng giờ (ADC) & 24--34 (tiêu biểu 26, p95: 36) & 28--39 (tiêu biểu 30, p95: 61) & 51--57 (tiêu biểu 54, p95: 64) \\
+Số đợt ồn theo quy tắc & 0 đợt (ngưỡng cố định 55) & 3 đợt, tổng 275~s (ngưỡng 55) & 5 đợt, tổng 231~s (tự động 60--65) \\
+Hiện tượng bất thường & Gói đầu mang giờ sớm 51~s (*) & Không rõ nguồn gốc 3 đợt ồn & Không rõ nguồn gốc 5 đợt ồn \\
+\end{longtable}
+}
+
+\textit{Ghi chú (*):} Báo cáo Đêm~1 hiện khoảng trống giả 51~s đầu phiên do gói \code{sequence=0} mang giờ sớm 51~s (Chương~6, lỗi~6); cột \code{received\_at} xác nhận hai gói đầu cách nhau đúng 10~s, không mất giây nào. Đêm~3 dùng ngưỡng tự động $L_{90}$ ghi nhận 5 đợt ồn (3~phút 51~s), trong khi cùng dữ liệu đó ở ngưỡng cố định 55 cho tới 22 đợt vì mức nền tiêu biểu (54) sát 55. Nguồn gốc các đợt ồn Đêm~2 và Đêm~3 không rõ vì không có người thức ghi nhật ký.
+
+\subsubsection{Ba chỉ tiêu độ tin cậy}
+Từ ba đêm chạy thử và đợt chạy liên tục cuối (cắm nguồn 27/12 16:01:30, gói cuối 28/12 11:38:32 khi nhóm tắt máy chủ):
+\begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
+    \item \textbf{Tỷ lệ bản tin đến đích:} \textbf{7984/7984 gói (100\%)} qua ba đêm; đợt chạy cuối đạt \textbf{7062/7062 gói (100\%, \code{sequence} 0--7061)}, đúng 10~giây giữa mọi cặp gói \code{synced}.
+    \item \textbf{Chạy liên tục dài nhất không khởi động lại:} \textbf{$\sim$19~giờ 37~phút} (16:01:30 ngày 27/12 đến 11:38:32 ngày 28/12, dừng do tắt server), \textbf{chưa đạt mốc 24~giờ} của học phần.
+    \item \textbf{Can thiệp thủ công:} \textbf{0 lần} ghi nhận trong ba khung đo (ngoài ba khung đo có nhiều lần đổi chỗ, chỉnh độ lợi và nạp lại).
+\end{enumerate}
+
+\subsection{Kịch bản demo trực tuyến}\label{sec:demo}
+Buổi trình diễn trực tuyến dài $\sim$2~phút 30~giây theo Bảng~\ref{tab:demo}. Nếu đèn LED không sáng sau 40~giây hoặc mạng lỗi, nhóm chuyển ngay sang video quay sẵn trên mạch thật (nói rõ là video) và dùng hotspot điện thoại dự phòng.
+
+{\small\renewcommand{\arraystretch}{0.99}
+\begin{longtable}{@{}C{0.9cm}R{6.0cm}R{6.8cm}@{}}
+\caption[Kịch bản trình diễn trực tuyến hệ thống]{Kịch bản trình diễn trực tuyến hệ thống (thời lượng $\sim$2~phút 30~giây)}\label{tab:demo}\\
+\toprule
+\textbf{Bước} & \textbf{Thao tác thực hiện} & \textbf{Kết quả mong đợi} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Bước} & \textbf{Thao tác thực hiện} & \textbf{Kết quả mong đợi} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+0 & Chuẩn bị: mạch đã chạy ổn định ít nhất 1~giờ trong phòng yên; mở dashboard và tích sẵn ô \emph{Match device}. & Giao diện dùng đúng ngưỡng $L_{90}$ mà mạch đang áp dụng; trạng thái hiển thị \textbf{LIVE}. \\
+1 & Hướng camera vào mạch mẫu (ESP32, micro, LED) và chia sẻ màn hình dashboard. & Đèn LED đang tắt; đường xanh dương nằm ổn định dưới đường nét đứt ngưỡng. \\
+2 & Bật nhạc ở khoảng cách $\sim$1~m với mức âm lượng đã tập trước. & Đường xanh dương vượt lên trên đường ngưỡng; đèn LED chưa bật ngay để tránh báo nhầm âm thanh ngắn. \\
+3 & Chờ khoảng 30~giây trong khi nhạc vẫn phát. & Đèn LED đỏ trên mạch bật sáng; sau độ trễ làm mới ngắn, web tô vùng cam và hiện \emph{Sustained noise detected}. \\
+4 & Tắt nhạc và quan sát thêm khoảng 20~giây. & Đường trung vị hạ về mức nền; đèn LED tự tắt sau khoảng 17--20~giây nhờ quy tắc $< 12/30$~giây. \\
+5 & Cuộn xuống mục \emph{Nightly Report} và mở báo cáo của đêm gần nhất. & Hiển thị đủ tỷ lệ thời gian đo, khoảng trống 0~giây, 0 gói thiếu, biểu đồ theo giờ và danh sách các đợt ồn. \\
+\end{longtable}
+}
+\clearpage
