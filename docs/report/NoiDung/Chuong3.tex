@@ -204,7 +204,7 @@ Mạch thực tế được lắp trên breadboard 830 lỗ (dùng nửa phải 
 \node[font=\scriptsize\bfseries, text=accentgray] at (7.6, 5.38) {Breadboard 830 lỗ (hàng 5--23)};
 
 % +3.3V Rail (red)
-\draw[very thick, red!75!black] (4.8, 3.6) -- (9.6, 3.6);
+\draw[very thick, red!75!black] (4.8, 3.6) -- (9.1, 3.6);
 \node[red!75!black, font=\tiny\bfseries, above] at (6.7, 3.65) {Thanh $+$ (hàng 5 $\rightarrow$ 12, +3,3~V)};
 \draw[thick, red!75!black] (3.3, 3.6) -- (4.8, 3.6);
 
@@ -262,7 +262,7 @@ Micro \code{VCC / GND / OUT} & \code{C12 / C11 / C10} & Nguồn / Mass / Tương
 Lỗ \code{E10} & ESP32 \code{D34} (GPIO34) & Tương tự (ADC1\_CH6) & \textbf{Bắt buộc dùng ADC1:} ADC1 hoạt động độc lập với Wi-Fi (ADC2 bị khóa khi bật Wi-Fi); GPIO34 chỉ vào (input-only), giữ dây xa cáp USB. \\ \rowgap
 ESP32 \code{D25} (GPIO25) & Lỗ \code{A18} & Tương tự (DAC1) & Dùng DAC (\code{dacWrite}) ở mức $\sim$2,2~V để làm mờ LED mà không tạo xung PWM gây nhiễu vào đường micro. \\ \rowgap
 Lỗ \code{C18} & Lỗ \code{C22} & Hạn dòng & Điện trở 330~$\Omega$ hạn dòng cho LED đỏ. \\ \rowgap
-Lỗ \code{D22} / \code{D23} & Anode / Cathode LED & Báo hiệu & Chân dài (anode) ở \code{D22}, chân ngắn ở \code{D23}; không dùng LED xanh/trắng vì áp ngưỡng cao hơn 2,2~V. \\ \rowgap
+Lỗ \code{D22} / \code{D23} & Anode / Cathode LED & Báo hiệu & Chân dài (anode) ở \code{D22}, chân ngắn ở \code{D23}; không dùng LED xanh dương/trắng vì áp ngưỡng thường cao hơn 2,2~V. \\ \rowgap
 Lỗ \code{A23} & Thanh \code{-} (hàng 23) & Mass chung & Khép kín mạch LED về mass chung. \\
 \end{longtable}
 }

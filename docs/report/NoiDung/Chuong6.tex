@@ -65,7 +65,7 @@ Bảng~\ref{tab:error_log} tổng hợp 13 lỗi thực tế khi phát triển v
 \endfoot
 1 & Tiêu đề dashboard mờ khó đọc; mức ồn thường bị bẹp sát đáy trục Y (19/12). & Chế độ tối trình duyệt làm chữ trắng trên nền sáng; trục Y cố định 0--5000 trong khi nền dưới 100. Đã cố định giao diện sáng, co giãn trục theo dữ liệu và thêm nút \emph{Detail / Full range} (PR~\#21). & Luôn kiểm tra giao diện với giá trị thực tế và ở cả hai chế độ màu sáng/tối. \\ \rowgap
 2 & API nhận dữ liệu mạch thật nhưng web báo 404 và STALE (22/12). & ESP32 không có RTC nên gói mang \code{monotonic}, còn truy vấn web mặc định lọc \code{synced}. Đã thêm NTP không chặn, giữ \code{monotonic} làm dự phòng. & Simulator luôn gửi giờ chuẩn nên che giấu lỗi đồng bộ thời gian; cần kiểm thử mọi trạng thái giờ. \\ \rowgap
-3 & Nhạc cách 1~m cho trung vị 58,1 gần bằng lúc yên 57,4 (22/12). & Độ lợi micro thấp so với khoảng cách. Đã lặp phép thử ở 10~cm (25/12), sau đó tăng độ lợi và đo lại ở 1~m (27/12: yên 46, nhạc 61). & Phải ghi rõ khoảng cách, âm lượng, lặp lại phép thử và không khẳng định độ nhạy chưa đo được. \\ \rowgap
+3 & Nhạc cách 1~m cho trung vị 58,1 gần bằng lúc yên 57,4 (22/12). & Có thể do độ lợi micro thấp so với khoảng cách và âm lượng. Đã lặp phép thử ở 10~cm (25/12), sau đó tăng độ lợi và đo lại ở 1~m (27/12: yên 46, nhạc 61). & Phải ghi rõ khoảng cách, âm lượng, lặp lại phép thử và không khẳng định độ nhạy chưa đo được. \\ \rowgap
 4 & Mất 13/267 gói ($\sim$5\%) ngoài bài thử ngắt router (22/12). & Mạng nghẽn tới 41~giây trong khi mỗi gói chỉ gửi 1 lần. Đã thêm gửi lại, tăng hàng đợi và tắt ngủ modem Wi-Fi (PR~\#24). \textbf{Nguyên nhân nghẽn vẫn chưa rõ.} & Mạng gia đình vẫn có thể nghẽn bất ngờ; gửi lại chỉ an toàn khi API chống trùng. \\ \rowgap
 5 & Điểm biểu đồ hiển thị sớm hơn giờ đo $\sim$9~giây (25/12). & Quy ước định nghĩa \code{measured\_at} là đầu gói 10~giây nhưng web hiểu nhầm là giây cuối. Đã sửa đặt mẫu $i$ tại \code{measured\_at} $+ i$ giây. & Mọi thành phần phải đọc và đối chiếu cùng một bản quy ước dữ liệu. \\ \rowgap
 6 & Gói \code{sequence=0} sau reset mang giờ \code{synced} sớm $\sim$51~giây (25/12). & Có thể đồng hồ phần mềm giữ giá trị cũ sau reset mềm. Đã sửa chỉ đánh dấu \code{synced} sau khi NTP trả lời trong chính phiên khởi động hiện tại. & Một dấu thời gian trông hợp lý chưa phải bằng chứng đồng hồ đã đồng bộ. \\ \rowgap
@@ -100,7 +100,7 @@ Phân tích và thiết kế & \textbf{Xuất sắc} & Sơ đồ 4 lớp tự v�
 Xây dựng hệ thống & \textbf{Đạt yêu cầu} & Chạy thông mạch thật tới web, có bộ đệm RAM/flash, HTTPS CA, ngưỡng $L_{90}$. & Chạy liên tục 19~giờ 37~phút ($< 24$~giờ); dựng bằng 2 lệnh; chưa chạy mạch với full Compose. \\ \rowgap
 Kiểm thử & \textbf{Xuất sắc} & Đủ 3 mức, kiểm thử tự động, vượt 4 kịch bản bất lợi, nhật ký 3 đêm. & Còn mở thử mất điện có gói flash và mất mạng nhiều giờ; đã đủ tiêu chí xuất sắc. \\ \rowgap
 Báo cáo và trình bày & \textbf{Đạt yêu cầu} & Đủ 8 thành phần hồ sơ, nhật ký 13 lỗi, kịch bản demo và video dự phòng. & Chưa có phép thử bàn giao từ nhóm khác. \\ \rowgap
-Làm việc nhóm & \textbf{Đạt yêu cầu} & Phân công rõ theo lớp; cả 3 thành viên có PR trên kho mã chung. & Đóng góp chưa đều về số lượng PR; chưa lưu biên bản họp trong \code{docs/}. \\
+Làm việc nhóm & \textbf{Đạt yêu cầu} & Phân công rõ theo lớp; cả 3 thành viên có PR trên kho mã chung. & Đóng góp chưa đều về số lượng PR; chưa lưu biên bản họp trong \code{docs/} và nhận xét PR của thành viên khác. \\
 \end{longtable}
 }
 \clearpage

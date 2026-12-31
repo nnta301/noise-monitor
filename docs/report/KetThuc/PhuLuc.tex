@@ -84,7 +84,7 @@ Hồ sơ bàn giao nằm tại \code{docs/handover.md} (Mục~5.7.5~\cite{course
 
 \needspace{7cm}
 \subsection*{A4. Ví dụ gói tin Telemetry v1 mẫu}
-\begin{lstlisting}[basicstyle=\ttfamily\fontsize{8}{9.4}\selectfont, caption={Gói tin Telemetry v1 giả lập (\texttt{docs/contracts/telemetry.md}, không phải đo thật)}]
+\begin{lstlisting}[basicstyle=\ttfamily\fontsize{8}{9.4}\selectfont, caption={Gói tin Telemetry v1 giả lập (theo \texttt{docs/contracts/telemetry.md}, thêm \texttt{alert\_threshold}; không phải đo thật)}]
 {
   "schema_version": "v1", "device_id": "20:9B:A9:xx:xx:xx",
   "boot_id": "550e8400-e29b-41d4-a716-446655440000", "sequence": 42,
@@ -99,7 +99,7 @@ Hồ sơ bàn giao nằm tại \code{docs/handover.md} (Mục~5.7.5~\cite{course
 
 \needspace{4cm}
 \subsection*{A5. Các lệnh dựng lại hệ thống, sao lưu và kiểm thử}
-\begin{lstlisting}[basicstyle=\ttfamily\fontsize{8}{9.4}\selectfont, caption={Các lệnh dựng máy chủ, biên dịch firmware, sao lưu CSDL và kiểm thử cục bộ}]
+\begin{lstlisting}[basicstyle=\ttfamily\fontsize{8}{9.4}\selectfont, caption={Các lệnh dựng máy chủ, biên dịch và nạp firmware, sao lưu CSDL và kiểm thử cục bộ}]
 # 1. Dung may chu (Docker Compose + Caddy HTTPS, 2 lenh)
 bash deploy/setup.sh <server-ip> <device-id>
 docker compose up -d --build
@@ -108,13 +108,14 @@ docker compose exec api python -c "import sqlite3
 sqlite3.connect('noise-monitor.sqlite3').execute(\"VACUUM INTO 'backup.sqlite3'\")"
 docker compose cp api:/data/backup.sqlite3 ./backup.sqlite3
 docker compose exec api rm backup.sqlite3
-# 3. Cau hinh va bien dich firmware ESP32 (PlatformIO)
+# 3. Cau hinh, bien dich va nap firmware ESP32 (PlatformIO)
 cp firmware/include/config.example.h firmware/include/config.local.h
 cp deploy/secrets/noise_ca.h firmware/include/noise_ca.local.h
 # Sua config.local.h: Wi-Fi, NOISE_ENDPOINT, NOISE_DEVICE_KEY, bo chu thich dong
 # #include "noise_ca.local.h", dat NOISE_HARDWARE_CONFIRMED thanh true
 python -m venv .venv
-.venv/bin/python -m pip install -r scripts/requirements-dev.txt -e "backend[dev]"
+.venv/bin/python -m pip install -r scripts/requirements-dev.txt -e backend \
+  pytest==8.3.5 httpx==0.28.1
 .venv/bin/pio run -d firmware -e esp32dev_example -t upload
 # 4. Chay kiem thu tu dong backend, schema va simulator
 .venv/bin/python scripts/validate_schema.py
