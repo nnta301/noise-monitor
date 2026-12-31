@@ -199,7 +199,7 @@ Hiện tượng bất thường & Gói đầu mang giờ sớm 51~s (*) & Không
 \end{longtable}
 }
 
-\textit{Ghi chú (*):} Báo cáo Đêm~1 hiện khoảng trống giả 51~s đầu phiên do gói \code{sequence=0} mang giờ sớm 51~s (Chương~6, lỗi~6); cột \code{received\_at} xác nhận hai gói đầu cách nhau khoảng 10~s, không mất giây nào. Đêm~3 dùng ngưỡng tự động $L_{90}$ ghi nhận 5 đợt ồn (3~phút 51~s), trong khi cùng dữ liệu đó ở ngưỡng cố định 55 cho tới 35 đợt theo cùng quy tắc báo cáo (22 lần bật nếu tính theo quy tắc nhả chậm của đèn LED) vì mức nền tiêu biểu (54) sát 55. Nguồn gốc các đợt ồn Đêm~2 và Đêm~3 không rõ vì không có người thức ghi nhật ký.
+\textit{Ghi chú (*):} Báo cáo Đêm~1 hiện khoảng trống 12~s ở đầu khung: khoảng 10~s là do gói \code{sequence=0} mang giờ sớm 51~s nên bị đặt sai chỗ (Chương~6, lỗi~6), phần còn lại là lúc mạch khởi động lại trước phiên đo; cột \code{received\_at} xác nhận hai gói đầu cách nhau khoảng 10~s, không mất giây nào trong phiên. Đêm~3 dùng ngưỡng tự động $L_{90}$ ghi nhận 5 đợt ồn (3~phút 51~s), trong khi cùng dữ liệu đó ở ngưỡng cố định 55 cho tới 35 đợt theo cùng quy tắc báo cáo (22 lần bật nếu tính theo quy tắc nhả chậm của đèn LED) vì mức nền tiêu biểu (54) sát 55. Nguồn gốc các đợt ồn Đêm~2 và Đêm~3 không rõ vì không có người thức ghi nhật ký.
 
 \subsubsection{Ba chỉ tiêu độ tin cậy}
 Từ ba đêm chạy thử và đợt chạy liên tục cuối (cắm nguồn 27/12 16:01:30, gói cuối 28/12 11:38:32 khi nhóm tắt máy chủ):

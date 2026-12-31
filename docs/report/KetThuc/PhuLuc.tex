@@ -115,7 +115,7 @@ cp deploy/secrets/noise_ca.h firmware/include/noise_ca.local.h
 # #include "noise_ca.local.h", dat NOISE_HARDWARE_CONFIRMED thanh true
 python -m venv .venv
 .venv/bin/python -m pip install -r scripts/requirements-dev.txt -e "backend[dev]"
-.venv/bin/pio run -d firmware -e esp32dev_example
+.venv/bin/pio run -d firmware -e esp32dev_example -t upload
 # 4. Chay kiem thu tu dong backend, schema va simulator
 .venv/bin/python scripts/validate_schema.py
 .venv/bin/python -m pytest backend/tests

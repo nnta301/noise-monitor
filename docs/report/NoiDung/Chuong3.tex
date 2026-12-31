@@ -91,7 +91,7 @@ Việc chọn cảm biến âm thanh và vi điều khiển được đánh giá
 \subsubsection{Cảm biến âm thanh: chọn GY-MAX4466 và so sánh theo datasheet}
 Nhóm chọn module micro electret \textbf{GY-MAX4466} (IC tiền khuếch đại MAX4466 của Analog Devices~\cite{analog_max4466}) theo năm tiêu chí:
 \begin{itemize}
-    \item \textbf{Dải đo và độ nhạy:} băng thông độ lợi 600~kHz, độ lợi tối thiểu $A_V \ge 5$~V/V, có chiết áp mặt sau để chỉnh độ nhạy phù hợp phòng ngủ.
+    \item \textbf{Dải đo và độ nhạy:} tích độ lợi--băng thông 600~kHz, độ lợi tối thiểu $A_V \ge 5$~V/V, có chiết áp mặt sau để chỉnh độ nhạy phù hợp phòng ngủ.
     \item \textbf{Độ chính xác tương đối:} độ lợi cố định (không nén động), bảo đảm âm thanh lớn hơn cho biên độ P2P lớn hơn một cách đơn điệu ở cùng vị trí và độ lợi --- điều kiện cần để so mức ồn và tính $L_{90}$.
     \item \textbf{Giao tiếp và điện áp:} nguồn 2,4--5,5~V, dòng tĩnh $\sim$24~$\mu$A~\cite{analog_max4466}. Khi cấp 3,3~V từ ESP32, chân \code{OUT} phân cực tĩnh ở $\sim$1,65~V, nằm gọn trong dải ADC1 (\code{ADC\_11db}) mà không cần mạch dịch mức.
     \item \textbf{Điều kiện lắp đặt:} nối rời bằng 3 dây đực--cái giúp micro thoáng, dễ chỉnh chiết áp và tách xa cáp USB.
@@ -336,13 +336,13 @@ Máy chủ cung cấp năm điểm cuối REST dưới tiền tố \code{/api/v1
 \endfoot
 \code{POST /telemetry} & Thân JSON theo \emph{Telemetry Contract v1} ($\le 64$~KB) & 202 (\code{accepted} / \code{duplicate}), 400, 401, 409, 413 & \code{X-Device-Key} (khớp \code{device\_id}) \\ \rowgap
 \code{GET /devices/\{id\}/\allowbreak latest} & \code{time\_sync\_status} (mặc định \code{synced}), \code{boot\_id} & 200, 400, 401, 403, 404 & \code{X-Read-Key} (được phép đọc \code{\{id\}}) \\ \rowgap
-\code{GET /devices/\{id\}/\allowbreak history} & \code{time\_sync\_status}, \code{boot\_id}, \code{from\_at}, \code{to\_at}, \code{page\_size} (1--100, mặc định 50), \code{cursor} & 200, 400, 401, 403 & \code{X-Read-Key} \\ \rowgap
-\code{GET /devices/\{id\}/\allowbreak events} & \code{from\_at}, \code{to\_at} ($\le 24$~giờ), \code{threshold} (1--4095, mặc định 65), \code{match\_device} & 200, 400, 401, 403 & \code{X-Read-Key} \\ \rowgap
-\code{GET /devices/\{id\}/\allowbreak reports/nightly} & \code{night} (\code{YYYY-MM-DD}), \code{start} (\code{22:00}), \code{end} (\code{06:00}), \code{tz} (\code{Asia/Ho\_Chi\_Minh}), \code{threshold}, \code{match\_device} & 200, 400, 401, 403 & \code{X-Read-Key} \\
+\code{GET /devices/\{id\}/\allowbreak history} & \code{time\_sync\_status}, \code{boot\_id}, \code{from\_at}, \code{to\_at}, \code{page\_size} (1--100, mặc định 50), \code{cursor} & 200, 400, 401, 403, 422 & \code{X-Read-Key} \\ \rowgap
+\code{GET /devices/\{id\}/\allowbreak events} & \code{from\_at}, \code{to\_at} ($\le 24$~giờ), \code{threshold} (1--4095, mặc định 65), \code{match\_device} & 200, 400, 401, 403, 422 & \code{X-Read-Key} \\ \rowgap
+\code{GET /devices/\{id\}/\allowbreak reports/nightly} & \code{night} (\code{YYYY-MM-DD}), \code{start} (\code{22:00}), \code{end} (\code{06:00}), \code{tz} (\code{Asia/Ho\_Chi\_Minh}), \code{threshold}, \code{match\_device} & 200, 400, 401, 403, 422 & \code{X-Read-Key} \\
 \end{longtable}
 }
 
-\textbf{Quy ước mã lỗi và bộ sưu tập Postman:} mọi lỗi kiểm tra dữ liệu (kể cả JSON sai cú pháp) trả về \code{HTTP~400} theo định dạng thống nhất chứa mảng \code{fields} (gồm JSON Pointer \code{path}, \code{code}, \code{message}) thay cho 422 mặc định; yêu cầu quá 65.536~byte (kể cả luồng không có \code{Content-Length}) trả \code{413 payload\_too\_large}. Bộ sưu tập Postman đầy đủ 5 điểm cuối đặt tại \code{backend/\allowbreak postman/\allowbreak noise-monitor-api.\allowbreak postman\_\allowbreak collection.json} (dữ liệu giả lập, biến cục bộ \code{SET\_LOCALLY}, không lưu khóa thật).
+\textbf{Quy ước mã lỗi và bộ sưu tập Postman:} mọi lỗi trong thân gói gửi tới \code{POST /telemetry} (kể cả JSON sai cú pháp) trả về \code{HTTP~400} kèm mảng \code{fields} (gồm JSON Pointer \code{path}, \code{code}, \code{message}) thay cho 422 mặc định; với các truy vấn đọc, sai khoảng thời gian, con trỏ trang hoặc trạng thái đồng hồ trả 400, còn tham số sai kiểu hoặc ngoài giới hạn (\code{page\_size}, \code{threshold}, \code{match\_device}) trả 422 mặc định của FastAPI; yêu cầu quá 65.536~byte (kể cả luồng không có \code{Content-Length}) trả \code{413 payload\_too\_large}. Bộ sưu tập Postman đầy đủ 5 điểm cuối đặt tại \code{backend/\allowbreak postman/\allowbreak noise-monitor-api.\allowbreak postman\_\allowbreak collection.json} (dữ liệu giả lập, biến cục bộ \code{SET\_LOCALLY}, không lưu khóa thật).
 
 \subsection{Thiết kế bảo mật và quyền riêng tư}
 Thiết kế bảo mật gồm bốn lớp phòng thủ (chi tiết trạng thái kiểm tra ở Phụ lục~A3):
