@@ -31,6 +31,9 @@
 \setlength{\intextsep}{6pt plus 2pt minus 2pt}
 \setlength{\abovecaptionskip}{4pt}
 \setlength{\belowcaptionskip}{2pt}
+% Submitted as a PDF: same margins on odd and even pages.
+% Remove this line for double-sided printing and binding.
+\AtBeginDocument{\setlength{\evensidemargin}{\oddsidemargin}}
 \setlength{\parskip}{3pt}
 \newcommand{\rowgap}{\addlinespace[2.5pt]}
 \setcounter{tocdepth}{2}
