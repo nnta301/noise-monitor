@@ -114,6 +114,6 @@ State on 2026-12-27:
 - [ ] Only the HTTPS port is reachable from other machines. During development the API also
       listens on port 8000 on the local network
 - [ ] Keys on the ESP32 are encrypted. They are in plain flash memory, readable by anyone holding the device
-- [ ] Requests are rate limited. The API has no limit yet
-- [ ] A backup of the database exists on another disk
+- [x] Requests are rate limited (per valid key with a shared bucket for unknown keys, `429` with `Retry-After: 1`)
+- [ ] A backup of the database exists on another disk (`deploy/backup.sh` creates verified backups; leave unticked until a copy is stored on another disk)
 - [ ] Keys are replaced after a device or laptop is lost, and when the system changes owner

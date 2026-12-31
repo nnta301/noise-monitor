@@ -48,6 +48,7 @@ A new packet returns `202`/`accepted`; an identical retry is `202`/`duplicate`; 
 
 Telemetry bodies are limited to 65,536 bytes, including streamed bodies without a
 Content-Length header. Larger requests receive `413`/`payload_too_large`.
+Requests are rate limited in memory before reading the body using a token bucket per valid credential (`X-Device-Key` for telemetry, `X-Read-Key` for reads) and one shared bucket for missing or unknown credentials (default 10 requests/s, burst 100; `/openapi.json` is excluded). Over-limit requests receive `429`/`rate_limited` in the standard error envelope with `Retry-After: 1`.
 Future synced measurement timestamps have freshness `unknown`.
 Timestamp range parameters require full RFC 3339 date-times with explicit offsets.
 RFC 3339 sort keys preserve all accepted fractional digits, including precision

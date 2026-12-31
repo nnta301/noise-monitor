@@ -14,17 +14,26 @@ Requirements: Docker with Compose, OpenSSL, about 1.5 GB of free disk space for
 the build, and a fixed LAN address for the host.
 
 ```shell
-bash deploy/setup.sh <server-ip> <device-id>
-docker compose up -d --build
+bash deploy/start.sh <server-ip> <device-id>
 ```
 
+`start.sh` runs `deploy/setup.sh` and then `docker compose up -d --build --wait`.
 `setup.sh` creates a private certificate authority, a server certificate, and
-random keys in `.env` and `deploy/secrets/`. Neither is tracked by Git. To keep
-the key already stored on a device, run `DEVICE_KEY=<key> bash deploy/setup.sh ...`
-the first time. When `.env` already exists, its key is kept and `DEVICE_KEY` is ignored.
+random keys in `.env` and `deploy/secrets/`. Neither is tracked by Git. Running
+`start.sh` again keeps existing keys, the CA, and stored data. To keep the key
+already stored on a device, run `DEVICE_KEY=<key> bash deploy/start.sh ...` the
+first time. When `.env` already exists, its key is kept and `DEVICE_KEY` is ignored.
 
 Import `deploy/secrets/ca.crt` into the browser as a trusted authority, open
 `https://<server-ip>/`, and log in with the values from `.env`.
+
+## Windows host notes
+
+- Run the scripts from **Git Bash** with **Docker Desktop** running. `.gitattributes`
+  keeps shell scripts, `deploy/Caddyfile`, and Dockerfiles with LF line endings.
+- Give the PC a fixed LAN address (DHCP reservation or static IP).
+- Allow inbound **TCP 443** on the **Private** network profile in Windows Firewall.
+- Disable sleep and hibernation while on AC power so the host stays up unattended.
 
 ## Point the device at it
 
@@ -41,10 +50,24 @@ The server certificate is valid for 397 days.
 ## Backup and existing data
 
 ```shell
-# Consistent copy while the service is running
-docker compose exec api python -c "import sqlite3; sqlite3.connect('noise-monitor.sqlite3').execute(\"VACUUM INTO 'backup.sqlite3'\")"
-docker compose cp api:/data/backup.sqlite3 ./backup.sqlite3
-docker compose exec api rm backup.sqlite3
+# Consistent, integrity-checked copy while the service is running (default: keep 14)
+bash deploy/backup.sh <destination-dir> [keep]
+```
+
+This runs `VACUUM INTO` and `PRAGMA integrity_check` inside the `api` container,
+copies the file to `<destination-dir>/noise-monitor-<UTC timestamp>.sqlite3`,
+and removes only older files matching that pattern beyond `keep`.
+
+Daily schedule examples:
+
+```shell
+# Linux cron (03:00 every day)
+0 3 * * * cd /path/to/noise-monitor && bash deploy/backup.sh /path/to/backups 14
+```
+
+```powershell
+# Windows Task Scheduler (03:00 every day, Git Bash)
+schtasks /Create /SC DAILY /ST 03:00 /TN "NoiseMonitorBackup" /TR "\"C:\Program Files\Git\bin\bash.exe\" -lc \"cd /c/path/to/noise-monitor && bash deploy/backup.sh /d/noise-backup 14\""
 ```
 
 `docker compose down` keeps the data; `docker compose down -v` deletes it.

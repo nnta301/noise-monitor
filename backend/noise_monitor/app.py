@@ -3,9 +3,11 @@ from __future__ import annotations
 import base64
 import json
 import sqlite3
+from collections.abc import Callable
 from contextlib import asynccontextmanager, closing
 from datetime import date, datetime, time, timedelta, timezone
 from importlib.resources import files
+from time import monotonic
 from typing import Any
 
 from fastapi import FastAPI, Header, Query, Request
@@ -16,6 +18,12 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .config import Reader, Settings, load_settings
 from .noise_events import DEFAULT_THRESHOLD, device_thresholds, find_events, night_window, summarize, to_timeline
+from .rate_limit import (
+    DEFAULT_RATE_LIMIT_BURST,
+    DEFAULT_RATE_LIMIT_PER_SECOND,
+    RateLimiter,
+    RateLimitMiddleware,
+)
 from .storage import connect
 from .timestamps import parse_rfc3339, timestamp_sort_key
 
@@ -91,7 +99,13 @@ def row_response(row: sqlite3.Row, fresh_after_seconds: int) -> dict[str, Any]:
     return {"packet": packet, "measurement_time": packet["measured_at"], "received_at": row["received_at"], "freshness": freshness}
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    clock: Callable[[], float] = monotonic,
+    rate_limit_per_second: float = DEFAULT_RATE_LIMIT_PER_SECOND,
+    rate_limit_burst: int = DEFAULT_RATE_LIMIT_BURST,
+) -> FastAPI:
     actual_settings = settings or load_settings()
     schema = json.loads(files("noise_monitor_contract").joinpath("schemas/telemetry_v1.json").read_text(encoding="utf-8"))
     validator = Draft7Validator(schema, format_checker=FormatChecker())
@@ -103,6 +117,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.db.close()
 
     app = FastAPI(title="Noise Monitor API", lifespan=lifespan)
+    limiter = RateLimiter(
+        actual_settings.device_keys.values(),
+        actual_settings.readers_by_key.keys(),
+        rate=rate_limit_per_second,
+        burst=rate_limit_burst,
+        clock=clock,
+    )
+    app.state.rate_limiter = limiter
+    app.add_middleware(RateLimitMiddleware, limiter=limiter)
     if actual_settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=actual_settings.cors_origins, allow_methods=["GET", "POST"], allow_headers=["X-Device-Key", "X-Read-Key", "Content-Type"])
 
