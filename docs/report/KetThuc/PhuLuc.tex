@@ -3,7 +3,7 @@
 \setcounter{table}{0}
 \renewcommand{\thetable}{A.\arabic{table}}
 
-Phụ lục tổng hợp bảng tra cứu tám thành phần hồ sơ kỹ thuật (Bảng~\ref{tab:a1_dossier}), đối chiếu sáu phần hồ sơ bàn giao (Bảng~\ref{tab:a2_handover}), trạng thái danh mục kiểm tra an toàn thông tin (Bảng~\ref{tab:a3_sec}), ví dụ gói tin mẫu, các lệnh dựng lại hệ thống và bảng xử lý sự cố (Bảng~\ref{tab:a6_trouble}).
+Phụ lục tổng hợp bảng tra cứu tám thành phần hồ sơ kỹ thuật (Bảng~\ref{tab:a1_dossier}), đối chiếu sáu phần hồ sơ bàn giao (Bảng~\ref{tab:a2_handover}), danh mục kiểm tra an toàn thông tin (Bảng~\ref{tab:a3_sec}), ví dụ gói tin mẫu, các lệnh dựng lại hệ thống và bảng xử lý sự cố (Bảng~\ref{tab:a6_trouble}).
 
 \subsection*{A1. Vị trí của tám thành phần hồ sơ kỹ thuật bắt buộc}
 {\small\renewcommand{\arraystretch}{0.92}
@@ -55,30 +55,30 @@ Hồ sơ bàn giao nằm tại \code{docs/handover.md} (Mục~5.7.5~\cite{course
 \end{longtable}
 }
 
-\subsection*{A3. Trạng thái danh mục kiểm tra an toàn thông tin}
+\subsection*{A3. Danh mục kiểm tra an toàn thông tin}
 {\small\renewcommand{\arraystretch}{0.90}
-\begin{longtable}{@{}C{2.3cm}R{11.7cm}@{}}
-\caption[Danh mục kiểm tra an toàn thông tin]{Danh mục kiểm tra an toàn thông tin ngày 27/12/2026 (\code{docs/operations.md}; 5 mục mở giữ nguyên)}\label{tab:a3_sec}\\
+\begin{longtable}{@{}C{1.0cm}R{13.0cm}@{}}
+\caption[Danh mục kiểm tra an toàn thông tin]{Danh mục kiểm tra an toàn thông tin (\code{docs/operations.md})}\label{tab:a3_sec}\\
 \toprule
-\textbf{Trạng thái} & \textbf{Nội dung kiểm tra} \\
+\textbf{STT} & \textbf{Nội dung kiểm tra} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Trạng thái} & \textbf{Nội dung kiểm tra} \\
+\textbf{STT} & \textbf{Nội dung kiểm tra} \\
 \midrule
 \endhead
 \bottomrule
 \endfoot
-Đã xong & Các tệp bí mật (\code{.env}, \code{deploy/secrets/}, \code{config.local.h}) không nằm trong Git. \\ \rowgap
-Đã xong & Mỗi thiết bị có khóa riêng gắn với \code{device\_id}; truy vấn đọc dùng khóa khác tách biệt. \\ \rowgap
-Đã xong & Thiết bị gửi dữ liệu qua HTTPS và từ chối chứng chỉ không hợp lệ (đã thử trên mạch thật). \\ \rowgap
-Đã xong & Dữ liệu đầu vào được kiểm tra chặt theo JSON Schema và giới hạn tối đa 64~KB. \\ \rowgap
-Đã xong & Không lưu trữ và không truyền âm thanh thô ở mọi lớp. \\ \rowgap
-\textbf{Chưa xong} & Chỉ mở cổng HTTPS với máy khác (trong lúc phát triển, API vẫn lắng nghe cổng 8000 trong mạng LAN). \\ \rowgap
-\textbf{Chưa xong} & Mã hóa khóa trên ESP32 (hiện khóa nằm dạng rõ trong flash, người cầm trực tiếp mạch có thể đọc). \\ \rowgap
-\textbf{Chưa xong} & Giới hạn tần suất yêu cầu (\emph{rate limiting}) trên API. \\ \rowgap
-\textbf{Chưa xong} & Có bản sao lưu CSDL định kỳ lưu trên ổ đĩa khác. \\ \rowgap
-\textbf{Chưa xong} & Quy trình thay toàn bộ khóa khi mất thiết bị/laptop hoặc chuyển giao chủ sở hữu (mới ghi quy ước, chưa vận hành). \\
+(1) & Các tệp bí mật (\code{.env}, \code{deploy/secrets/}, \code{config.local.h}) không nằm trong Git. \\ \rowgap
+(2) & Mỗi thiết bị có khóa riêng gắn với \code{device\_id}; truy vấn đọc dùng khóa khác tách biệt. \\ \rowgap
+(3) & Thiết bị gửi dữ liệu qua HTTPS và từ chối chứng chỉ không hợp lệ (đã thử trên mạch thật). \\ \rowgap
+(4) & Dữ liệu đầu vào được kiểm tra chặt theo JSON Schema và giới hạn tối đa 64~KB. \\ \rowgap
+(5) & Không lưu trữ và không truyền âm thanh thô ở mọi lớp. \\ \rowgap
+(6) & Chỉ mở cổng HTTPS với máy khác (trong lúc phát triển, API vẫn lắng nghe cổng 8000 trong mạng LAN). \\ \rowgap
+(7) & Mã hóa khóa trên ESP32 (hiện khóa nằm dạng rõ trong flash, người cầm trực tiếp mạch có thể đọc). \\ \rowgap
+(8) & Giới hạn tần suất yêu cầu (\emph{rate limiting}) trên API (chưa triển khai). \\ \rowgap
+(9) & Có bản sao lưu CSDL định kỳ lưu trên ổ đĩa khác (chưa triển khai). \\ \rowgap
+(10) & Quy trình thay toàn bộ khóa khi mất thiết bị/laptop hoặc chuyển giao chủ sở hữu (mới ghi quy ước, chưa vận hành). \\
 \end{longtable}
 }
 

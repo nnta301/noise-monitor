@@ -345,7 +345,7 @@ Máy chủ cung cấp năm điểm cuối REST dưới tiền tố \code{/api/v1
 \textbf{Quy ước mã lỗi và bộ sưu tập Postman:} mọi lỗi trong thân gói gửi tới \code{POST /telemetry} (kể cả JSON sai cú pháp) trả về \code{HTTP~400} kèm mảng \code{fields} (gồm JSON Pointer \code{path}, \code{code}, \code{message}) thay cho 422 mặc định; với các truy vấn đọc, sai khoảng thời gian, con trỏ trang hoặc trạng thái đồng hồ trả 400, còn tham số sai kiểu hoặc ngoài giới hạn (\code{page\_size}, \code{threshold}, \code{match\_device}) trả 422 mặc định của FastAPI; yêu cầu quá 65.536~byte (kể cả luồng không có \code{Content-Length}) trả \code{413 payload\_too\_large}. Bộ sưu tập Postman đầy đủ 5 điểm cuối đặt tại \code{backend/\allowbreak postman/\allowbreak noise-monitor-api.\allowbreak postman\_\allowbreak collection.json} (dữ liệu giả lập, biến cục bộ \code{SET\_LOCALLY}, không lưu khóa thật).
 
 \subsection{Thiết kế bảo mật và quyền riêng tư}
-Thiết kế bảo mật gồm bốn lớp phòng thủ (chi tiết trạng thái kiểm tra ở Phụ lục~A3):
+Thiết kế bảo mật gồm bốn lớp phòng thủ (danh mục kiểm tra ở Phụ lục~A3):
 \begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
     \item \textbf{Riêng tư từ thiết kế:} không ghi âm, không lưu dạng sóng; JSON Schema cấm trường lạ.
     \item \textbf{Xác thực và phân quyền:} \code{X-Device-Key} gắn một--một với \code{device\_id} (sai trả 401); \code{X-Read-Key} gắn danh sách thiết bị rõ ràng, không dùng ký tự đại diện (ngoài danh sách trả 403). Caddy dùng \code{basic\_auth} và chèn \code{X-Read-Key} phía server nên trình duyệt không giữ khóa đọc.
