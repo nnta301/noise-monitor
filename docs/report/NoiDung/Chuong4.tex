@@ -13,8 +13,9 @@ Một lỗi phổ biến của firmware IoT là đặt việc đọc cảm biế
 
 Luồng tương tác giữa hai lõi, hàng đợi và bộ đệm hai tầng được minh họa trong Hình~\ref{fig:fw_tasks}.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
+\renewcommand{\baselinestretch}{0.95}\selectfont
 \begin{tikzpicture}[
     scale=0.80, transform shape,
     blk/.style={draw=accentblue, fill=softblue, rounded corners=2pt, thick, align=center, font=\scriptsize, minimum height=1.15cm, inner sep=3pt},
@@ -41,10 +42,10 @@ Luồng tương tác giữa hai lõi, hàng đợi và bộ đệm hai tầng đ
 \node[st, text width=3.05cm] (fl) at (12.4, -4.5) {LittleFS Flash\\240~khối $\times$ 40~gói\\(9600~gói $\approx$ 26~giờ)};
 
 \draw[arr] (q) -- (up);
-\draw[arr] ([xshift=-0.55cm]up.south) -- node[left=1pt, font=\tiny]{lỗi mạng/5xx} ([xshift=-0.55cm]ram.north);
+\draw[arr] ([xshift=-0.55cm]up.south) -- node[left=1pt, font=\tiny]{gửi lỗi} ([xshift=-0.55cm]ram.north);
 \draw[arr] ([xshift=0.55cm]ram.north) -- node[right=1pt, font=\tiny]{gửi bù} ([xshift=0.55cm]up.south);
-\draw[arr] ([xshift=-0.55cm]ram.south) -- node[left=1pt, font=\tiny]{đủ 40~gói} ([xshift=-0.55cm]fl.north);
-\draw[arr] ([xshift=0.55cm]fl.north) -- node[right=1pt, font=\tiny]{đọc khối cũ} ([xshift=0.55cm]ram.south);
+\draw[arr] ([xshift=-0.55cm]ram.south) -- node[left=1pt, font=\tiny]{đầy} ([xshift=-0.55cm]fl.north);
+\draw[arr] ([xshift=0.55cm]fl.north) -- node[right=1pt, font=\tiny]{đọc lại} ([xshift=0.55cm]ram.south);
 
 % Core bounding boxes
 \node[grp, fit=(adc)(win)(alg)(led), inner sep=7pt, label={[font=\scriptsize\bfseries, text=accentblue]above:Lõi 1 -- Tác vụ \texttt{sample} (ưu tiên 2, không chặn mạng)}] {};
@@ -147,13 +148,13 @@ Các màn hình thực tế của giao diện được trình bày từ Hình~\r
     \item Hình~\ref{dashboard-night.png} và Hình~\ref{dashboard-night3.png} trình bày báo cáo tổng hợp Đêm~2 (ngưỡng cố định 55, 3 đợt ồn) và Đêm~3 (ngưỡng tự động $L_{90}$ 60--65, 2880/2880 gói, 5 đợt ồn). Ở Hình~\ref{dashboard-night.png}, web đếm 2815 gói vì tính cả gói bắt đầu ngay trước 00:11 chồng lấn khung đo, còn Bảng~\ref{tab:dem} đếm 2814 gói bắt đầu trong khung 00:11--08:00.
 \end{itemize}
 
-\figurecustom{0.54}{dashboard-real.png}{Giao diện trực tiếp với dữ liệu thật (Detail): trung vị xanh, đỉnh đỏ.}
+\figurecustom{0.88}{dashboard-real.png}{Giao diện trực tiếp với dữ liệu thật (Detail): trung vị xanh, đỉnh đỏ.}
 
-\figurecustom{0.54}{dashboard-music.png}{Nhạc thử 11:30 ngày 27/12 (dữ liệu thật, ngưỡng 55): vùng cam tách hai đoạn do web không dùng độ trễ nhả 12~s.}
+\figurecustom{0.88}{dashboard-music.png}{Nhạc thử 11:30 ngày 27/12 (dữ liệu thật, ngưỡng 55): vùng cam tách hai đoạn do web không dùng độ trễ nhả 12~s.}
 
-\figurecustom{0.54}{dashboard-night.png}{Báo cáo Đêm 2, 26--27/12 (dữ liệu thật, ngưỡng 55): độ phủ 100\%, 3 đợt ồn.}
+\figurecustom{0.88}{dashboard-night.png}{Báo cáo Đêm 2, 26--27/12 (dữ liệu thật, ngưỡng 55): độ phủ 100\%, 3 đợt ồn.}
 
-\figurecustom{0.52}{dashboard-night3.png}{Báo cáo Đêm 3, 27--28/12 (dữ liệu thật, ngưỡng $L_{90}$ 60--65): 2880/2880 gói, 5 đợt ồn.}
+\figurecustom{0.88}{dashboard-night3.png}{Báo cáo Đêm 3, 27--28/12 (dữ liệu thật, ngưỡng $L_{90}$ 60--65): 2880/2880 gói, 5 đợt ồn.}
 
 \subsection{Triển khai và đóng gói hệ thống}
 Tệp \code{compose.yaml} đóng gói hai dịch vụ có \code{healthcheck}: \code{api} (\code{deploy/\allowbreak api.Dockerfile}, lưu SQLite trong volume \code{/data}) và \code{web} (\code{deploy/\allowbreak web.Dockerfile}, React tĩnh sau Caddy~\cite{caddy} ở cổng HTTPS 443). Tệp \code{deploy/Caddyfile} chuyển \code{POST /api/v1/telemetry} thẳng tới \code{api:8000} (\code{X-Device-Key}), còn truy cập người dùng đi qua \code{basic\_auth} và được Caddy tự chèn \code{X-Read-Key}. Trên máy mới có Docker Compose và OpenSSL, dựng hệ thống bằng \textbf{hai lệnh} (Phụ lục~A5): (1)~\code{bash deploy/\allowbreak setup.sh <server-ip> <device-id>} sinh CA riêng, chứng chỉ 397~ngày, \code{noise\_ca.h} và \code{.env}; (2)~\code{docker compose up -d --build} khởi chạy toàn bộ ngăn xếp.

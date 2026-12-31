@@ -26,13 +26,13 @@ Các yêu cầu chức năng (FR1--FR8) được tổng hợp trong Bảng~\ref{
 \endhead
 \bottomrule
 \endfoot
-FR1 & Đo âm thanh liên tục trên ESP32; mỗi giây tính trung vị và đỉnh P2P (đơn vị ADC) kèm cờ chất lượng. & Chạy mạch thật 30~phút (25/12): 1800/1800~giây có số liệu, 484--500~mẫu/s, không mất giây. \textbf{Đạt.} \\
-FR2 & Đóng gói 10~giây số liệu thành gói JSON kèm \code{device\_id}, \code{boot\_id}, \code{sequence} và gửi qua Wi-Fi. & Gói từ mạch thật gửi về API nhận HTTP~202 kèm xác nhận khớp khóa gói qua 3 đêm. \textbf{Đạt.} \\
-FR3 & Server xác thực, kiểm tra schema, lưu trữ bền vững và chống lưu trùng khi gửi lại. & 72 test backend và 29 fixture kiểm chứng mã 202 (\code{accepted}/\code{duplicate}), 400, 401, 403, 409, 413. \textbf{Đạt.} \\
-FR4 & Web hiển thị mức ồn hiện tại và biểu đồ lịch sử 15~phút với đơn vị tương đối rõ ràng. & Chạy dashboard với dữ liệu thật ngày 25--28/12 (Hình~\ref{dashboard-real.png}, Hình~\ref{dashboard-music.png}). \textbf{Đạt.} \\
-FR5 & Báo rõ trạng thái mất dữ liệu khi quá 30~giây không nhận được gói mới. & Dừng gửi quá 30~s: API trả \code{stale}, web chuyển \textbf{STALE / OFFLINE}; giây thiếu lưu \code{null}. \textbf{Đạt.} \\
-FR6 & Phát hiện ồn kéo dài ($\ge$ 24/30~giây đạt ngưỡng), cảnh báo tại chỗ bằng LED mờ trên mạch. & Thử nhạc thật 27/12 (ngưỡng 55 và tự động $L_{90}$): giờ bật/tắt LED khớp dữ liệu trong 1--3~s. \textbf{Đạt.} \\
-FR7 & Ghi nhận sự kiện ồn và lập báo cáo tổng hợp từng đêm (mức nền, p95, tỷ lệ đo, từng giờ). & API tính lại từ gói đã lưu mỗi khi xem; đối chiếu khớp 3 đêm (Hình~\ref{dashboard-night.png}, Hình~\ref{dashboard-night3.png}). \textbf{Đạt.} \\
+FR1 & Đo âm thanh liên tục trên ESP32; mỗi giây tính trung vị và đỉnh P2P (đơn vị ADC) kèm cờ chất lượng. & Chạy mạch thật 30~phút (25/12): 1800/1800~giây có số liệu, 484--500~mẫu/s, không mất giây. \textbf{Đạt.} \\ \rowgap
+FR2 & Đóng gói 10~giây số liệu thành gói JSON kèm \code{device\_id}, \code{boot\_id}, \code{sequence} và gửi qua Wi-Fi. & Gói từ mạch thật gửi về API nhận HTTP~202 kèm xác nhận khớp khóa gói qua 3 đêm. \textbf{Đạt.} \\ \rowgap
+FR3 & Server xác thực, kiểm tra schema, lưu trữ bền vững và chống lưu trùng khi gửi lại. & 72 test backend và 29 fixture kiểm chứng mã 202 (\code{accepted}/\code{duplicate}), 400, 401, 403, 409, 413. \textbf{Đạt.} \\ \rowgap
+FR4 & Web hiển thị mức ồn hiện tại và biểu đồ lịch sử 15~phút với đơn vị tương đối rõ ràng. & Chạy dashboard với dữ liệu thật ngày 25--28/12 (Hình~\ref{dashboard-real.png}, Hình~\ref{dashboard-music.png}). \textbf{Đạt.} \\ \rowgap
+FR5 & Báo rõ trạng thái mất dữ liệu khi quá 30~giây không nhận được gói mới. & Dừng gửi quá 30~s: API trả \code{stale}, web chuyển \textbf{STALE / OFFLINE}; giây thiếu lưu \code{null}. \textbf{Đạt.} \\ \rowgap
+FR6 & Phát hiện ồn kéo dài ($\ge$ 24/30~giây đạt ngưỡng), cảnh báo tại chỗ bằng LED mờ trên mạch. & Thử nhạc thật 27/12 (ngưỡng 55 và tự động $L_{90}$): giờ bật/tắt LED khớp dữ liệu trong 1--3~s. \textbf{Đạt.} \\ \rowgap
+FR7 & Ghi nhận sự kiện ồn và lập báo cáo tổng hợp từng đêm (mức nền, p95, tỷ lệ đo, từng giờ). & API tính lại từ gói đã lưu mỗi khi xem; đối chiếu khớp 3 đêm (Hình~\ref{dashboard-night.png}, Hình~\ref{dashboard-night3.png}). \textbf{Đạt.} \\ \rowgap
 FR8 & Tự nối lại Wi-Fi, lưu đệm gói chưa gửi được và gửi bù khi mạng hoặc server phục hồi. & Tắt router 1,5~phút (27/12) và tắt server 17~phút (26/12): bù đủ 100\% gói, không trùng. \textbf{Đạt.} \\
 \end{longtable}
 }
@@ -53,14 +53,14 @@ FR8 & Tự nối lại Wi-Fi, lưu đệm gói chưa gửi được và gửi b�
 \endhead
 \bottomrule
 \endfoot
-NFR1 & \textbf{Riêng tư:} 0~byte âm thanh thô được lưu hoặc truyền. & Kiểm tra mã nguồn firmware, JSON Schema (cấm trường lạ) và nội dung bảng \code{packets}. & Schema chỉ chấp nhận mảng số liệu 10 phần tử; trường lạ bị trả HTTP~400. \textbf{Đạt.} \\
-NFR2 & \textbf{Bảo mật:} xác thực hai chiều khóa riêng; kích thước gói $\le 64$~KB; mã hóa HTTPS khi ra ngoài mạng thử nghiệm. & Test tự động 401/403/413; chạy mạch thật gửi qua Caddy HTTPS và thử chứng chỉ giả. & Mạch gửi qua HTTPS thành công (27/12), từ chối gửi khi gặp chứng chỉ sai trong gần 2~phút. \textbf{Đạt.} \\
-NFR3 & \textbf{Chu kỳ báo cáo:} đúng 10~giây/gói (8.640 gói/ngày/thiết bị). & Kiểm tra hiệu dấu thời gian \code{measured\_at} giữa các gói \code{synced} liên tiếp trong CSDL. & Trong đợt chạy cuối 7062/7062 gói: mọi cặp gói \code{synced} cách nhau đúng 10~giây. \textbf{Đạt.} \\
-NFR4 & \textbf{Độ trễ hiển thị:} $\ge 95\%$ gói hiển thị trên web trong $\le 20$~giây; làm mới web $\sim$5~giây. & Chạy mạch thật, API và trình duyệt 30~phút (25/12), đo từ cuối gói 10~giây tới lúc web hiển thị. & 176/177 gói (\textbf{99,4\%}) $\le 20$~giây; trung vị 1,2~giây, p95 5,4~giây, lớn nhất 5,9~giây. \textbf{Đạt.} \\
-NFR5 & \textbf{Độ trễ cảnh báo tại chỗ:} đèn LED bật trong $\sim$30~giây kể từ khi tiếng ồn ổn định vượt ngưỡng. & So sánh thời điểm bật/tắt đèn quan sát trực tiếp (và video quay) với dữ liệu lưu trong CSDL. & Thử nhạc 11:30 (27/12): đèn bật sau 30~giây (tính từ dữ liệu: 27~giây); video 17:00 khớp trong $\sim$1~giây. \textbf{Đạt.} \\
-NFR6 & \textbf{Phát hiện mất dữ liệu:} báo \textbf{STALE / OFFLINE} sau quá 30~giây không có gói \code{synced} mới. & Dừng thiết bị/simulator và kiểm tra trường \code{freshness} từ API cùng hiển thị trên web. & Cấu hình \code{FRESH\_AFTER\_\allowbreak SECONDS = 30}; web đổi nhãn đúng sau 30~giây. \textbf{Đạt.} \\
-NFR7 & \textbf{Dung lượng bộ đệm:} giữ được $\sim$7~phút trong RAM (40 gói) và $\sim$26~giờ trong flash (9600 gói). & Test đơn vị C++ \code{test\_backlog.cpp}; thử vật lý tắt router 1,5~phút và tắt server 17~phút. & Phục hồi 101/101 gói sau 17~phút tắt server. \textbf{Đạt thiết kế;} mất điện và mất mạng nhiều giờ \textbf{chưa thử vật lý}. \\
-NFR8 & \textbf{Toàn vẹn dữ liệu và tải:} 0 bản ghi trùng; còn dữ liệu sau khi server khởi động lại; xử lý 50 thiết bị gửi đồng thời. & Test tự động 409/202, test khởi động lại server, test tải đột biến 50$\times$20 gói. & Lưu 1000/1000 gói không trùng trong 2,3--3,4~giây (p95 $<$ 450~ms); 7984/7984 gói qua 3 đêm. \textbf{Đạt.} \\
+NFR1 & \textbf{Riêng tư:} 0~byte âm thanh thô được lưu hoặc truyền. & Kiểm tra mã nguồn firmware, JSON Schema (cấm trường lạ) và nội dung bảng \code{packets}. & Schema chỉ chấp nhận mảng số liệu 10 phần tử; trường lạ bị trả HTTP~400. \textbf{Đạt.} \\ \rowgap
+NFR2 & \textbf{Bảo mật:} khóa riêng cho từng thiết bị và cho phía đọc; kích thước gói $\le 64$~KB; mã hóa HTTPS khi ra ngoài mạng thử nghiệm. & Test tự động 401/403/413; chạy mạch thật gửi qua Caddy HTTPS và thử chứng chỉ giả. & Mạch gửi qua HTTPS thành công (27/12), từ chối gửi khi gặp chứng chỉ sai trong gần 2~phút. \textbf{Đạt.} \\ \rowgap
+NFR3 & \textbf{Độ trễ hiển thị:} $\ge 95\%$ gói hiển thị trên web trong $\le 20$~giây; làm mới web $\sim$5~giây. & Chạy mạch thật, API và trình duyệt 30~phút (25/12), đo từ cuối gói 10~giây tới lúc web hiển thị. & 176/177 gói (\textbf{99,4\%}) $\le 20$~giây; trung vị 1,2~giây, p95 5,4~giây, lớn nhất 5,9~giây. \textbf{Đạt.} \\ \rowgap
+NFR4 & \textbf{Toàn vẹn dữ liệu và tải:} 0 bản ghi trùng; còn dữ liệu sau khi server khởi động lại; xử lý 50 thiết bị gửi đồng thời. & Test tự động 409/202, test khởi động lại server, test tải đột biến 50$\times$20 gói. & Lưu 1000/1000 gói không trùng trong 2,3--3,4~giây (p95 $<$ 450~ms); 7984/7984 gói qua 3 đêm. \textbf{Đạt.} \\ \rowgap
+NFR5 & \textbf{Chu kỳ báo cáo:} 10~giây/gói (8.640 gói/ngày/thiết bị). & Kiểm tra hiệu dấu thời gian \code{measured\_at} giữa các gói \code{synced} liên tiếp trong CSDL. & Đợt chạy cuối (7062 gói): 7056/7058 cặp gói \code{synced} liên tiếp cách nhau 10~giây, 2 cặp cách 9~giây. \textbf{Đạt.} \\ \rowgap
+NFR6 & \textbf{Độ trễ cảnh báo tại chỗ:} đèn LED bật trong $\sim$30~giây kể từ khi tiếng ồn ổn định vượt ngưỡng. & So sánh thời điểm bật/tắt đèn quan sát trực tiếp (và video quay) với dữ liệu lưu trong CSDL. & Thử nhạc 11:30 (27/12): đèn bật sau 30~giây (tính từ dữ liệu: 27~giây); video 17:00 khớp trong $\sim$1~giây. \textbf{Đạt.} \\ \rowgap
+NFR7 & \textbf{Phát hiện mất dữ liệu:} báo \textbf{STALE / OFFLINE} sau quá 30~giây không có gói \code{synced} mới. & Dừng thiết bị/simulator và kiểm tra trường \code{freshness} từ API cùng hiển thị trên web. & Cấu hình \code{FRESH\_AFTER\_\allowbreak SECONDS = 30}; web đổi nhãn đúng sau 30~giây. \textbf{Đạt.} \\ \rowgap
+NFR8 & \textbf{Dung lượng bộ đệm:} giữ được $\sim$7~phút trong RAM (40 gói) và $\sim$26~giờ trong flash (9600 gói). & Test đơn vị C++ \code{test\_backlog.cpp}; thử vật lý tắt router 1,5~phút và tắt server 17~phút. & Phục hồi 101/101 gói sau 17~phút tắt server. \textbf{Đạt thiết kế;} mất điện và mất mạng nhiều giờ \textbf{chưa thử vật lý}. \\ \rowgap
 NFR9 & \textbf{Độ bền chạy liên tục:} mục tiêu học phần $\ge 24$~giờ không khởi động lại thủ công. & Ghi nhật ký số \code{boot\_id}, \code{sequence} liên tục từ lúc cắm nguồn đến khi dừng máy chủ. & Đợt chạy dài nhất: \textbf{19~giờ 37~phút} (7062/7062 gói), chưa đạt mốc 24~giờ. \textbf{Chưa đạt mốc 24~giờ.} \\
 \end{longtable}
 }
@@ -83,8 +83,8 @@ Bảng~\ref{tab:sensor_map} trình bày sự chuyển đổi từ các đại l�
 \endhead
 \bottomrule
 \endfoot
-Mức tiếng ồn tương đối trong phòng ngủ & Áp suất âm thanh $\rightarrow$ điện áp tương tự dao động quanh $\sim$1,65~V & Module micro GY-MAX4466 & Nguồn 2,4--5,5~V (dùng 3,3~V), có chiết áp chỉnh độ lợi; nối vào ADC1 12~bit (GPIO34, 0--4095); chỉ đo P2P tương đối, không phải dB~SPL. \\
-Cảnh báo trực quan khi ồn kéo dài & Ánh sáng đỏ dịu (không gây chói trong phòng tối) & LED đỏ 5~mm + điện trở 330~$\Omega$ & Điều khiển bằng chân DAC GPIO25 (mức 170/255 $\approx$ 2,2~V) để tránh nhiễu chuyển mạch PWM ghép vào dây micro. \\
+Mức tiếng ồn tương đối trong phòng ngủ & Áp suất âm thanh $\rightarrow$ điện áp tương tự dao động quanh $\sim$1,65~V & Module micro GY-MAX4466 & Nguồn 2,4--5,5~V (dùng 3,3~V), có chiết áp chỉnh độ lợi; nối vào ADC1 12~bit (GPIO34, 0--4095); chỉ đo P2P tương đối, không phải dB~SPL. \\ \rowgap
+Cảnh báo trực quan khi ồn kéo dài & Ánh sáng đỏ dịu (không gây chói trong phòng tối) & LED đỏ 5~mm + điện trở 330~$\Omega$ & Điều khiển bằng chân DAC GPIO25 (mức 170/255 $\approx$ 2,2~V) để tránh nhiễu chuyển mạch PWM ghép vào dây micro. \\ \rowgap
 Thời gian thực của gói đo & Dấu thời gian UTC chuẩn & Giao thức NTP qua Wi-Fi tích hợp trên ESP32 & Không cần thêm module RTC ngoài khi có Wi-Fi; nếu chưa đồng bộ được giờ thì ghi nhận bằng bộ đếm \code{monotonic} 64~bit. \\
 \end{longtable}
 }
@@ -108,13 +108,13 @@ Các thông số đầu vào gồm: chi phí đầu tư một thiết bị hoàn
 \endhead
 \bottomrule
 \endfoot
-Chi phí đầu tư thiết bị & 420.000~đ & 420.000~đ \\
-Chi phí điện vận hành (1~W, 8,76~kWh/năm) & $\sim$26.000~đ/năm & $\sim$26.000~đ/năm \\
-Tần suất sử dụng (giả định) & 100~đêm/năm & 300~đêm/năm \\
-Thời gian tiết kiệm mỗi đêm (giả định) & 5~phút/đêm & 10~phút/đêm \\
-Tổng thời gian tiết kiệm mỗi năm & 8,3~giờ/năm & 50,0~giờ/năm \\
-Giá trị thời gian tiết kiệm (25.000~đ/giờ) & $\sim$208.000~đ/năm & 1.250.000~đ/năm \\
-Lợi ích ròng hằng năm (trừ tiền điện) & $\sim$182.000~đ/năm & $\sim$1.224.000~đ/năm \\
+Chi phí đầu tư thiết bị & 420.000~đ & 420.000~đ \\ \rowgap
+Chi phí điện vận hành (1~W, 8,76~kWh/năm) & $\sim$26.000~đ/năm & $\sim$26.000~đ/năm \\ \rowgap
+Tần suất sử dụng (giả định) & 100~đêm/năm & 300~đêm/năm \\ \rowgap
+Thời gian tiết kiệm mỗi đêm (giả định) & 5~phút/đêm & 10~phút/đêm \\ \rowgap
+Tổng thời gian tiết kiệm mỗi năm & 8,3~giờ/năm & 50,0~giờ/năm \\ \rowgap
+Giá trị thời gian tiết kiệm (25.000~đ/giờ) & $\sim$208.000~đ/năm & 1.250.000~đ/năm \\ \rowgap
+Lợi ích ròng hằng năm (trừ tiền điện) & $\sim$182.000~đ/năm & $\sim$1.224.000~đ/năm \\ \rowgap
 \textbf{Thời gian hoàn vốn ước tính} & \textbf{$\sim$2,3~năm} & \textbf{$\sim$0,34~năm ($\sim$4~tháng)} \\
 \end{longtable}
 }

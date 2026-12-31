@@ -6,6 +6,7 @@ Hệ thống \textbf{Noise Monitor} được tổ chức theo mô hình bốn l�
 
 \begin{figure}[H]
 \centering
+\renewcommand{\baselinestretch}{0.95}\selectfont
 \begin{tikzpicture}[
     scale=0.81, transform shape,
     layer/.style={draw=accentblue, fill=softblue!45, rounded corners=3pt, thick},
@@ -44,14 +45,16 @@ Hệ thống \textbf{Noise Monitor} được tổ chức theo mô hình bốn l�
 \node[owner] at (13.65, -7.5) {PT: N.~H.~Y.~Nhi};
 
 % Vertical arrows inside layers
-\draw[arr] (mic.south) -- node[hlbl, right=2pt] {Analog\\ADC1 12-bit} (esp.north);
-\draw[arr] (esp.south) -- node[hlbl, right=2pt] {DAC GPIO25\\($\sim$2,2~V)} (led.north);
-\draw[biarr] (caddy.south) -- node[hlbl, right=2pt] {HTTP cục bộ\\(cổng 8000)} (api.north);
+\draw[arr] (mic.south) -- node[hlbl, right=2pt] {Tương tự\\ADC1} (esp.north);
+\draw[arr] (esp.south) -- node[hlbl, right=2pt] {DAC\\2,2~V} (led.north);
+\draw[biarr] (caddy.south) -- node[hlbl, right=2pt] {HTTP\\cục bộ} (api.north);
 \draw[biarr] (api.south) -- node[hlbl, right=2pt] {SQL} (db.north);
 
 % Horizontal hop arrows in clean 1.75cm gaps
 \draw[arr] (esp.east) -- node[hlbl, above=3pt] {Wi-Fi 2,4~GHz\\802.11 b/g/n} (gw.west);
-\draw[arr] (gw.east) -- node[hlbl, above=3pt] {TCP/IP\\HTTPS POST\\JSON, 10~s} (api.west);
+\draw[arr] (gw.east) -- (6.15,-4.15) |- (caddy.west);
+\node[hlbl, above=2pt] at (6.9,-1.72) {HTTPS\\POST};
+\node[hlbl, below=2pt] at (6.95,-1.72) {JSON\\10~s/gói};
 \draw[arr] (caddy.east) -- ++(1.75,0) |- (web.west);
 \node[hlbl, above=2pt] at (11.35, -1.72) {HTTPS GET\\JSON};
 \node[hlbl, below=2pt] at (11.35, -1.72) {($\sim$5~s / 20~s)};
@@ -83,7 +86,7 @@ Hai quyết định kiến trúc quan trọng cần giải thích rõ:
 \end{enumerate}
 
 \subsection{Lựa chọn phần cứng và cảm biến}
-Việc chọn cảm biến âm thanh và vi điều khiển được đánh giá theo năm tiêu chí kỹ thuật của học phần~\cite{course_ch5}: dải đo và độ nhạy, độ chính xác/tính tuyến tính, giao tiếp và tương thích điện áp, điều kiện lắp đặt, cùng chi phí và mức độ sẵn có.
+Việc chọn cảm biến âm thanh và vi điều khiển được đánh giá theo năm tiêu chí: dải đo và độ nhạy, độ chính xác/tính tuyến tính, giao tiếp và tương thích điện áp, điều kiện lắp đặt, cùng chi phí và mức độ sẵn có.
 
 \subsubsection{Cảm biến âm thanh: chọn GY-MAX4466 và so sánh theo datasheet}
 Nhóm chọn module micro electret \textbf{GY-MAX4466} (IC tiền khuếch đại MAX4466 của Analog Devices~\cite{analog_max4466}) theo năm tiêu chí:
@@ -103,38 +106,38 @@ So sánh ba phương án thay thế theo \textbf{datasheet (nhóm không thử p
 \end{itemize}
 
 \subsubsection{Vi điều khiển: chọn ESP32-D0WD-V3}
-Nhóm chọn \textbf{ESP32 DevKit 30 chân} (\code{ESP32-D0WD-V3}, 40~MHz, USB-C, CH340C, AMS1117-3.3)~\cite{espressif_esp32} vì: tích hợp Wi-Fi 2,4~GHz và bộ tăng tốc mã hóa TLS; kiến trúc hai lõi FreeRTOS tách tác vụ lấy mẫu ADC (lõi~1) khỏi tác vụ mạng/flash (lõi~0); có ADC1 12~bit (GPIO32--39) hoạt động độc lập khi bật Wi-Fi (khác ADC2 bị xung đột Wi-Fi) và DAC (GPIO25) làm mờ LED không nhiễu PWM; mức tiêu thụ $\sim$1~W phù hợp nguồn củ sạc 5~V~2~A trong phòng ngủ; giá 156.293~đ. Nhóm loại \textbf{ESP8266} (1 lõi, 1 chân ADC 10~bit 0--1~V) và \textbf{Arduino Uno} (không có Wi-Fi, 2~KB RAM).
+Nhóm chọn \textbf{ESP32 DevKit 30 chân} (\code{ESP32-D0WD-V3}, 40~MHz, USB-C, CH340C, AMS1117-3.3)~\cite{espressif_esp32} vì: tích hợp Wi-Fi 2,4~GHz và bộ tăng tốc mã hóa TLS; kiến trúc hai lõi FreeRTOS tách tác vụ lấy mẫu ADC (lõi~1) khỏi tác vụ mạng/flash (lõi~0); có ADC1 12~bit (GPIO32--39) hoạt động độc lập khi bật Wi-Fi (khác ADC2 bị xung đột Wi-Fi) và DAC (GPIO25) làm mờ LED không nhiễu PWM; chạy được bằng củ sạc 5~V~2~A thông thường; giá 156.293~đ. Nhóm loại \textbf{ESP8266} (1 lõi, 1 chân ADC 10~bit 0--1~V) và \textbf{Arduino Uno} (không có Wi-Fi, 2~KB RAM).
 
 \subsection{Lựa chọn công nghệ, giao thức và nền tảng lưu trữ}
 \subsubsection{Bảng so sánh lựa chọn công nghệ}
-Bảng~\ref{tab:tech} tổng hợp toàn bộ các lựa chọn công nghệ của hệ thống cùng phương án đã cân nhắc và lý do loại bỏ cho từng thành phần.
+Bảng~\ref{tab:tech} tổng hợp toàn bộ các lựa chọn công nghệ của hệ thống cùng phương án thay thế và lý do không chọn cho từng thành phần.
 
 {\small
 \begin{longtable}{@{}R{2.1cm}R{2.7cm}R{4.6cm}R{4.6cm}@{}}
-\caption[Lựa chọn công nghệ, lý do và phương án đã loại bỏ]{Lựa chọn công nghệ, lý do và phương án đã loại bỏ}\label{tab:tech}\\
+\caption{Lựa chọn công nghệ, lý do và phương án không chọn}\label{tab:tech}\\
 \toprule
-\textbf{Thành phần} & \textbf{Lựa chọn} & \textbf{Lý do chọn} & \textbf{Phương án đã loại và lý do} \\
+\textbf{Thành phần} & \textbf{Lựa chọn} & \textbf{Lý do chọn} & \textbf{Phương án không chọn và lý do} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Thành phần} & \textbf{Lựa chọn} & \textbf{Lý do chọn} & \textbf{Phương án đã loại và lý do} \\
+\textbf{Thành phần} & \textbf{Lựa chọn} & \textbf{Lý do chọn} & \textbf{Phương án không chọn và lý do} \\
 \midrule
 \endhead
 \bottomrule
 \endfoot
-Vi điều khiển & ESP32-D0WD-V3 (DevKit 30 chân) & Wi-Fi 2,4~GHz, ADC1 12~bit hoạt động cùng Wi-Fi, 2 lõi tách đo và gửi, có DAC cho LED. & ESP8266 (1 lõi, 1 chân ADC 10~bit 0--1~V); Arduino Uno (không có Wi-Fi, RAM nhỏ). \\
-Cảm biến âm thanh & GY-MAX4466 & Có tiền khuếch đại cố định, chạy 3,3~V, chỉnh độ nhạy bằng chiết áp, không làm méo tỷ lệ mức ồn. & MAX9814 (AGC tự nén độ lợi làm sai mức tương đối); KY-038 (đầu ra số LM393, độ nhạy kém); INMP441 (I2S phức tạp hơn phạm vi; so sánh theo datasheet). \\
-Firmware và build & C++17, Arduino, PlatformIO & Ghim phiên bản thư viện trong \code{platformio.ini}, build tái lập được và chạy tự động trong CI~\cite{platformio}. & Arduino IDE: cài thư viện và cấu hình thủ công, khó tái lập giữa các máy và không chạy CI. \\
-Giao thức truyền thông & HTTPS + JSON (REST) & 1 gói/10~giây, cần xác nhận 202 từng gói để xóa bộ đệm an toàn; tái dùng chung cổng HTTPS với web. & MQTT: phải dựng và bảo mật thêm broker riêng; không cần cơ chế đẩy lệnh hai chiều ở bài toán này. \\
-Backend API & Python 3.10+, FastAPI & Kiểm tra gói tin chặt bằng JSON Schema Draft-07~\cite{jsonschema_draft7}, tự sinh tài liệu OpenAPI, mã gọn nhẹ~\cite{fastapi}. & Node.js / Express: cần tự ghép nhiều thư viện cho kiểm tra schema, kiểu dữ liệu và tài liệu API. \\
-Cơ sở dữ liệu & SQLite (1 tệp) & Không cần tiến trình CSDL riêng, hỗ trợ khóa chính chống trùng và chỉ mục phức hợp, đủ nhẹ cho vài thiết bị~\cite{sqlite}. & PostgreSQL / InfluxDB: cần cài đặt, quản trị dịch vụ riêng; dư thừa cho quy mô 1--5 thiết bị. \\
-Proxy và HTTPS & Caddy & Cấu hình ngắn gọn, hỗ trợ TLS 1.2/1.3 với CA riêng và \code{basic\_auth} chèn \code{X-Read-Key} phía server~\cite{caddy}. & Nginx: cấu hình TLS và chèn header xác thực rườm rà hơn cho kịch bản nội bộ. \\
+Vi điều khiển & ESP32-D0WD-V3 (DevKit 30 chân) & Wi-Fi 2,4~GHz, ADC1 12~bit hoạt động cùng Wi-Fi, 2 lõi tách đo và gửi, có DAC cho LED. & ESP8266 (1 lõi, 1 chân ADC 10~bit 0--1~V); Arduino Uno (không có Wi-Fi, RAM nhỏ). \\ \rowgap
+Cảm biến âm thanh & GY-MAX4466 & Có tiền khuếch đại cố định, chạy 3,3~V, chỉnh độ nhạy bằng chiết áp, không làm méo tỷ lệ mức ồn. & MAX9814 (AGC tự nén độ lợi làm sai mức tương đối); KY-038 (đầu ra số LM393, độ nhạy kém); INMP441 (I2S phức tạp hơn phạm vi; so sánh theo datasheet). \\ \rowgap
+Firmware và build & C++17, Arduino, PlatformIO & Ghim phiên bản thư viện trong \code{platformio.ini}, build tái lập được và chạy tự động trong CI~\cite{platformio}. & Arduino IDE: cài thư viện và cấu hình thủ công, khó tái lập giữa các máy và không chạy CI. \\ \rowgap
+Giao thức truyền thông & HTTPS + JSON (REST) & 1 gói/10~giây, cần xác nhận 202 từng gói để xóa bộ đệm an toàn; tái dùng chung cổng HTTPS với web. & MQTT: phải dựng và bảo mật thêm broker riêng; không cần cơ chế đẩy lệnh hai chiều ở bài toán này. \\ \rowgap
+Backend API & Python 3.10+, FastAPI & Kiểm tra gói tin chặt bằng JSON Schema Draft-07~\cite{jsonschema_draft7}, tự sinh tài liệu OpenAPI, mã gọn nhẹ~\cite{fastapi}. & Node.js / Express: cần tự ghép nhiều thư viện cho kiểm tra schema, kiểu dữ liệu và tài liệu API. \\ \rowgap
+Cơ sở dữ liệu & SQLite (1 tệp) & Không cần tiến trình CSDL riêng, hỗ trợ khóa chính chống trùng và chỉ mục phức hợp, đủ nhẹ cho vài thiết bị~\cite{sqlite}. & PostgreSQL / InfluxDB: cần cài đặt, quản trị dịch vụ riêng; dư thừa cho quy mô 1--5 thiết bị. \\ \rowgap
+Proxy và HTTPS & Caddy & Cấu hình ngắn gọn, hỗ trợ TLS 1.2/1.3 với CA riêng và \code{basic\_auth} chèn \code{X-Read-Key} phía server~\cite{caddy}. & Nginx: cấu hình TLS và chèn header xác thực rườm rà hơn cho kịch bản nội bộ. \\ \rowgap
 Giao diện web & React 19, TypeScript, Recharts, Vite & Kiểm tra kiểu tĩnh chặt chẽ, vẽ biểu đồ tương tác tốt, mở được trên cả máy tính và điện thoại. & Ứng dụng di động riêng (Android/iOS): tăng gấp đôi công sức phát triển và đóng gói. \\
 \end{longtable}
 }
 
 \subsubsection{Lập luận giao thức theo sáu tiêu chí và phụ thuộc nhà cung cấp}
-Lựa chọn \textbf{HTTPS + JSON (REST)} thay cho MQTT được kiểm chứng theo sáu câu hỏi sàng lọc giao thức~\cite{course_ch5}:
+Lựa chọn \textbf{HTTPS + JSON (REST)} thay cho MQTT được lập luận theo sáu tiêu chí:
 \begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
     \item \textbf{Kích thước bản tin:} trung bình \textbf{384~byte JSON} (tối đa 437~byte); tiêu đề HTTP hoàn toàn chấp nhận được trên Wi-Fi.
     \item \textbf{Tần suất gửi:} 1~gói/10~giây (\textbf{8.640~gói/ngày/thiết bị}), lưu lượng dữ liệu chỉ $\sim$38~B/s.
@@ -149,7 +152,7 @@ Về lưu trữ, mỗi gói chiếm trung bình \textbf{0,84~KB} trong SQLite (g
 \subsection{Danh mục vật tư (BOM)}\label{sec:bom}
 Toàn bộ linh kiện được đặt mua trực tuyến trên Shopee vào ngày 17/12/2026 và bàn giao lắp mạch thật từ ngày 21--22/12/2026. Bảng~\ref{tab:bom} liệt kê đầy đủ thông số quyết định, số lượng, đơn giá, thành tiền, nhà cung cấp và lý do chọn.
 
-{\small\setlength{\tabcolsep}{3pt}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\rowgap}{\addlinespace[0.5pt]}
 \begin{longtable}{@{}R{2.4cm}R{2.3cm}C{0.6cm}N{1.5cm}N{1.75cm}R{2.15cm}R{2.5cm}@{}}
 \caption[Danh mục vật tư (BOM) và chi phí thực tế]{Danh mục vật tư (BOM) và chi phí thực tế (chưa gồm phí vận chuyển, đặt ngày 17/12/2026)}\label{tab:bom}\\
 \toprule
@@ -162,14 +165,14 @@ Toàn bộ linh kiện được đặt mua trực tuyến trên Shopee vào ngà
 \endhead
 \bottomrule
 \endfoot
-ESP32 DevKit 30 chân & ESP32-D0WD-V3, 2 lõi, Wi-Fi 2,4~GHz, USB-C, ADC1 & 1 & 156.293 & 156.293 & Điện Tử Sáng Tạo META & Đủ chân ADC1/DAC, chạy 2 lõi tách đo và gửi. \\
-Module micro GY-MAX4466 & 2,4--5,5~V, có chiết áp chỉnh độ lợi & 2 & 45.000 & 90.000 & Linh Kiện IOT & Tương thích 3,3~V, độ lợi ổn định; 1 dự phòng. \\
-Breadboard 830 lỗ & Dạng thẳng, 2 thanh nguồn & 1 & 35.944 & 35.944 & Điện Tử Sáng Tạo META & Lắp thử và thay đổi đấu nối không cần hàn. \\
-Dây nối đực--đực, đực--cái & Dây jumper 20~cm (2 bộ) & 2 & 2 loại & 67.306 & Điện Tử Sáng Tạo META & Tách micro khỏi mạch, tránh nhiễu dây USB. \\
-LED đỏ 5~mm + trở 330~$\Omega$ & Mua theo gói linh kiện & 2 & 2 gói & $\sim$36.500 & Điện Tử Sáng Tạo META & LED đỏ sáng tốt ở mức DAC $\sim$2,2~V. \\
-Củ sạc 5~V 2~A + cáp USB-C & Nguồn 5~V ổn định, cáp dữ liệu & 1 & $\sim$79.400 & $\sim$79.400 & Điện Tử Sáng Tạo META & Cấp nguồn cố định, tách khỏi cổng USB laptop. \\
-Hộp nhựa bảo vệ & 200$\times$120 $\times$75~mm & 1 & 65.000 & 65.000 & Thiết Bị Điện Anh Anh & Cố định mạch mẫu; vận hành mở nắp. \\
-Đồng hồ vạn năng & XL830L, thang 20~V~DC & 1 & $\sim$95.000 & $\sim$95.000 & Điện Tử Sáng Tạo META & Đo nguồn 3,3~V và phân cực 1,65~V; dùng lại. \\
+ESP32 DevKit 30 chân & ESP32-D0WD-V3, 2 lõi, Wi-Fi 2,4~GHz, USB-C, ADC1 & 1 & 156.293 & 156.293 & Điện Tử Sáng Tạo META & Đủ chân ADC1/DAC, chạy 2 lõi tách đo và gửi. \\ \rowgap
+Module micro GY-MAX4466 & 2,4--5,5~V, có chiết áp chỉnh độ lợi & 2 & 45.000 & 90.000 & Linh Kiện IOT & Tương thích 3,3~V, độ lợi ổn định; 1 dự phòng. \\ \rowgap
+Breadboard 830 lỗ & Dạng thẳng, 2 thanh nguồn & 1 & 35.944 & 35.944 & Điện Tử Sáng Tạo META & Lắp thử và thay đổi đấu nối không cần hàn. \\ \rowgap
+Dây nối đực--đực, đực--cái & Dây jumper 20~cm (2 bộ) & 2 & 2 loại & 67.306 & Điện Tử Sáng Tạo META & Tách micro khỏi mạch, tránh nhiễu dây USB. \\ \rowgap
+LED đỏ 5~mm + trở 330~$\Omega$ & Mua theo gói linh kiện & 2 & 2 gói & $\sim$36.500 & Điện Tử Sáng Tạo META & LED đỏ sáng tốt ở mức DAC $\sim$2,2~V. \\ \rowgap
+Củ sạc 5~V 2~A + cáp USB-C & Nguồn 5~V ổn định, cáp dữ liệu & 1 & $\sim$79.400 & $\sim$79.400 & Điện Tử Sáng Tạo META & Cấp nguồn cố định, tách khỏi cổng USB laptop. \\ \rowgap
+Hộp nhựa bảo vệ & 200$\times$120 $\times$75~mm & 1 & 65.000 & 65.000 & Thiết Bị Điện Anh Anh & Cố định mạch mẫu; vận hành mở nắp. \\ \rowgap
+Đồng hồ vạn năng & XL830L, thang 20~V~DC & 1 & $\sim$95.000 & $\sim$95.000 & Điện Tử Sáng Tạo META & Đo nguồn 3,3~V và phân cực 1,65~V; dùng lại. \\*
 \midrule
 \multicolumn{4}{@{}l}{\textbf{Tổng chi phí (chưa vận chuyển)}} & \textbf{$\sim$625.000} & \multicolumn{2}{R{4.5cm}@{}}{\textbf{1 thiết bị} (bỏ đồng hồ, micro dự phòng, hộp): \textbf{$\sim$420.000~đ}.} \\
 \end{longtable}
@@ -182,11 +185,12 @@ Mạch thực tế được lắp trên breadboard 830 lỗ (dùng nửa phải 
 
 \begin{figure}[H]
 \centering
+\renewcommand{\baselinestretch}{0.95}\selectfont
 \begin{circuitikz}[scale=0.84, transform shape, font=\scriptsize]
 % ESP32 Block
 \draw[thick, fill=softblue!60, rounded corners=3pt] (0, -0.2) rectangle (3.3, 5.7);
 \node[font=\footnotesize\bfseries, align=center] at (1.65, 5.05) {ESP32 DevKit\\(30 chân)};
-\node[font=\tiny, align=center, text=accentgray] at (1.65, 4.35) {Nguồn USB 5~V\\(không dùng VIN)};
+\node[font=\tiny, align=center, text=accentgray] at (1.65, 4.3) {Nguồn USB 5~V\\(không dùng VIN)};
 
 % ESP32 pins on right side
 \node[anchor=east] at (3.2, 3.6) {\texttt{3V3}};
@@ -196,8 +200,8 @@ Mạch thực tế được lắp trên breadboard 830 lỗ (dùng nửa phải 
 \foreach \y in {3.6, 2.55, 1.5, 0.45} \fill (3.3, \y) circle (1.8pt);
 
 % Breadboard rail region
-\draw[dashed, gray!70, rounded corners=2pt] (4.4, -0.45) rectangle (10.1, 5.7);
-\node[font=\scriptsize\bfseries, text=accentgray] at (7.25, 5.38) {Breadboard 830 lỗ (hàng 5--23)};
+\draw[dashed, gray!70, rounded corners=2pt] (4.4, -0.45) rectangle (10.95, 5.7);
+\node[font=\scriptsize\bfseries, text=accentgray] at (7.6, 5.38) {Breadboard 830 lỗ (hàng 5--23)};
 
 % +3.3V Rail (red)
 \draw[very thick, red!75!black] (4.8, 3.6) -- (9.6, 3.6);
@@ -215,13 +219,13 @@ Mạch thực tế được lắp trên breadboard 830 lỗ (dùng nửa phải 
 
 % Signal OUT from MAX4466 to GPIO34
 \draw[thick, orange!85!black] (11.2, 3.3) -- (10.5, 3.3) -- (10.5, 1.5) -- (3.3, 1.5);
-\node[orange!70!black, font=\tiny, above] at (6.9, 1.54) {C10 $\rightarrow$ E10 (tín hiệu tương tự $\sim$1,65~V tĩnh, xa dây USB)};
+\node[orange!70!black, font=\tiny, above] at (6.9, 1.54) {C10 $\rightarrow$ E10 (tương tự, $\sim$1,65~V khi yên)};
 
 % MAX4466 Module
 \draw[thick, fill=softorange, rounded corners=3pt] (11.2, 2.65) rectangle (14.6, 5.25);
 \node[font=\footnotesize\bfseries, align=center] at (12.9, 4.92) {GY-MAX4466};
 \node[font=\tiny, text=accentgray] at (12.9, 2.92) {(tách rời bằng dây)};
-\node[anchor=west, font=\tiny] at (11.28, 4.45) {\texttt{VCC}};
+\node[anchor=west, font=\tiny] at (11.28, 4.4) {\texttt{VCC}};
 \node[anchor=west, font=\tiny] at (11.28, 3.9) {\texttt{GND}};
 \node[anchor=west, font=\tiny] at (11.28, 3.3) {\texttt{OUT}};
 
@@ -250,15 +254,15 @@ Bảng~\ref{tab:pinout} ghi chi tiết từng dây nối, loại tín hiệu và
 \endhead
 \bottomrule
 \endfoot
-ESP32 \code{3V3} & Thanh \code{+} (hàng 5) & Nguồn +3,3~V & Không dùng \code{VIN} 5~V để tín hiệu micro không vượt dải ADC 3,3~V. \\
-ESP32 \code{GND} & Thanh \code{-} (hàng 5) & Mass chung & Dây nối đực--cái ngắn. \\
-Thanh \code{+} (hàng 12) & Lỗ \code{A12} & Nguồn +3,3~V & Cầu nối đực--đực cấp nguồn cho hàng \code{VCC} micro. \\
-Thanh \code{-} (hàng 11) & Lỗ \code{A11} & Mass chung & Cầu nối đực--đực cấp mass cho hàng \code{GND} micro. \\
-Micro \code{VCC / GND / OUT} & \code{C12 / C11 / C10} & Nguồn / Mass / Tương tự & Ba dây đực--cái giữ micro rời khỏi breadboard, mặt sau dễ chỉnh chiết áp. \\
-Lỗ \code{E10} & ESP32 \code{D34} (GPIO34) & Tương tự (ADC1\_CH6) & \textbf{Bắt buộc dùng ADC1:} ADC1 hoạt động độc lập với Wi-Fi (ADC2 bị khóa khi bật Wi-Fi); GPIO34 chỉ vào (input-only), giữ dây xa cáp USB. \\
-ESP32 \code{D25} (GPIO25) & Lỗ \code{A18} & Tương tự (DAC1) & Dùng DAC (\code{dacWrite}) ở mức $\sim$2,2~V để làm mờ LED mà không tạo xung PWM gây nhiễu vào đường micro. \\
-Lỗ \code{C18} & Lỗ \code{C22} & Hạn dòng & Điện trở 330~$\Omega$ hạn dòng cho LED đỏ. \\
-Lỗ \code{D22} / \code{D23} & Anode / Cathode LED & Báo hiệu & Chân dài (anode) ở \code{D22}, chân ngắn ở \code{D23}; không dùng LED xanh/trắng vì áp ngưỡng cao hơn 2,2~V. \\
+ESP32 \code{3V3} & Thanh \code{+} (hàng 5) & Nguồn +3,3~V & Không dùng \code{VIN} 5~V để tín hiệu micro không vượt dải ADC 3,3~V. \\ \rowgap
+ESP32 \code{GND} & Thanh \code{-} (hàng 5) & Mass chung & Dây nối đực--cái ngắn. \\ \rowgap
+Thanh \code{+} (hàng 12) & Lỗ \code{A12} & Nguồn +3,3~V & Cầu nối đực--đực cấp nguồn cho hàng \code{VCC} micro. \\ \rowgap
+Thanh \code{-} (hàng 11) & Lỗ \code{A11} & Mass chung & Cầu nối đực--đực cấp mass cho hàng \code{GND} micro. \\ \rowgap
+Micro \code{VCC / GND / OUT} & \code{C12 / C11 / C10} & Nguồn / Mass / Tương tự & Ba dây đực--cái giữ micro rời khỏi breadboard, mặt sau dễ chỉnh chiết áp. \\ \rowgap
+Lỗ \code{E10} & ESP32 \code{D34} (GPIO34) & Tương tự (ADC1\_CH6) & \textbf{Bắt buộc dùng ADC1:} ADC1 hoạt động độc lập với Wi-Fi (ADC2 bị khóa khi bật Wi-Fi); GPIO34 chỉ vào (input-only), giữ dây xa cáp USB. \\ \rowgap
+ESP32 \code{D25} (GPIO25) & Lỗ \code{A18} & Tương tự (DAC1) & Dùng DAC (\code{dacWrite}) ở mức $\sim$2,2~V để làm mờ LED mà không tạo xung PWM gây nhiễu vào đường micro. \\ \rowgap
+Lỗ \code{C18} & Lỗ \code{C22} & Hạn dòng & Điện trở 330~$\Omega$ hạn dòng cho LED đỏ. \\ \rowgap
+Lỗ \code{D22} / \code{D23} & Anode / Cathode LED & Báo hiệu & Chân dài (anode) ở \code{D22}, chân ngắn ở \code{D23}; không dùng LED xanh/trắng vì áp ngưỡng cao hơn 2,2~V. \\ \rowgap
 Lỗ \code{A23} & Thanh \code{-} (hàng 23) & Mass chung & Khép kín mạch LED về mass chung. \\
 \end{longtable}
 }
@@ -290,13 +294,13 @@ Hệ thống sử dụng cơ sở dữ liệu SQLite gồm duy nhất một bả
 \endhead
 \bottomrule
 \endfoot
-\code{device\_id} & \code{TEXT} & Khóa chính (1/3) & Mã định danh thiết bị (địa chỉ MAC). \\
-\code{boot\_id} & \code{TEXT} & Khóa chính (2/3) & UUIDv4 ngẫu nhiên sinh mới mỗi lần thiết bị khởi động. \\
-\code{sequence} & \code{INTEGER} & Khóa chính (3/3) & Số thứ tự gói tăng dần từ 0 trong mỗi lần khởi động. \\
-\code{time\_sync\_status} & \code{TEXT} & Bắt buộc & Trạng thái đồng hồ: \code{synced}, \code{unsynced} hoặc \code{monotonic}. \\
-\code{measured\_at\_json} & \code{TEXT} & Bắt buộc & Thời điểm bắt đầu gói đo đúng nguyên bản thiết bị gửi. \\
-\code{measurement\_\allowbreak sort\_value} & \code{TEXT} & Bắt buộc & Chuỗi chuẩn hóa để sắp xếp chính xác theo thời gian đo (UTC chuẩn hóa bảo toàn độ chính xác nhỏ hơn micro giây, hoặc chuỗi 20 chữ số bổ sung số 0 cho \code{monotonic}). \\
-\code{payload\_json} & \code{TEXT} & Bắt buộc & Bản tin JSON chuẩn hóa (khóa sắp xếp cố định) để kiểm tra trùng khớp. \\
+\code{device\_id} & \code{TEXT} & Khóa chính (1/3) & Mã định danh thiết bị (địa chỉ MAC). \\ \rowgap
+\code{boot\_id} & \code{TEXT} & Khóa chính (2/3) & UUIDv4 ngẫu nhiên sinh mới mỗi lần thiết bị khởi động. \\ \rowgap
+\code{sequence} & \code{INTEGER} & Khóa chính (3/3) & Số thứ tự gói tăng dần từ 0 trong mỗi lần khởi động. \\ \rowgap
+\code{time\_sync\_status} & \code{TEXT} & Bắt buộc & Trạng thái đồng hồ: \code{synced}, \code{unsynced} hoặc \code{monotonic}. \\ \rowgap
+\code{measured\_at\_json} & \code{TEXT} & Bắt buộc & Thời điểm bắt đầu gói đo đúng nguyên bản thiết bị gửi. \\ \rowgap
+\code{measurement\_\allowbreak sort\_value} & \code{TEXT} & Bắt buộc & Chuỗi chuẩn hóa để sắp xếp chính xác theo thời gian đo (UTC chuẩn hóa bảo toàn độ chính xác nhỏ hơn micro giây, hoặc chuỗi 20 chữ số bổ sung số 0 cho \code{monotonic}). \\ \rowgap
+\code{payload\_json} & \code{TEXT} & Bắt buộc & Bản tin JSON chuẩn hóa (khóa sắp xếp cố định) để kiểm tra trùng khớp. \\ \rowgap
 \code{received\_at} & \code{TEXT} & Bắt buộc & Thời điểm máy chủ nhận gói (UTC RFC~3339), tách biệt hoàn toàn với thời điểm đo. \\
 \end{longtable}
 }
@@ -330,10 +334,10 @@ Máy chủ cung cấp năm điểm cuối REST dưới tiền tố \code{/api/v1
 \endhead
 \bottomrule
 \endfoot
-\code{POST /telemetry} & Thân JSON theo \emph{Telemetry Contract v1} ($\le 64$~KB) & 202 (\code{accepted} / \code{duplicate}), 400, 401, 409, 413 & \code{X-Device-Key} (khớp \code{device\_id}) \\
-\code{GET /devices/\{id\}/\allowbreak latest} & \code{time\_sync\_status} (mặc định \code{synced}), \code{boot\_id} & 200, 400, 401, 403, 404 & \code{X-Read-Key} (được phép đọc \code{\{id\}}) \\
-\code{GET /devices/\{id\}/\allowbreak history} & \code{time\_sync\_status}, \code{boot\_id}, \code{from\_at}, \code{to\_at}, \code{page\_size} (1--100, mặc định 50), \code{cursor} & 200, 400, 401, 403 & \code{X-Read-Key} \\
-\code{GET /devices/\{id\}/\allowbreak events} & \code{from\_at}, \code{to\_at} ($\le 24$~giờ), \code{threshold} (1--4095, mặc định 65), \code{match\_device} & 200, 400, 401, 403 & \code{X-Read-Key} \\
+\code{POST /telemetry} & Thân JSON theo \emph{Telemetry Contract v1} ($\le 64$~KB) & 202 (\code{accepted} / \code{duplicate}), 400, 401, 409, 413 & \code{X-Device-Key} (khớp \code{device\_id}) \\ \rowgap
+\code{GET /devices/\{id\}/\allowbreak latest} & \code{time\_sync\_status} (mặc định \code{synced}), \code{boot\_id} & 200, 400, 401, 403, 404 & \code{X-Read-Key} (được phép đọc \code{\{id\}}) \\ \rowgap
+\code{GET /devices/\{id\}/\allowbreak history} & \code{time\_sync\_status}, \code{boot\_id}, \code{from\_at}, \code{to\_at}, \code{page\_size} (1--100, mặc định 50), \code{cursor} & 200, 400, 401, 403 & \code{X-Read-Key} \\ \rowgap
+\code{GET /devices/\{id\}/\allowbreak events} & \code{from\_at}, \code{to\_at} ($\le 24$~giờ), \code{threshold} (1--4095, mặc định 65), \code{match\_device} & 200, 400, 401, 403 & \code{X-Read-Key} \\ \rowgap
 \code{GET /devices/\{id\}/\allowbreak reports/nightly} & \code{night} (\code{YYYY-MM-DD}), \code{start} (\code{22:00}), \code{end} (\code{06:00}), \code{tz} (\code{Asia/Ho\_Chi\_Minh}), \code{threshold}, \code{match\_device} & 200, 400, 401, 403 & \code{X-Read-Key} \\
 \end{longtable}
 }
