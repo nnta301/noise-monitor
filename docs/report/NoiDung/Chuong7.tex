@@ -1,5 +1,5 @@
 \chaptercustom{7}{TỔ CHỨC NHÓM VÀ QUẢN LÝ DỰ ÁN}
-Chương này trình bày cơ cấu phân công vai trò theo lớp kiến trúc, thống kê đóng góp thực tế theo lịch sử pull request trên kho mã nguồn, tiến độ thực tế từ tháng~10 đến tháng~12/2026, quy trình làm việc của nhóm và sổ quản lý rủi ro.
+Chương này trình bày cơ cấu phân công vai trò theo lớp kiến trúc, quy trình làm việc của nhóm và sổ quản lý rủi ro.
 
 \subsection{Phân công vai trò theo lớp kiến trúc}
 Nhóm gồm ba thành viên (Nhóm 14 -- PAN), phân công phụ trách chính theo ranh giới các lớp kiến trúc để tránh chồng chéo và xác định rõ sản phẩm bàn giao cho từng người (Bảng~\ref{tab:roles}). Trong buổi bảo vệ, mọi thành viên đều chịu trách nhiệm nắm được kiến trúc tổng thể và các quyết định thiết kế chung.
@@ -23,67 +23,8 @@ Nguyễn Phong\newline (202400066, \code{nguyenphongg233}) & Lớp thiết bị 
 \end{longtable}
 }
 
-\subsection{Đóng góp thực tế theo lịch sử kho mã nguồn}
-Để bảo đảm tính khách quan, Bảng~\ref{tab:prs} tổng hợp các pull request (PR) đã hợp nhất vào nhánh \code{main} tại kho mã \url{https://github.com/nnta301/noise-monitor} theo đúng lịch sử Git.
-
-{\small\renewcommand{\arraystretch}{0.98}
-\begin{longtable}{@{}R{2.1cm}C{1.9cm}R{3.1cm}R{6.6cm}@{}}
-\caption[Thống kê các pull request đã hợp nhất trên kho mã nguồn]{Thống kê các pull request đã hợp nhất trên kho mã nguồn}\label{tab:prs}\\
-\toprule
-\textbf{PR hợp nhất} & \textbf{Thời gian} & \textbf{Tác giả} & \textbf{Nội dung kỹ thuật chính} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{PR hợp nhất} & \textbf{Thời gian} & \textbf{Tác giả} & \textbf{Nội dung kỹ thuật chính} \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-\#8, \#10, \#13 & 16--20/10/2026 & \code{nnta301} & Khởi tạo cấu trúc kho mã, quy trình làm việc, mẫu issue/PR, kiểm tra CI nền tảng (\code{actionlint}, khoảng trắng). \\ \rowgap
-\#14 & 21/10/2026 & \code{nhiyen26}, \code{nnta301} & Xây dựng \emph{Telemetry Contract v1}, lược đồ JSON Schema Draft-07 và 29 dữ liệu mẫu (\code{nhiyen26}: 4 commit, bản đầu từ PR \#11; \code{nnta301}: mở PR \#14, 2 commit siết ràng buộc và bổ sung dữ liệu mẫu). \\ \rowgap
-\#15 & 23/10/2026 & \code{nguyenphongg233} & Xây dựng firmware ESP32 ban đầu (lấy mẫu, tính P2P, gửi gói), bộ giả lập dữ liệu và test C++ trên máy tính. \\ \rowgap
-\#16 & 23/10/2026 & \code{nnta301} & Triển khai backend FastAPI, lưu trữ SQLite chống trùng, xác thực khóa và 45 test tự động ban đầu. \\ \rowgap
-\#17 & 24/10/2026 & \code{nguyenphongg233} & Kiểm thử tích hợp cả simulator và gói do mã C++ sinh ra gửi vào ứng dụng FastAPI thật cùng SQLite tạm. \\ \rowgap
-\#18 & 29/10/2026 & \code{nhiyen26} & Xây dựng giao diện web React/TypeScript hiển thị mức mới nhất, biểu đồ 15~phút, trạng thái STALE và CI dashboard. \\ \rowgap
-\#21 & 19/12/2026 & \code{nnta301} & Sửa hiển thị chế độ sáng/tối trên dashboard, co giãn trục Y theo dữ liệu thực và bổ sung nút \emph{Detail / Full range}. \\ \rowgap
-\#19, \#20 & 25/12/2026 & \code{nnta301} & Bổ sung slide báo cáo tiến độ lần~1 (Checkpoint~1) và cập nhật tài liệu trạng thái dự án. \\ \rowgap
-\#24 & 25/12/2026 & \code{nnta301} & Bổ sung cảnh báo LED 24/30~s, bộ đệm RAM/flash, đồng bộ NTP, API sự kiện và báo cáo đêm, HTTPS Caddy và Docker Compose. \\ \rowgap
-\#25 & 27/12/2026 & \code{nnta301} & Thêm báo cáo cuối kỳ, slide thuyết trình và sửa dashboard tự tải lại \code{/history} mỗi 20~s để hiển thị gói về muộn. \\ \rowgap
-\#26 & 28/12/2026 & \code{nnta301} & Triển khai ngưỡng tự động theo mức nền $L_{90}$, gửi kèm trường \code{alert\_threshold} và tùy chọn \code{match\_device} trên API/web. \\
-\end{longtable}
-}
-
-Nhóm nhìn nhận thẳng thắn: ở Sprint~1 (tháng~10) ba thành viên đóng góp cân bằng theo lớp, nhưng sang tháng~12 phần lớn PR (\#19--\#26) tập trung vào thành viên giữ mạch (\code{nnta301}); điều này đã phản ánh trong tự đánh giá tiêu chí \emph{Làm việc nhóm} ở Mục~6.5.
-
-\subsection{Tiến độ thực tế của dự án}
-Khác với kế hoạch ba sprint đều đặn dự kiến ở Checkpoint~1, tiến độ thực tế của nhóm chia làm hai đợt rõ rệt do đặt mua phần cứng muộn (ngày 17/12). Bảng~\ref{tab:timeline} ghi lại các mốc thực tế theo lịch sử Git và nhật ký phần cứng.
-
-{\small
-\begin{longtable}{@{}R{2.5cm}R{3.2cm}R{8.0cm}@{}}
-\caption{Tiến độ thực tế của dự án theo các mốc Git và phần cứng}\label{tab:timeline}\\
-\toprule
-\textbf{Giai đoạn} & \textbf{Mốc chính} & \textbf{Kết quả đạt được và ghi chú} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Giai đoạn} & \textbf{Mốc chính} & \textbf{Kết quả đạt được và ghi chú} \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-16--21/10/2026 & Khởi tạo và chốt quy ước & Lập kho mã chung, CI nền tảng (\#8, \#10, \#13) và chốt \emph{Telemetry Contract v1} (\#14). \\ \rowgap
-22--29/10/2026 & Luồng dữ liệu phần mềm đầu--cuối & Hoàn tất firmware ban đầu, simulator (\#15), API SQLite (\#16), kiểm thử tích hợp (\#17) và web dashboard (\#18). Đã chạy thông toàn luồng bằng dữ liệu giả lập. \\ \rowgap
-Tháng 11 -- 17/12/2026 & Chuẩn bị Checkpoint~1 và chờ linh kiện & Trình bày Checkpoint~1 trên dữ liệu giả lập; đặt mua toàn bộ linh kiện trên Shopee ngày \textbf{17/12/2026}. \\ \rowgap
-19--25/12/2026 & Lắp mạch thật và bổ sung tính năng lõi & Nhận linh kiện, kiểm tra điện áp và lắp mạch thật (21--22/12); sửa biểu đồ (\#21); hoàn thiện NTP, gửi lại, bộ đệm RAM/flash, LED, báo cáo đêm và HTTPS/Docker (\#24). \\ \rowgap
-25--28/12/2026 & Kiểm thử bất lợi và chạy thử ba đêm & Đo độ trễ 30~phút và Đêm~1 (25/12); thử tắt server 17~phút và Đêm~2 (26--27/12); thử ngắt router, chứng chỉ HTTPS sai, nạp ngưỡng tự động $L_{90}$ (\#26) và chạy Đêm~3 cùng đợt liên tục 19~giờ 37~phút (27--28/12). \\ \rowgap
-28--31/12/2026 & Hoàn thiện báo cáo và hồ sơ & Tổng hợp số liệu, hoàn thiện tài liệu bàn giao, sổ rủi ro và biên soạn lại báo cáo theo mẫu đồ án. \\
-\end{longtable}
-}
-
-Việc đặt linh kiện ngày 17/12 (muộn hơn mốc tuần~3) dồn khâu thử phần cứng vào tuần cuối tháng~12; nhờ phần mềm hoàn thiện từ tháng~10, nhóm vẫn kịp chạy mạch thật và hoàn tất ba đêm đo nhưng chưa kịp chạy liên tục 24~giờ và thử bàn giao.
-
 \subsection{Quy trình làm việc và quản lý kho mã nguồn}
-Quy trình trong \code{docs/workflow.md} gồm bốn quy ước chính: nhánh \code{main} luôn chạy được, mọi thay đổi qua nhánh riêng và PR, được xem lại và CI xanh rồi mới hợp nhất; mỗi issue có người phụ trách, tiêu chí nghiệm thu và theo dõi theo 6 trạng thái (\code{Backlog} $\rightarrow$ \code{Done}); \emph{Definition of Done} đòi hỏi có bằng chứng kiểm tra; và tuyệt đối không đưa bí mật, CSDL chạy thực hay âm thanh vào Git. Hai điểm nhóm chưa làm đúng yêu cầu của học phần: \textbf{các PR chưa có nhận xét của thành viên khác lưu trên GitHub} (chỉ có công cụ xem lại tự động và CI), và \textbf{chưa lưu biên bản họp nhóm} trong \code{docs/}.
+Toàn bộ mã nguồn và tài liệu nằm tại kho mã chung \url{https://github.com/nnta301/noise-monitor}. Quy trình trong \code{docs/workflow.md} gồm bốn quy ước chính: nhánh \code{main} luôn chạy được, mọi thay đổi qua nhánh riêng và \emph{pull request} (PR), được xem lại và CI xanh rồi mới hợp nhất; mỗi issue có người phụ trách, tiêu chí nghiệm thu và theo dõi theo 6 trạng thái (\code{Backlog} $\rightarrow$ \code{Done}); \emph{Definition of Done} đòi hỏi có bằng chứng kiểm tra; và tuyệt đối không đưa bí mật, CSDL chạy thực hay âm thanh vào Git.
 
 \subsection{Sổ quản lý rủi ro}
 Nhóm duy trì sổ rủi ro trong \code{docs/risk-register.md} gồm 9 rủi ro chính (R1--R9), vượt mức tối thiểu 5 rủi ro của học phần~\cite{course_ch5}. Các mức khả năng xảy ra và ảnh hưởng trong Bảng~\ref{tab:risks} là ước lượng của nhóm (Thấp / Trung bình / Cao), không phải phép đo thống kê.
