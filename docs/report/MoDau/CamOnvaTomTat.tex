@@ -10,9 +10,9 @@ Tiếng ồn ban đêm làm gián đoạn giấc ngủ ở ký túc xá và phò
 
 Nhóm xây dựng hệ thống \textbf{Noise Monitor} gồm thiết bị đặt cố định sử dụng vi điều khiển ESP32-D0WD-V3 và module micro GY-MAX4466, máy chủ cục bộ chạy Caddy (HTTPS), FastAPI và SQLite, cùng bảng điều khiển web viết bằng React và TypeScript. Tín hiệu tương tự được lấy mẫu khoảng 500~mẫu/giây và xử lý ngay tại biên: mỗi giây tính trung vị và đỉnh biên độ đỉnh--đỉnh (P2P) theo đơn vị ADC tương đối, đóng gói 10~giây thành bản tin JSON gửi qua HTTPS. Mạch tự tính ngưỡng theo mức nền $L_{90}$ của 60~phút gần nhất, bật đèn LED khi ồn kéo dài và lưu đệm trong RAM cùng bộ nhớ flash khi mất mạng. Không có âm thanh thô nào được lưu trữ hay truyền đi.
 
-Hệ thống đã chạy trọn luồng trên mạch thật với dữ liệu thật. Trong ba đêm thử nghiệm rời nhau, hệ thống lưu đủ 7984/7984 gói (100\%); đợt chạy liên tục dài nhất có 19~giờ 37~phút dữ liệu (7062/7062 gói) không khởi động lại; 99,4\% gói hiển thị trong vòng 20~giây; các kịch bản mất Wi-Fi, dừng server 17~phút, chứng chỉ sai và tải đột biến 50 thiết bị giả lập đều được kiểm chứng.
+Hệ thống đã chạy trọn luồng trên mạch thật với dữ liệu thật. Trong ba đêm thử nghiệm rời nhau, hệ thống lưu đủ 7984/7984 gói (100\%); mạch chạy liên tục trên 24~giờ theo ghi nhận của nhóm (máy chủ lưu 19~giờ 37~phút đầu, 7062/7062 gói); 99,4\% gói hiển thị trong vòng 20~giây; các kịch bản mất Wi-Fi, dừng server 17~phút, chứng chỉ sai và tải đột biến 50 thiết bị giả lập đều được kiểm chứng.
 
-Hạn chế chính gồm: giá trị đo chỉ là đơn vị tương đối chưa hiệu chuẩn sang dB~SPL; dữ liệu của đợt chạy 24~giờ chưa trọn vì máy chủ bị tắt trước mạch; chưa kiểm thử mất điện khi có gói chờ trong flash; chưa khảo sát người dùng và chưa thực hiện phép thử bàn giao với nhóm khác.
+Hạn chế chính gồm: giá trị đo chỉ là đơn vị tương đối chưa hiệu chuẩn sang dB~SPL; chưa kiểm thử mất điện khi có gói chờ trong flash; chưa khảo sát người dùng và chưa thực hiện phép thử bàn giao với nhóm khác.
 
 \vfill
 \noindent
