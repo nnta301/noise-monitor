@@ -2,6 +2,7 @@
 Chương này cụ thể hóa bài toán thành các tình huống sử dụng, bảng yêu cầu chức năng và yêu cầu phi chức năng có chỉ tiêu định lượng kèm cách kiểm chứng, bảng đối chiếu đại lượng cần đo với cảm biến, cùng phân tích lợi ích kỳ vọng và độ nhạy theo hai kịch bản giả định.
 
 \subsection{Người dùng và các tình huống sử dụng}
+\subsubsection{Các tình huống sử dụng chính}
 Từ bài toán đặt ra ở Chương~1, hệ thống phục vụ người dùng cá nhân trong bốn tình huống sử dụng chính:
 \begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
     \item \textbf{Thiết lập buổi tối:} giữ thiết bị cố định, kiểm tra nguồn (LED nháy 0,5~giây lúc khởi động), giữ máy chủ bật và kiểm tra trạng thái \textbf{LIVE} trên web.
@@ -9,6 +10,39 @@ Từ bài toán đặt ra ở Chương~1, hệ thống phục vụ người dùn
     \item \textbf{Theo dõi trực tiếp:} xem mức trung vị, đỉnh, biểu đồ 15~phút, vùng ồn kéo dài và trạng thái \textbf{LIVE} / \textbf{STALE} (quá 30~giây mất dữ liệu).
     \item \textbf{Xem báo cáo buổi sáng:} mở \emph{Nightly Report} để xem tỷ lệ thời gian đo, khoảng trống dài nhất, trung vị, phân vị 95\%, phân bố theo giờ và các đợt ồn.
 \end{enumerate}
+
+\subsubsection{Khảo sát nhu cầu người dùng}\label{sec:survey}
+Ngày 01/01/2027, sau khi hệ thống đã hoàn thành, nhóm khảo sát ẩn danh 15 sinh viên cùng lớp (8 người ở phòng trọ, 7 người ở ký túc xá) bằng biểu mẫu trực tuyến 7 câu để đối chiếu nhu cầu thực tế với các giả định ban đầu. Kết quả được tổng hợp trong Bảng~\ref{tab:survey}.
+
+{\small
+\begin{longtable}{@{}R{5.2cm}R{8.8cm}@{}}
+\caption[Kết quả khảo sát nhu cầu người dùng]{Kết quả khảo sát nhu cầu người dùng (15 phiếu)}\label{tab:survey}\\
+\toprule
+\textbf{Nội dung hỏi} & \textbf{Kết quả} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Nội dung hỏi} & \textbf{Kết quả} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Số ngày bị tiếng ồn làm phiền trong 7~ngày qua & 5--7~ngày: 5; 3--4~ngày: 5; 1--2~ngày: 4; không ngày nào: 1. \\ \rowgap
+Thời điểm bị làm phiền (chọn nhiều) & Tối (18--22~giờ): 10; đêm (sau 22~giờ): 9; chiều: 5; sáng: 4; không bị làm phiền: 1. \\ \rowgap
+Nguồn ồn làm phiền nhiều nhất & Người cùng phòng: 5; phòng bên cạnh, hành lang: 5; xe cộ, công trình: 3; quạt, máy móc: 1; không có: 1. \\ \rowgap
+Cách xử lý hiện tại (chọn nhiều) & Đeo tai nghe, nút tai: 11; chịu đựng: 7; nhắc trực tiếp: 5; đi chỗ khác: 4; chưa gặp: 1. \\ \rowgap
+Mức hữu ích của từng tính năng (thang 1--5, điểm trung bình) & Báo cáo ban đêm: 3,5; đèn báo khi ồn: 3,5; biểu đồ theo thời gian: 3,4. \\ \rowgap
+Có ngại đặt thiết bị trong phòng không (câu mở) & Không ngại: 6; ngại hoặc hơi ngại: 5; không trả lời: 4. \\
+\end{longtable}
+}
+
+Có 10/15 người bị tiếng ồn làm phiền từ 3~ngày trở lên trong tuần và 12/15 người bị làm phiền vào buổi tối hoặc ban đêm, phù hợp với định hướng giám sát ban đêm. Ba tính năng được đánh giá hữu ích ở mức trung bình khá và chênh lệch không đáng kể, nên chưa đủ cơ sở để ưu tiên tính năng nào. Các ý kiến ở câu mở cho thấy ba điểm cần lưu ý khi sử dụng:
+\begin{itemize}
+    \item \textbf{Lo ngại ghi âm (3~người):} hệ thống không ghi âm, nhưng trên thiết bị cần có nhãn ghi rõ điều này.
+    \item \textbf{Ngại bạn cùng phòng hiểu nhầm (2~người):} nên thống nhất với cả phòng trước khi đặt thiết bị.
+    \item \textbf{Đèn báo gây khó ngủ (1~người):} LED hiện đã để mờ nhưng chưa có chế độ tắt vào ban đêm.
+\end{itemize}
+Mẫu khảo sát nhỏ, chỉ lấy trong một lớp và người trả lời chưa dùng thử thiết bị, nên kết quả không đại diện cho sinh viên nói chung.
 
 \subsection{Yêu cầu chức năng}
 Các yêu cầu chức năng (FR1--FR8) được tổng hợp trong Bảng~\ref{tab:fr}, mô tả rõ hệ thống cần làm gì, cách kiểm chứng và kết quả thực tế đã ghi nhận trên thiết bị thật và bộ kiểm thử tự động.
@@ -60,7 +94,7 @@ NFR4 & \textbf{Toàn vẹn dữ liệu và tải:} 0 bản ghi trùng; còn dữ
 NFR5 & \textbf{Chu kỳ báo cáo:} 10~giây/gói (8.640 gói/ngày/thiết bị). & Kiểm tra hiệu dấu thời gian \code{measured\_at} giữa các gói \code{synced} liên tiếp trong CSDL. & Đợt chạy cuối (7062 gói): 7056/7058 cặp gói \code{synced} liên tiếp cách nhau 10~giây, 2 cặp cách 9~giây. \textbf{Đạt.} \\ \rowgap
 NFR6 & \textbf{Độ trễ cảnh báo tại chỗ:} đèn LED bật trong $\sim$30~giây kể từ khi tiếng ồn ổn định vượt ngưỡng. & So sánh thời điểm bật/tắt đèn quan sát trực tiếp (và video quay) với dữ liệu lưu trong CSDL. & Thử nhạc 11:30 (27/12): đèn bật sau 30~giây (tính từ dữ liệu: 27~giây); video 17:00 khớp trong $\sim$1~giây. \textbf{Đạt.} \\ \rowgap
 NFR7 & \textbf{Phát hiện mất dữ liệu:} báo \textbf{STALE / OFFLINE} sau quá 30~giây không có gói \code{synced} mới. & Dừng thiết bị/simulator và kiểm tra trường \code{freshness} từ API cùng hiển thị trên web. & Cấu hình \code{NOISE\_MONITOR\_\allowbreak FRESH\_AFTER\_\allowbreak SECONDS = 30}; web đổi nhãn đúng sau 30~giây. \textbf{Đạt.} \\ \rowgap
-NFR8 & \textbf{Dung lượng bộ đệm:} giữ được $\sim$7~phút trong RAM (40 gói) và $\sim$26~giờ trong flash (9600 gói). & Test đơn vị C++ \code{test\_backlog.cpp}; thử vật lý tắt router 1,5~phút và tắt server 17~phút. & Phục hồi 101/101 gói sau 17~phút tắt server. \textbf{Đạt thiết kế;} mất điện và mất mạng nhiều giờ \textbf{chưa thử vật lý}. \\ \pagebreak
+NFR8 & \textbf{Dung lượng bộ đệm:} giữ được $\sim$7~phút trong RAM (40 gói) và $\sim$26~giờ trong flash (9600 gói). & Test đơn vị C++ \code{test\_backlog.cpp}; thử vật lý tắt router 1,5~phút và tắt server 17~phút. & Phục hồi 101/101 gói sau 17~phút tắt server. \textbf{Đạt thiết kế;} mất điện và mất mạng nhiều giờ \textbf{chưa thử vật lý}. \\ \rowgap
 NFR9 & \textbf{Độ bền chạy liên tục:} mục tiêu học phần $\ge 24$~giờ không khởi động lại thủ công. & Ghi nhật ký số \code{boot\_id}, \code{sequence} liên tục từ lúc cắm nguồn đến khi dừng máy chủ. & Mạch chạy \textbf{trên 24~giờ} (nhóm ghi nhận); máy chủ lưu 19~giờ 37~phút đầu, 7062/7062 gói. \textbf{Đạt.} \\
 \end{longtable}
 }
