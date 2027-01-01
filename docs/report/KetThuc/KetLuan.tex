@@ -5,7 +5,7 @@
 \addcontentsline{toc}{subsection}{\numberline{}Kết luận chung}
 Đồ án đã xây dựng và vận hành trọn luồng hệ thống \textbf{Noise Monitor} từ phần cứng thực tế đến giao diện web: đo tín hiệu tại chỗ trên ESP32, trích xuất biên độ đỉnh--đỉnh theo từng giây, gửi gói 10~giây qua HTTPS có xác thực, lưu trữ chống trùng trong SQLite, hiển thị thời gian thực và tổng hợp báo cáo đêm. Nguyên tắc bảo vệ quyền riêng tư được tuân thủ xuyên suốt: không có âm thanh thô hay tệp ghi âm nào được lưu trữ hoặc truyền qua mạng.
 
-Trong ba đêm thử nghiệm rời nhau theo thống nhất với giảng viên, hệ thống lưu đủ 7984/7984 gói (100\%) và không cần can thiệp thủ công trong khung giờ đo; mạch chạy liên tục trên 24~giờ theo ghi nhận của nhóm (máy chủ lưu 19~giờ 37~phút đầu, 7062/7062 gói). Các cơ chế gửi lại chống trùng, bộ đệm RAM/flash, NTP, LED cảnh báo độc lập mạng, ngưỡng tự động $L_{90}$ và từ chối chứng chỉ HTTPS sai đều đã được kiểm chứng bằng thực nghiệm và bộ kiểm thử tự động trên CI. Các hạn chế còn lại được ghi nhận rõ ràng: giá trị đo chỉ ở đơn vị tương đối chưa quy đổi sang dB~SPL; chưa thử mất điện khi có gói chờ trong flash và mất mạng nhiều giờ; chưa chạy mạch thật với toàn bộ ngăn xếp Docker Compose; khảo sát nhu cầu mới dừng ở 15 sinh viên cùng lớp; chưa có nhóm khác dựng thử từ hồ sơ bàn giao.
+Trong ba đêm thử nghiệm rời nhau theo thống nhất với giảng viên, hệ thống lưu đủ 7984/7984 gói (100\%) và không cần can thiệp thủ công trong khung giờ đo; mạch chạy liên tục trên 24~giờ theo ghi nhận của nhóm (máy chủ lưu 19~giờ 37~phút đầu, 7062/7062 gói). Các cơ chế gửi lại chống trùng, bộ đệm RAM/flash, NTP, LED cảnh báo độc lập mạng, ngưỡng tự động $L_{90}$ và từ chối chứng chỉ HTTPS sai đều đã được kiểm chứng bằng thực nghiệm và bộ kiểm thử tự động trên CI. Các hạn chế còn lại được ghi nhận rõ ràng: giá trị đo chỉ ở đơn vị tương đối chưa quy đổi sang dB~SPL; chưa thử mất điện khi có gói chờ trong flash và mất mạng nhiều giờ; khảo sát nhu cầu mới dừng ở 15 sinh viên cùng lớp; chưa có nhóm khác dựng thử từ hồ sơ bàn giao.
 
 \phantomsection\subsection*{Hướng phát triển}
 \addcontentsline{toc}{subsection}{\numberline{}Hướng phát triển}
@@ -13,7 +13,7 @@ Các công việc tiếp theo được sắp xếp theo thứ tự ưu tiên:
 \begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
     \item \textbf{Kiểm chứng ngưỡng $L_{90}$ trên dữ liệu độc lập:} thử nghiệm ở nhiều phòng và nguồn âm khác nhau kèm nhật ký đối chứng để đánh giá tỷ lệ báo đúng và báo nhầm.
     \item \textbf{Hoàn thiện độ bền khi mất điện và mất mạng dài:} xả đệm RAM xuống flash sớm hơn để giảm phần mất khi rút điện; thử nghiệm vật lý mất điện có gói trong flash và ngắt mạng nhiều giờ.
-    \item \textbf{Chạy dài ngày với full Compose:} chốt mã nguồn, chạy mạch thật với toàn bộ Docker Compose liên tục trên 24~giờ và hướng tới nhiều ngày liên tiếp.
+    \item \textbf{Chạy dài ngày với full Compose:} chốt mã nguồn, chạy mạch thật với toàn bộ Docker Compose nhiều ngày liên tiếp.
     \item \textbf{Phép thử bàn giao và hoàn thiện bảo mật:} nhờ một nhóm khác dựng lại hệ thống từ \code{docs/handover.md}; bổ sung giới hạn tần suất gọi API, mã hóa khóa trong flash ESP32 và sao lưu CSDL định kỳ.
     \item \textbf{Cải tiến theo góp ý khảo sát:} chế độ tắt LED ban đêm, nhãn ``không ghi âm''.
     \item \textbf{Nâng cấp cảm biến (dài hạn):} thử micro số I2S (như INMP441) để giảm nhiễu tương tự.
