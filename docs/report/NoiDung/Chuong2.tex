@@ -67,7 +67,7 @@ FR4 & Web hiển thị mức ồn hiện tại và biểu đồ lịch sử 15~p
 FR5 & Báo rõ trạng thái mất dữ liệu khi quá 30~giây không nhận được gói mới. & Dừng gửi quá 30~s: API trả \code{stale}, web chuyển \textbf{STALE / OFFLINE}; giây thiếu lưu \code{null}. \textbf{Đạt.} \\ \rowgap
 FR6 & Phát hiện ồn kéo dài ($\ge$ 24/30~giây đạt ngưỡng), cảnh báo tại chỗ bằng LED mờ trên mạch. & Thử nhạc thật 27/12 (ngưỡng 55 và tự động $L_{90}$): giờ bật/tắt LED khớp dữ liệu trong 1--3~s. \textbf{Đạt.} \\ \rowgap
 FR7 & Ghi nhận sự kiện ồn và lập báo cáo tổng hợp từng đêm (mức nền, p95, tỷ lệ đo, từng giờ). & API tính lại từ gói đã lưu mỗi khi xem; đối chiếu khớp 3 đêm (Hình~\ref{dashboard-night.png}, Hình~\ref{dashboard-night3.png}). \textbf{Đạt.} \\ \rowgap
-FR8 & Tự nối lại Wi-Fi, lưu đệm gói chưa gửi được và gửi bù khi mạng hoặc server phục hồi. & Tắt router 1,5~phút (27/12) và tắt server 17~phút (26/12): bù đủ 100\% gói, không trùng. \textbf{Đạt.} \\
+FR8 & Tự nối lại Wi-Fi, lưu đệm gói chưa gửi được và gửi bù khi mạng hoặc server phục hồi. & Tắt router 1,5~phút (27/12) và tắt server 17~phút (26/12) và 4~giờ (02/01): bù đủ 100\% gói, không trùng. \textbf{Đạt.} \\
 \end{longtable}
 }
 
@@ -94,7 +94,7 @@ NFR4 & \textbf{Toàn vẹn dữ liệu và tải:} 0 bản ghi trùng; còn dữ
 NFR5 & \textbf{Chu kỳ báo cáo:} 10~giây/gói (8.640 gói/ngày/thiết bị). & Kiểm tra hiệu dấu thời gian \code{measured\_at} giữa các gói \code{synced} liên tiếp trong CSDL. & Đợt chạy 40~giờ (14\,450 gói): 14\,444/14\,448 cặp gói \code{synced} liền kề cách nhau 10~giây. \textbf{Đạt.} \\ \rowgap
 NFR6 & \textbf{Độ trễ cảnh báo tại chỗ:} đèn LED bật trong $\sim$30~giây kể từ khi tiếng ồn ổn định vượt ngưỡng. & So sánh thời điểm bật/tắt đèn quan sát trực tiếp (và video quay) với dữ liệu lưu trong CSDL. & Thử nhạc 11:30 (27/12): đèn bật sau 30~giây (tính từ dữ liệu: 27~giây); video 17:00 khớp trong $\sim$1~giây. \textbf{Đạt.} \\ \rowgap
 NFR7 & \textbf{Phát hiện mất dữ liệu:} báo \textbf{STALE / OFFLINE} sau quá 30~giây không có gói \code{synced} mới. & Dừng thiết bị/simulator và kiểm tra trường \code{freshness} từ API cùng hiển thị trên web. & Cấu hình \code{NOISE\_MONITOR\_\allowbreak FRESH\_AFTER\_\allowbreak SECONDS = 30}; web đổi nhãn đúng sau 30~giây. \textbf{Đạt.} \\ \rowgap
-NFR8 & \textbf{Dung lượng bộ đệm:} giữ được $\sim$7~phút trong RAM (40 gói) và $\sim$26~giờ trong flash (9600 gói). & Test đơn vị C++ \code{test\_backlog.cpp}; thử vật lý tắt router 1,5~phút và tắt server 17~phút. & Phục hồi 101/101 gói sau 17~phút tắt server. \textbf{Đạt thiết kế;} mất điện và mất mạng nhiều giờ \textbf{chưa thử vật lý}. \\ \rowgap
+NFR8 & \textbf{Dung lượng bộ đệm:} giữ được $\sim$7~phút trong RAM (40 gói) và $\sim$26~giờ trong flash (9600 gói). & Test đơn vị C++ \code{test\_backlog.cpp}; thử vật lý tắt router 1,5~phút, tắt server 17~phút và 4~giờ. & Phục hồi 101/101 gói sau 17~phút và 1441/1441 gói sau 4~giờ tắt server. \textbf{Đạt} tới 4~giờ; mức 26~giờ và mất điện khi có gói trong flash \textbf{chưa thử vật lý}. \\ \rowgap
 NFR9 & \textbf{Độ bền chạy liên tục:} mục tiêu học phần $\ge 24$~giờ không khởi động lại thủ công. & Kiểm tra \code{boot\_id} không đổi và \code{sequence} liên tục trong CSDL. & Chạy \textbf{40~giờ 7~phút} (31/12--02/01) không khởi động lại, lưu 14\,450/14\,450 gói. \textbf{Đạt.} \\
 \end{longtable}
 }
