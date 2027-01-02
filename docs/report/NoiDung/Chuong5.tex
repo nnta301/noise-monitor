@@ -1,5 +1,5 @@
 \chaptercustom{5}{KIỂM THỬ VÀ KẾT QUẢ}
-Chương này trình bày kế hoạch kiểm thử ba mức, kết quả đo phản ứng âm thanh và hiệu quả của ngưỡng tự động $L_{90}$, phép đo độ trễ hiển thị, bằng chứng kiểm thử các tình huống bất lợi (gồm bốn kịch bản bắt buộc cùng chứng chỉ HTTPS sai và mất điện), nhật ký vận hành ba đêm với ba chỉ tiêu độ tin cậy, và kịch bản demo trực tuyến.
+Chương này trình bày kế hoạch kiểm thử ba mức, kết quả đo phản ứng âm thanh và hiệu quả của ngưỡng tự động $L_{90}$, phép đo độ trễ hiển thị, bằng chứng kiểm thử các tình huống bất lợi (gồm bốn kịch bản bắt buộc cùng chứng chỉ HTTPS sai và mất điện), nhật ký vận hành ba đêm với ba chỉ tiêu độ tin cậy, đợt chạy liên tục 40~giờ, và kịch bản demo trực tuyến.
 
 \subsection{Kế hoạch kiểm thử ba mức}
 Hệ thống được kiểm thử theo ba mức từ cô lập đến thực địa nhằm tách biệt lỗi logic phần mềm với lỗi phần cứng và mạng~\cite{course_ch5}. Bảng~\ref{tab:test_plan} tóm tắt phạm vi, công cụ và quy mô kiểm thử ở từng mức.
@@ -19,7 +19,7 @@ Hệ thống được kiểm thử theo ba mức từ cô lập đến thực đ
 \endfoot
 Mức 1: Đơn vị (Unit) & Kiểm tra schema và ràng buộc ngữ nghĩa; xác thực 401/403, chống trùng 202/409, giới hạn 413; thuật toán sự kiện, báo cáo đêm, hiệu chỉnh và độ trễ; simulator; logic C++ tính P2P, cảnh báo 24/30~s, nền $L_{90}$, bộ đệm CRC-32 và xác nhận gói. & \code{pytest}, \code{unittest}, \code{validate\_\allowbreak schema.py}, trình biên dịch C++17 trên máy tính, CI. & 72 test backend, 13 test simulator, 5 bộ test C++ host, 31 fixture schema. Toàn bộ đạt. \\ \rowgap
 Mức 2: Tích hợp (Integration) & Gửi 5 kịch bản simulator và các gói JSON do chính mã C++ của firmware sinh ra vào ứng dụng FastAPI thật kèm SQLite tạm; kiểm thử dừng server và tải đột biến 50 thiết bị. & \code{scripts/\allowbreak integration\_\allowbreak tests/} qua loopback HTTP và SQLite tạm, chạy trên CI. & 5 test tích hợp (3 luồng dữ liệu + 2 điều kiện bất lợi). Toàn bộ đạt. \\ \rowgap
-Mức 3: Hệ thống (System) & Mạch ESP32 + GY-MAX4466 + LED thật trên mạng Wi-Fi thật: đo phản ứng âm thanh, chạy 30~phút đo độ trễ, ngắt router, tắt server 17~phút, thử chứng chỉ sai, rút nguồn, vận hành thử 3 đêm và đợt chạy 19~giờ 37~phút. & Thiết bị thật, laptop máy chủ, Caddy HTTPS, trình duyệt, đồng hồ vạn năng. & Trình bày chi tiết tại Mục~5.2--5.5. \\
+Mức 3: Hệ thống (System) & Mạch ESP32 + GY-MAX4466 + LED thật trên mạng Wi-Fi thật: đo phản ứng âm thanh, chạy 30~phút đo độ trễ, ngắt router, tắt server 17~phút, thử chứng chỉ sai, rút nguồn, vận hành thử 3 đêm và các đợt chạy liên tục 19~giờ 37~phút, 40~giờ. & Thiết bị thật, laptop máy chủ, Caddy HTTPS, trình duyệt, đồng hồ vạn năng. & Trình bày chi tiết tại Mục~5.2--5.5. \\
 \end{longtable}
 }
 
@@ -202,12 +202,64 @@ Hiện tượng bất thường & Gói đầu mang giờ sớm 51~s (*) & Không
 \textit{Ghi chú (*):} Báo cáo Đêm~1 hiện khoảng trống 12~s ở đầu khung: khoảng 10~s là do gói \code{sequence=0} mang giờ sớm 51~s nên bị đặt sai chỗ (Chương~6, lỗi~6), phần còn lại là lúc mạch khởi động lại trước phiên đo; cột \code{received\_at} xác nhận hai gói đầu cách nhau khoảng 10~s, không mất giây nào trong phiên. Đêm~3 dùng ngưỡng tự động $L_{90}$ ghi nhận 5 đợt ồn (3~phút 51~s), trong khi cùng dữ liệu đó ở ngưỡng cố định 55 cho tới 35 đợt theo cùng quy tắc báo cáo (22 lần bật nếu tính theo quy tắc nhả chậm của đèn LED) vì mức nền tiêu biểu (54) sát 55. Nguồn gốc các đợt ồn Đêm~2 và Đêm~3 không rõ vì không có người thức ghi nhật ký.
 
 \subsubsection{Ba chỉ tiêu độ tin cậy}
-Từ ba đêm chạy thử và đợt chạy liên tục cuối (cắm nguồn 27/12 16:01:30, gói cuối 28/12 11:38:32 khi nhóm tắt máy chủ):
+Từ ba đêm chạy thử và hai đợt chạy liên tục (27/12 16:01:30 đến 28/12 11:38:32, và từ 31/12 19:04:18):
 \begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
-    \item \textbf{Tỷ lệ bản tin đến đích:} \textbf{7984/7984 gói (100\%)} qua ba đêm; đợt chạy cuối đạt \textbf{7062/7062 gói (100\%, \code{sequence} 0--7061)}, 7056/7058 cặp gói \code{synced} liên tiếp cách nhau 10~giây, 2 cặp cách 9~giây.
-    \item \textbf{Chạy liên tục dài nhất không khởi động lại:} \textbf{trên 24~giờ} theo ghi nhận của nhóm, đạt mốc của học phần; máy chủ lưu dữ liệu 19~giờ 37~phút đầu (16:01:30 ngày 27/12 đến 11:38:32 ngày 28/12).
+    \item \textbf{Tỷ lệ bản tin đến đích:} \textbf{7984/7984 gói (100\%)} qua ba đêm; đợt 27--28/12 đạt 7062/7062 gói; đợt từ 31/12 đạt \textbf{14\,450/14\,450 gói (100\%)}, 14\,444/14\,448 cặp gói \code{synced} liền kề cách nhau 10~giây, 3 cặp cách 9~giây và 1 cặp cách 20~giây (giữa chúng là một gói \code{monotonic} lúc mới khởi động).
+    \item \textbf{Chạy liên tục dài nhất không khởi động lại:} \textbf{40~giờ 7~phút} (19:04:18 ngày 31/12 đến 11:11:31 ngày 02/01, lúc sao lưu CSDL), vượt mốc 24~giờ của học phần (Mục~\ref{sec:run40}); đợt dài thứ hai là 19~giờ 37~phút.
     \item \textbf{Can thiệp thủ công:} \textbf{0 lần} ghi nhận trong ba khung đo (ngoài ba khung đo có nhiều lần đổi chỗ, chỉnh độ lợi và nạp lại).
 \end{enumerate}
+
+\subsubsection{Đợt chạy liên tục 40 giờ với toàn bộ Docker Compose}\label{sec:run40}
+Từ tối 31/12, mạch cắm củ sạc 5~V và gửi HTTPS tới toàn bộ \code{compose.yaml} trên máy Windows (Mục~4.4). Số liệu dưới đây lấy từ bản sao lưu CSDL lúc 11:11 ngày 02/01. Máy chủ lưu đủ \textbf{14\,450/14\,450 gói} (\code{sequence} 0--14449) của một \code{boot\_id} trong \textbf{40~giờ 7~phút}; hai container không khởi động lại lần nào. Tính từ cuối gói, 14\,379/14\,449 gói \code{synced} (99,5\%) tới máy chủ trong vòng 20~giây (trung vị 2,1~s; p95 7,1~s; lớn nhất 125~s). Có 17 lần máy chủ không nhận gói mới trong hơn 30~giây, dài nhất 76~giây; cơ chế gửi lại đã bù đủ nên không mất gói.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.94\linewidth, height=5.4cm,
+    xmin=0, xmax=39, ymin=35, ymax=65,
+    xtick={5,11,17,23,29,35},
+    xticklabels={0h 01/01,6h,12h,18h,0h 02/01,6h},
+    xlabel={Giờ bắt đầu của mỗi khoảng 1~giờ},
+    ylabel={Trung vị P2P (ADC)},
+    tick label style={font=\footnotesize},
+    label style={font=\small},
+    axis lines=left,
+    ymajorgrids, grid style={gray!30},
+    legend style={font=\footnotesize, draw=none, fill=none, at={(0.5,1.03)}, anchor=south, legend columns=3, /tikz/every even column/.append style={column sep=10pt}}
+]
+\addplot[accentorange, semithick, dashed] coordinates {(0,58) (1,57) (2,59) (3,57) (4,54) (5,53) (6,51) (7,50) (8,51) (9,51) (10,53) (11,53) (12,54) (13,55) (14,55) (15,56) (16,54) (17,55) (18,55) (19,55) (20,54) (21,54) (22,57) (23,56) (24,55) (25,58) (26,57) (27,56) (28,58) (29,54) (30,55) (31,53) (32,53) (33,54) (34,56) (35,56) (36,57) (37,56) (38,59) (39,60)};
+\addlegendentry{$L_{10}$ (mức cao)}
+\addplot[accentblue, very thick] coordinates {(0,50) (1,49) (2,51) (3,49) (4,47) (5,46) (6,45) (7,44) (8,45) (9,45) (10,47) (11,47) (12,48) (13,48) (14,48) (15,48) (16,47) (17,48) (18,49) (19,48) (20,48) (21,47) (22,49) (23,49) (24,48) (25,49) (26,48) (27,48) (28,50) (29,47) (30,48) (31,47) (32,46) (33,47) (34,48) (35,48) (36,49) (37,48) (38,50) (39,51)};
+\addlegendentry{$L_{50}$ (trung vị)}
+\addplot[accentgray, semithick, densely dotted] coordinates {(0,46) (1,46) (2,46) (3,44) (4,43) (5,42) (6,42) (7,41) (8,41) (9,41) (10,43) (11,44) (12,44) (13,44) (14,44) (15,44) (16,44) (17,45) (18,45) (19,43) (20,44) (21,43) (22,45) (23,46) (24,44) (25,46) (26,45) (27,44) (28,46) (29,44) (30,45) (31,43) (32,42) (33,43) (34,44) (35,44) (36,45) (37,45) (38,46) (39,47)};
+\addlegendentry{$L_{90}$ (mức nền)}
+\end{axis}
+\end{tikzpicture}
+\caption[Mức ồn theo giờ trong đợt chạy 40 giờ]{Mức ồn theo giờ trong đợt chạy 40~giờ (19~giờ ngày 31/12 đến 11~giờ ngày 02/01). Mức nền thấp nhất khoảng 2--5~giờ sáng 01/01.}\label{fig:run40}
+\end{figure}
+
+Hình~\ref{fig:run40} cho thấy mức nền chỉ dao động trong khoảng 41--47. Sau 2~phút đầu, ngưỡng tự động nằm trong khoảng 55--62; không có đợt nào đạt quy tắc 24/30~giây. Không có nhật ký đối chứng trong phòng, nên kết quả này chưa chứng minh hệ thống không bỏ sót tiếng ồn.
+
+\textbf{Nhiễu khi phát Wi-Fi:} đường đỉnh xuất hiện các đỉnh giả từ 300 đơn vị trở lên, lặp lại khoảng mỗi 10~giây. Bảng~\ref{tab:wifi_noise} nhóm các gói theo thời gian gói liền trước tới máy chủ. Khi gói trước tới nhanh, đỉnh giả chỉ nằm ở giây 0--2, đúng lúc mạch đang gửi; khi gói trước tới chậm 6--9~giây, đỉnh giả kéo dài tới giây~8. Bảng không gồm 433 gói mà gói trước tới sau từ 9~giây trở lên, vì khi đó đỉnh giả rải khắp cả gói. Vì vậy nguyên nhân gần như chắc chắn là hoạt động gửi mạng của chính ESP32 ảnh hưởng tới đường đo tương tự; đường truyền nhiễu cụ thể (nguồn, dây nối hay ADC) chưa xác định.
+
+{\small
+\begin{longtable}{@{}R{3.6cm}C{1.2cm}*{10}{C{0.56cm}}@{}}
+\caption[Tỷ lệ giây có đỉnh giả theo vị trí trong gói]{Tỷ lệ (\%) giây có đỉnh P2P $\ge 300$ theo vị trí trong gói, nhóm theo độ trễ của gói liền trước}\label{tab:wifi_noise}\\
+\toprule
+\textbf{Gói trước tới sau} & \textbf{Số gói} & \textbf{0} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} & \textbf{8} & \textbf{9} \\
+\midrule
+\endfirsthead
+\bottomrule
+\endfoot
+Dưới 2,5~s & 9414 & 97 & 56 & 96 & 1 & 0 & 0 & 0 & 0 & 0 & 2 \\ \rowgap
+2,5--4~s & 2223 & 97 & 45 & 93 & 21 & 21 & 2 & 1 & 0 & 0 & 3 \\ \rowgap
+4--6~s & 1858 & 89 & 27 & 62 & 46 & 60 & 46 & 4 & 1 & 0 & 3 \\ \rowgap
+6--9~s & 519 & 79 & 33 & 50 & 61 & 43 & 50 & 46 & 46 & 32 & 10 \\
+\end{longtable}
+}
+
+Trung vị ít bị ảnh hưởng hơn nhưng không miễn nhiễm: giây~0 có trung vị 55, so với 47 ở các giây 3--9. Nhiễu thường chỉ chiếm vài giây trong mỗi gói, nên chưa đủ 24/30~giây để tự bật đèn. Đợt 19~giờ 37~phút (cũng gửi HTTPS) có cùng hiện tượng, còn hai đêm đầu gửi HTTP thì không thấy rõ; độ lợi và vị trí giữa các đợt khác nhau nên chưa kết luận riêng cho HTTPS. Lỗi này chưa được khắc phục trong firmware.
 
 \subsection{Kịch bản demo trực tuyến}\label{sec:demo}
 Buổi trình diễn trực tuyến dài $\sim$2~phút 30~giây theo Bảng~\ref{tab:demo}. Nếu đèn LED không sáng sau 40~giây hoặc mạng lỗi, nhóm chuyển ngay sang video quay sẵn trên mạch thật (nói rõ là video) và dùng hotspot điện thoại dự phòng.

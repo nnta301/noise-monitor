@@ -20,8 +20,8 @@ Bảng~\ref{tab:obj_cmp} đối chiếu các mục tiêu cốt lõi của đồ 
 Yêu cầu chức năng FR1--FR8 & Đạt & Chạy trọn luồng trên mạch thật với dữ liệu thật; kiểm chứng qua 3 đêm và kiểm thử tự động (Bảng~\ref{tab:fr}). \\[2.5pt]
 Yêu cầu phi chức năng NFR1--NFR8 (riêng tư, HTTPS, độ trễ 99,4\%, chống trùng, tải 50 thiết bị) & Đạt & 0~byte âm thanh; mạch gửi HTTPS và từ chối chứng chỉ sai; 176/177 gói hiển thị $\le 20$~s; 1000/1000 gói tải đột biến (Bảng~\ref{tab:nfr}). \\[2.5pt]
 Vận hành thử ba đêm theo thống nhất giảng viên & Đạt & Lưu đủ 7984/7984 gói (100\%) qua ba đêm riêng rẽ, 0 lần khởi động lại, 0 can thiệp thủ công trong khung đo (Bảng~\ref{tab:dem}). \\[2.5pt]
-Chạy liên tục tối thiểu 24~giờ không khởi động lại (NFR9) & Đạt & Mạch chạy \textbf{trên 24~giờ} (nhóm ghi nhận); máy chủ lưu 19~giờ 37~phút đầu, 7062/7062 gói (Mục~5.5.1). \\[2.5pt]
-Dựng lại bằng một lệnh duy nhất và chạy mạch với full Compose & \textbf{Một phần} & Cần hai lệnh (\code{deploy/setup.sh} và \code{docker compose up -d -{}-build}); CI chạy đạt toàn bộ Compose; mạch thật đã chạy với toàn bộ Compose trên máy Windows từ 31/12. \\[2.5pt]
+Chạy liên tục tối thiểu 24~giờ không khởi động lại (NFR9) & Đạt & Chạy \textbf{40~giờ 7~phút}, lưu 14\,450/14\,450 gói, một \code{boot\_id} (Mục~\ref{sec:run40}). \\[2.5pt]
+Dựng lại bằng một lệnh duy nhất và chạy mạch với full Compose & \textbf{Một phần} & Cần hai lệnh (\code{deploy/setup.sh} và \code{docker compose up -d -{}-build}); CI chạy đạt toàn bộ Compose; mạch thật đã chạy 40~giờ với toàn bộ Compose trên máy Windows. \\[2.5pt]
 Phép thử bàn giao với nhóm khác & \textbf{Chưa làm} & Hồ sơ bàn giao đủ sáu phần (\code{docs/handover.md}), nhưng chưa có nhóm ngoài dựng thử hệ thống. \\[2.5pt]
 Khảo sát người dùng thực tế & \textbf{Một phần} & Đã khảo sát nhu cầu của 15 sinh viên cùng lớp (Bảng~\ref{tab:survey}); chưa cho người dùng dùng thử, bảng lợi ích kỳ vọng (Mục~2.5) vẫn dựa trên giả định của nhóm. \\[2.5pt]
 Hiệu chuẩn sang đơn vị dB~SPL & Ngoài phạm vi / Chưa làm & Hệ thống đo biên độ P2P tương đối theo đơn vị ADC, được ghi chú nhất quán ở mọi lớp. \\
@@ -40,6 +40,7 @@ Hiệu chuẩn sang đơn vị dB~SPL & Ngoài phạm vi / Chưa làm & Hệ th�
 \subsection{Hạn chế và những nội dung chưa hoàn thành}
 \begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
     \item \textbf{Đơn vị tương đối và hướng micro:} không phải dB~SPL. Nhạc nhỏ ở 1~m chỉ đạt $\sim$1,3$\times$ nền; phòng rất yên (25--30) cần $\sim$1,6$\times$ nền; đổi hướng micro giảm còn 1,1--1,2$\times$. Gốc rễ việc nền đổi khi rút cắm nguồn (31, 40, 32) và mạng nghẽn 41~s \textbf{chưa xác định được}.
+    \item \textbf{Nhiễu khi phát Wi-Fi:} lúc ESP32 gửi gói, đường đỉnh có đỉnh giả từ 300 trở lên và trung vị giây đầu gói cao hơn khoảng 8 đơn vị (Bảng~\ref{tab:wifi_noise}); chưa khắc phục trong firmware nên đường đỉnh không dùng để kết luận về tiếng ồn.
     \item \textbf{Giới hạn của $L_{90}$:} 2~phút đầu dùng ngưỡng đặt sẵn nên có thể báo nhầm; ồn đều $>54$~phút bị học thành nền (sớm hơn trong giờ đầu); tăng nền đột ngột có thể giữ đèn sáng tới $\sim$54~phút; hệ số 1,25 và biên 14 chọn từ chính dữ liệu nhóm.
     \item \textbf{Chưa thử vật lý mất điện có gói trong flash và mất mạng nhiều giờ:} mới thử tắt server 17~phút và tắt router 1,5~phút; rút nguồn mất tối đa $\sim$7~phút gói trong RAM.
     \item \textbf{Triển khai và bảo mật:} khóa trên ESP32 chưa mã hóa flash; API chưa giới hạn tần suất gọi; chưa sao lưu CSDL sang đĩa khác; dashboard chỉ chạy trong mạng LAN của nhóm nên chưa có liên kết công khai để người chấm tự thao tác, thay vào đó nhóm trình diễn trực tuyến (Mục~\ref{sec:demo}) và cung cấp cách dựng lại ở Phụ lục~A5.
@@ -47,7 +48,7 @@ Hiệu chuẩn sang đơn vị dB~SPL & Ngoài phạm vi / Chưa làm & Hệ th�
 \end{enumerate}
 
 \subsection{Nhật ký lỗi và bài học kinh nghiệm}\label{sec:loi}
-Bảng~\ref{tab:error_log} tổng hợp 13 lỗi thực tế khi phát triển và đo trên mạch thật (nguồn: \code{docs/error-log.md}). Mục~12 và~13 thuộc ngưỡng tự động.
+Bảng~\ref{tab:error_log} tổng hợp 14 lỗi thực tế khi phát triển và đo trên mạch thật (nguồn: \code{docs/error-log.md}). Mục~12 và~13 thuộc ngưỡng tự động.
 
 {\small
 \begin{longtable}{@{}C{0.6cm}R{3.2cm}R{4.9cm}R{4.9cm}@{}}
@@ -74,7 +75,8 @@ Bảng~\ref{tab:error_log} tổng hợp 13 lỗi thực tế khi phát triển v
 10 & Máy chủ API không dừng khi nhấn Ctrl+C, phải buộc tắt. & Có thể chờ các kết nối treo còn sót từ đợt Wi-Fi yếu. \textbf{Chưa khắc phục triệt để} (cần đặt thời hạn dừng); không mất gói đã lưu. & Cần kiểm thử dừng máy chủ trong điều kiện có kết nối lỗi, không chỉ khi mạng sạch. \\ \rowgap
 11 & Giữ nguyên vị trí và độ lợi nhưng rút cắm lại nguồn là nền đổi: 31, 40, 32. & \textbf{Chưa rõ nguyên nhân} (nghi dây nối hoặc nguồn). Đã giữ nguyên nguồn và phát triển ngưỡng tự động theo nền. & Ngưỡng cố định rất mong manh; thiết bị cần tự đo lại mức nền sau khi cấp điện. \\ \rowgap
 12 & Bản tự động đầu tiên chỉ đo nền một lần sau 2~phút cắm điện; chạy lại trên dữ liệu cũ bị sai ngưỡng hàng giờ. & Mức nền tự trôi dù không chạm mạch (từ 43 xuống $\sim$25 trong 1~giờ ở Đêm~1; từ 44 lên 53 trong một buổi trưa). Chuyển sang theo dõi nền liên tục. & Luôn chạy thử thuật toán mới trên dữ liệu đã lưu trước khi nạp xuống mạch. \\ \rowgap
-13 & Bản theo dõi liên tục đầu (trung vị 10 cửa sổ 2~phút) học nhầm tiếng ồn đều thành nền sau $\sim$10~phút. & Trung vị cửa sổ 20~phút chỉ cần tiếng ồn kéo dài nửa cửa sổ là kéo nền lên. Đã đổi sang mức nền $L_{90}$ của 60~phút gần nhất. & Cần tham khảo chuẩn đo lường hiện có (ISO~1996-1) trước khi tự thiết kế luật thống kê. \\
+13 & Bản theo dõi liên tục đầu (trung vị 10 cửa sổ 2~phút) học nhầm tiếng ồn đều thành nền sau $\sim$10~phút. & Trung vị cửa sổ 20~phút chỉ cần tiếng ồn kéo dài nửa cửa sổ là kéo nền lên. Đã đổi sang mức nền $L_{90}$ của 60~phút gần nhất. & Cần tham khảo chuẩn đo lường hiện có (ISO~1996-1) trước khi tự thiết kế luật thống kê. \\ \rowgap
+14 & Đường đỉnh lặp lại các giá trị 300--800 khoảng mỗi 10~giây dù trung vị thấp. & Trùng lúc ESP32 gửi gói trước; gói gửi càng lâu, đỉnh giả càng kéo dài (Bảng~\ref{tab:wifi_noise}). \textbf{Chưa khắc phục}; cảnh báo không bị kích hoạt nhờ dùng trung vị và quy tắc 24/30~giây. & Xem số liệu theo vị trí trong gói, không chỉ theo thời gian, để phát hiện nhiễu do chính thiết bị gây ra. \\
 \end{longtable}
 }
 
@@ -97,8 +99,8 @@ Theo Mục~5.4.1~\cite{course_ch5}, Bảng~\ref{tab:rubric} tự đánh giá sá
 Xác định bài toán & \textbf{Đạt yêu cầu} & Bài toán rõ, FR/NFR có số đo và bằng chứng, có khảo sát 15 sinh viên và phân tích lợi ích hai kịch bản. & Mẫu khảo sát nhỏ, chưa có dùng thử; lợi ích dựa trên giả định nhóm. \\ \rowgap
 Phân tích và thiết kế & \textbf{Xuất sắc} & Sơ đồ 4 lớp tự vẽ, mọi công nghệ có phương án loại bỏ, đủ mạch, bảng chân, CSDL, API, Postman. & Một số phương án chỉ so sánh theo tài liệu, chưa đo thử. \\ \rowgap
 Xây dựng hệ thống & \textbf{Đạt yêu cầu} & Chạy thông mạch thật tới web, có bộ đệm RAM/flash, HTTPS CA, ngưỡng $L_{90}$. & Dựng bằng 2 lệnh, chưa rút về một lệnh. \\ \rowgap
-Kiểm thử & \textbf{Xuất sắc} & Đủ 3 mức, kiểm thử tự động, vượt 4 kịch bản bất lợi, nhật ký 3 đêm. & Còn mở thử mất điện có gói flash và mất mạng nhiều giờ; đã đủ tiêu chí xuất sắc. \\ \rowgap
-Báo cáo và trình bày & \textbf{Đạt yêu cầu} & Đủ 8 thành phần hồ sơ, nhật ký 13 lỗi, kịch bản demo và video dự phòng. & Chưa có phép thử bàn giao từ nhóm khác. \\ \rowgap
+Kiểm thử & \textbf{Xuất sắc} & Đủ 3 mức, kiểm thử tự động, vượt 4 kịch bản bất lợi, nhật ký 3 đêm, chạy liên tục 40~giờ. & Còn mở thử mất điện có gói flash và mất mạng nhiều giờ; đã đủ tiêu chí xuất sắc. \\ \rowgap
+Báo cáo và trình bày & \textbf{Đạt yêu cầu} & Đủ 8 thành phần hồ sơ, nhật ký 14 lỗi, kịch bản demo và video dự phòng. & Chưa có phép thử bàn giao từ nhóm khác. \\ \rowgap
 Làm việc nhóm & \textbf{Đạt yêu cầu} & Phân công rõ theo lớp; cả 3 thành viên có PR trên kho mã chung. & Đóng góp chưa đều về số lượng PR; chưa lưu biên bản họp trong \code{docs/} và nhận xét PR của thành viên khác. \\
 \end{longtable}
 }
